@@ -1,4 +1,5 @@
-import React, { useEffect, useRef, useState } from 'react'
+import React, { useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { flushSync } from 'react-dom'
 import { tasks, taskCategories } from './features/bootstrap/tasks.js'
 import { studyLessons } from './features/bootstrap/lessons.js'
 import { reactLessons } from './features/react/lessons.js'
@@ -12,6 +13,7 @@ import ReactTasksView from './features/react/Tasks.jsx'
 import PythonLessonsView from './features/python/Lessons.jsx'
 import PythonTasksView from './features/python/Tasks.jsx'
 import { BottomBar, LearningSidebar, SolutionDialog, WorkspaceTopbar } from './components/WorkspaceComponents.jsx'
+import HomePage from './components/HomePage.jsx'
 
 function readClasses(code) {
   const classes = {}
@@ -237,6 +239,13 @@ function App() {
   const initialStudyIndex = Math.max(0, initialVisibleStudyCollection.findIndex((entry) => entry.id === savedProgress.activeStudyId))
   const validTaskIds = new Set(allTasks.map((entry) => entry.id))
   const [track, setTrack] = useState(initialTrack)
+  const [view, setView] = useState('home')
+  const [theme, setTheme] = useState(() => {
+    try {
+      const savedTheme = localStorage.getItem('programming-lab-theme')
+      return ['light', 'dark', 'oled'].includes(savedTheme) ? savedTheme : 'oled'
+    } catch { return 'oled' }
+  })
   const [mode, setMode] = useState(initialMode)
   const [sidebarOpen, setSidebarOpen] = useState(false)
   const [settingsOpen, setSettingsOpen] = useState(false)
@@ -253,6 +262,14 @@ function App() {
   const [drafts, setDrafts] = useState(() => restoreDrafts(allTasks, savedProgress.drafts))
   const [studyDrafts, setStudyDrafts] = useState(() => restoreDrafts(allStudyLessons, savedProgress.studyDrafts))
   const [completed, setCompleted] = useState(() => Array.isArray(savedProgress.completed) ? savedProgress.completed.filter((id) => validTaskIds.has(id)) : [])
+  const trackProgress = [
+    { id: 'bootstrap', name: 'Bootstrap', icon: '🎨', description: 'Buduj responsywne interfejsy przy użyciu komponentów i klas Bootstrapa.', items: tasks },
+    { id: 'react', name: 'React', icon: '⚛️', description: 'Twórz komponenty, pracuj ze stanem i buduj interaktywne aplikacje.', items: reactTasks },
+    { id: 'python', name: 'Python', icon: '🐍', description: 'Poznaj programowanie obiektowe, algorytmy i przygotuj się do zadań INF.04.', items: pythonTasks },
+  ].map((path) => {
+    const done = path.items.filter((entry) => completed.includes(entry.id)).length
+    return { ...path, taskCount: path.items.length, done, percent: path.items.length ? Math.round((done / path.items.length) * 100) : 0 }
+  })
   const gutterRef = useRef(null)
   const editorRef = useRef(null)
   const settingsRef = useRef(null)
@@ -270,9 +287,36 @@ function App() {
   const [compiledState, setCompiledState] = useState({ element: null, error: '', loading: true })
   const passed = mode === 'tasks' && checkTask(item, code)
 
+  useLayoutEffect(() => {
+    document.documentElement.dataset.theme = theme
+    try { localStorage.setItem('programming-lab-theme', theme) } catch { /* Motyw działa także bez dostępu do localStorage. */ }
+  }, [theme])
+
+  function animateChange(update, event) {
+    const root = document.documentElement
+    const bounds = event?.currentTarget?.getBoundingClientRect()
+    const x = bounds ? bounds.left + bounds.width / 2 : window.innerWidth / 2
+    const y = bounds ? bounds.top + bounds.height / 2 : window.innerHeight / 2
+    const radius = Math.hypot(Math.max(x, window.innerWidth - x), Math.max(y, window.innerHeight - y))
+    root.style.setProperty('--reveal-x', `${x}px`)
+    root.style.setProperty('--reveal-y', `${y}px`)
+    root.style.setProperty('--reveal-radius', `${radius}px`)
+    if (document.startViewTransition && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      document.startViewTransition(() => flushSync(update))
+    } else update()
+  }
+
+  function chooseTheme(nextTheme, event) {
+    if (nextTheme !== theme) animateChange(() => setTheme(nextTheme), event)
+  }
+
   useEffect(() => {
     if (!settingsOpen) return undefined
-    const closeOnOutsideClick = (event) => { if (!settingsRef.current?.contains(event.target)) setSettingsOpen(false) }
+    const closeOnOutsideClick = (event) => {
+      const settings = settingsRef.current
+      if (settings && (settings.contains(event.target) || event.composedPath?.().includes(settings))) return
+      setSettingsOpen(false)
+    }
     const closeOnEscape = (event) => { if (event.key === 'Escape') setSettingsOpen(false) }
     document.addEventListener('pointerdown', closeOnOutsideClick)
     document.addEventListener('keydown', closeOnEscape)
@@ -461,9 +505,10 @@ function App() {
   }
 
   function chooseLesson(index) { if (mode === 'tasks') { setActiveIndex(activeTasks.findIndex((entry) => entry.id === itemList[index]?.id)); setHintVisible(false); setStrongHintVisible(false); setSolutionOpen(false); setTaskDescriptionOpen(true) } else setStudyIndex(index) }
-  function choosePythonStudyCategory(nextCategory) { setPythonStudyCategory(nextCategory); setStudyIndex(0); setSidebarOpen(false) }
-  function chooseCategory(nextCategory) { const collection = track === 'react' ? reactTasks : track === 'python' ? pythonTasks : tasks; setCategoryId(nextCategory); setActiveIndex(collection.findIndex((entry) => entry.category === nextCategory)); setHintVisible(false); setStrongHintVisible(false); setTaskDescriptionOpen(true); setSidebarOpen(false) }
-  function chooseTrack(nextTrack) { const categories = nextTrack === 'react' ? reactTaskCategories : nextTrack === 'python' ? pythonTaskCategories : taskCategories; const nextCategory = categories[0].id; const collection = nextTrack === 'react' ? reactTasks : nextTrack === 'python' ? pythonTasks : tasks; setTrack(nextTrack); setMode('tasks'); setStudyIndex(0); setCategoryId(nextCategory); setActiveIndex(collection.findIndex((entry) => entry.category === nextCategory)); setHintVisible(false); setStrongHintVisible(false); setSolutionOpen(false); setAutocomplete(null); setTaskDescriptionOpen(true); setSidebarOpen(false) }
+  function choosePythonStudyCategory(nextCategory) { setPythonStudyCategory(nextCategory); setStudyIndex(0) }
+  function chooseCategory(nextCategory) { const collection = track === 'react' ? reactTasks : track === 'python' ? pythonTasks : tasks; setCategoryId(nextCategory); setActiveIndex(collection.findIndex((entry) => entry.category === nextCategory)); setHintVisible(false); setStrongHintVisible(false); setTaskDescriptionOpen(true) }
+  function chooseTrack(nextTrack, event) { animateChange(() => { const categories = nextTrack === 'react' ? reactTaskCategories : nextTrack === 'python' ? pythonTaskCategories : taskCategories; const nextCategory = categories[0].id; const collection = nextTrack === 'react' ? reactTasks : nextTrack === 'python' ? pythonTasks : tasks; setTrack(nextTrack); setView('workspace'); setMode('tasks'); setStudyIndex(0); setCategoryId(nextCategory); setActiveIndex(collection.findIndex((entry) => entry.category === nextCategory)); setHintVisible(false); setStrongHintVisible(false); setSolutionOpen(false); setAutocomplete(null); setTaskDescriptionOpen(true); setSidebarOpen(false) }, event) }
+  function goHome() { setView('home') }
   function toggleHint() { if (hintVisible) { setHintVisible(false); setStrongHintVisible(false) } else setHintVisible(true) }
   function resetAll() { setCompleted([]); setDrafts(Object.fromEntries([...tasks, ...reactTasks, ...pythonTasks].map((entry) => [entry.id, entry.code]))); setStudyDrafts(Object.fromEntries([...studyLessons, ...reactLessons, ...pythonLessons].map((entry) => [entry.id, entry.code]))); setActiveIndex(0); setCategoryId('buttons'); setStudyIndex(0); setTrack('bootstrap'); setMode('tasks'); setTaskDescriptionOpen(true); setHintVisible(false); setStrongHintVisible(false) }
 
@@ -475,11 +520,13 @@ function App() {
   }
   const ActiveWorkspace = workspaceViews[track][mode]
 
+  if (view === 'home') return <HomePage paths={trackProgress} chooseTrack={chooseTrack} />
+
   return <main className="ide-shell">
     <button className="sidebar-edge-trigger" aria-label="Otwórz panel kategorii" onMouseEnter={() => setSidebarOpen(true)} onFocus={() => setSidebarOpen(true)} />
     <WorkspaceTopbar
       track={track} item={item} itemIndex={itemIndex} itemList={itemList}
-      settingsRef={settingsRef} settingsOpen={settingsOpen} setSettingsOpen={setSettingsOpen}
+      settingsRef={settingsRef} settingsOpen={settingsOpen} setSettingsOpen={setSettingsOpen} theme={theme} chooseTheme={chooseTheme}
       autocompleteEnabled={autocompleteEnabled} setAutocompleteEnabled={setAutocompleteEnabled}
       setAutocomplete={setAutocomplete} syntaxEnabled={syntaxEnabled} setSyntaxEnabled={setSyntaxEnabled}
       setSidebarOpen={setSidebarOpen} mode={mode} completed={completed} chooseLesson={chooseLesson}
@@ -489,8 +536,9 @@ function App() {
       setMode={setMode} setTaskDescriptionOpen={setTaskDescriptionOpen} setHintVisible={setHintVisible}
       setStrongHintVisible={setStrongHintVisible} setSolutionOpen={setSolutionOpen} categoryId={categoryId}
       taskCategories={activeTaskCategories} tasks={activeTasks} chooseCategory={chooseCategory} itemList={itemList}
-      itemIndex={itemIndex} completed={completed} chooseLesson={chooseLesson} allTasks={allTasks}
-      studyIndex={studyIndex} chooseTrack={chooseTrack} pythonStudyCategory={pythonStudyCategory} choosePythonStudyCategory={choosePythonStudyCategory}
+      itemIndex={itemIndex} completed={completed} chooseLesson={chooseLesson}
+      studyIndex={studyIndex} pythonStudyCategory={pythonStudyCategory} choosePythonStudyCategory={choosePythonStudyCategory}
+      trackProgress={trackProgress} goHome={goHome}
     />
     <ActiveWorkspace item={item} itemIndex={itemIndex} itemList={itemList} categoryTitle={categoryTitle}
       taskDescriptionOpen={taskDescriptionOpen} setTaskDescriptionOpen={setTaskDescriptionOpen} pythonSources={pythonSources}

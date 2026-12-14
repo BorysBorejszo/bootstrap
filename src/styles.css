@@ -45,3 +45,119 @@ html,body,#root{min-height:100%}#root{min-height:100vh;min-height:100dvh}.ide-sh
 .python-code-preview{width:min(100%,760px);max-height:100%;margin:0;padding:20px;overflow:auto;border:1px solid #dfe3eb;border-radius:8px;background:#fff;color:#243247;font:13px/1.65 Consolas,monospace;white-space:pre}.python-code-preview code{font:inherit}.python-source-note{display:block;margin-top:8px;color:#aaa;font-size:10px;line-height:1.55}.python-source-note a{color:#bdb5ff;text-decoration:underline;text-underline-offset:2px}.preview-python-exam-devices,.preview-python-exam-caesar,.preview-python-exam-array,.preview-python-classes,.preview-python-encapsulation,.preview-python-inheritance,.preview-python-polymorphism{align-items:flex-start!important;justify-content:flex-start!important}.preview-python-exam-devices .python-code-preview,.preview-python-exam-caesar .python-code-preview,.preview-python-exam-array .python-code-preview,.preview-python-classes .python-code-preview,.preview-python-encapsulation .python-code-preview,.preview-python-inheritance .python-code-preview,.preview-python-polymorphism .python-code-preview{width:100%}
 .python-ide-layout{display:grid;grid-template-columns:210px minmax(0,1fr);height:min(68vh,720px);max-height:720px;min-height:490px;flex:1 0 auto;overflow:hidden;border-bottom:1px solid #111;background:#17181b;color:#d4d4d8}.pycharm-project-panel{min-width:0;overflow:auto;background:#202124;border-right:1px solid #33353b;padding:10px 0;color:#c5c6cb;font:12px/1.6 "Segoe UI",Arial,sans-serif}.pycharm-panel-heading{padding:3px 14px 10px;color:#92939b;font-size:10px;font-weight:700;letter-spacing:.8px}.pycharm-project-name,.pycharm-tree-row,.pycharm-tree-file{height:27px;display:flex;align-items:center;gap:8px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding:0 12px}.pycharm-project-name{color:#eee;font-weight:600}.pycharm-tree-row{padding-left:22px;color:#c9c9cf}.pycharm-tree-file{padding-left:42px;color:#b9bac2}.pycharm-tree-file span{width:14px;color:#f2c56b;font:10px Consolas,monospace}.pycharm-tree-row span{width:10px;color:#8f9199}.pycharm-file-active{background:#34353b;color:#fff}.pycharm-muted-file{color:#888992}.pycharm-editor-column{display:flex;flex-direction:column;min-width:0;min-height:0;background:#1e1f22}.python-editor-column{display:flex;flex-direction:column;min-width:0;min-height:0;background:#1e1f22}.python-editor-tabs{height:36px;display:flex;align-items:stretch;gap:0;flex:none;border-bottom:1px solid #141517;background:#25262a;color:#a8a9b0}.python-editor-tab-active{display:flex;align-items:center;gap:8px;padding:0 13px;border-top:2px solid #f1c75b;background:#1e1f22;color:#e5e5e8;font:12px "Segoe UI",Arial,sans-serif}.python-editor-tab-active i{color:#f2c56b;font:10px Consolas,monospace;font-style:normal}.python-editor-tab-active b{margin-left:7px;color:#85868e;font-weight:400}.python-editor-tab-path{display:flex;align-items:center;padding:0 12px;color:#777982;font:10px Consolas,monospace}.python-editor-column .editor-pane{flex:1;min-height:0}.python-editor-column .editor-pane>.pane-title{display:none}.python-editor-column .editor-tip{flex:none}.python-editor-column .code-editor{flex:1;min-height:0}.python-terminal{height:190px;min-height:150px;display:flex;flex-direction:column;flex:none;border-top:1px solid #414248;background:#191a1d;color:#d6d6d8}.python-terminal-tabs{height:35px;display:flex;align-items:center;gap:20px;flex:none;border-bottom:1px solid #303137;padding:0 14px;color:#92939b;font:11px "Segoe UI",Arial,sans-serif}.python-terminal-tabs strong{height:100%;display:flex;align-items:center;border-bottom:2px solid #e8c35c;color:#eee;font-weight:500}.python-terminal-tabs span{color:#999aa2}.python-terminal-tabs .python-terminal-actions{margin-left:auto;color:#8c8d95}.python-terminal-body{flex:1;min-height:0;overflow:auto;padding:12px 16px;font:12px/1.8 Consolas,monospace}.python-terminal-prompt{color:#d8d8dc}.python-terminal-prompt span{color:#71c58b}.python-terminal-message{padding-left:3px;color:#858791}.python-terminal-caret{display:flex;align-items:center;gap:5px;color:#78c88c}.python-terminal-caret i{width:7px;height:14px;background:#aeb0b6;animation:terminalBlink 1s steps(2,start) infinite}.python-terminal-status{height:22px;display:flex;align-items:center;gap:15px;flex:none;padding:0 11px;background:#292a2f;color:#aeb0b6;font:10px Consolas,monospace}.python-terminal-status span:first-of-type{margin-left:auto}@keyframes terminalBlink{to{visibility:hidden}}@media(max-width:850px){.python-ide-layout{grid-template-columns:1fr;grid-template-rows:minmax(0,1fr);height:780px;max-height:none;min-height:780px;flex:0 0 780px}.pycharm-project-panel{display:none}.python-terminal{height:180px}}@media(prefers-reduced-motion:reduce){.python-terminal-caret i{animation:none}}
 .sidebar-progress small{display:block;margin-top:5px;color:#777982;font-size:10px}
+
+.sidebar-home-button{display:flex;align-items:center;gap:9px;margin:12px 10px 0;padding:9px 11px;border:1px solid #3c3d44;border-radius:6px;background:#28292e;color:#dedee4;text-align:left;font:12px Arial,sans-serif;cursor:pointer}.sidebar-home-button:hover{background:#34353b;color:#fff}.sidebar-home-button span{font-size:17px;color:#b9b1ff}.sidebar-active-track{display:flex;align-items:center;gap:9px;margin:13px 10px 0;padding:10px 11px;border-radius:6px;background:#2c2b3c;color:#f0eeff;font-size:12px;font-weight:600}.sidebar-section-label{padding-top:14px}.sidebar-progress{display:grid;gap:8px;margin-top:auto;padding:13px 12px 14px}.sidebar-progress>strong{color:#999aa2;font:10px Consolas,monospace;letter-spacing:.7px}.sidebar-progress-path>div:first-child{display:flex;justify-content:space-between;gap:8px;color:#c5c6cb;font-size:10px}.sidebar-progress-path>div:first-child small{margin:0;color:#8e8f98;font:10px Consolas,monospace}.sidebar-progress-track,.home-progress-track{height:5px;overflow:hidden;border-radius:99px;background:#383940}.sidebar-progress-track span,.home-progress-track span{display:block;height:100%;border-radius:inherit;background:linear-gradient(90deg,#776fe0,#a79eff);transition:width .25s ease}.sidebar-progress-path:nth-of-type(3) .sidebar-progress-track span{background:linear-gradient(90deg,#278d63,#5bd39a)}
+
+.home-page{min-height:100vh;min-height:100dvh;padding:clamp(34px,7vw,88px) clamp(20px,7vw,100px) 25px;background:radial-gradient(ellipse at 82% 7%,#2b2940 0,transparent 37%),#17181d;color:#e8e8ec}.home-hero{max-width:760px;margin:0 auto 43px}.home-eyebrow{display:flex;align-items:center;gap:9px;color:#a8a3d8;font:10px Consolas,monospace;letter-spacing:1.6px}.home-eyebrow span{width:7px;height:7px;border-radius:50%;background:#76d6a4;box-shadow:0 0 12px #76d6a466}.home-hero h1{margin:20px 0 12px;color:#f5f4fa;font-size:clamp(30px,5vw,48px);font-weight:650;letter-spacing:-1.6px;line-height:1.08}.home-hero p{max-width:620px;margin:0;color:#a9a9b3;font-size:15px;line-height:1.65}.home-course-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px;max-width:1120px;margin:0 auto}.home-course-card{--course-accent:#a69eff;display:flex;min-width:0;min-height:288px;flex-direction:column;padding:22px;border:1px solid #393a43;border-radius:11px;background:linear-gradient(150deg,#24252b,#1e1f24 72%);box-shadow:0 16px 38px #0002}.home-course-react{--course-accent:#78d5e1}.home-course-python{--course-accent:#f0ce72}.home-course-heading{display:flex;align-items:center;gap:11px}.home-course-icon{display:grid;width:38px;height:38px;place-items:center;border:1px solid color-mix(in srgb,var(--course-accent) 32%,transparent);border-radius:9px;background:color-mix(in srgb,var(--course-accent) 10%,transparent);font-size:20px}.home-course-kicker{color:#92939d;font:9px Consolas,monospace;letter-spacing:.8px}.home-course-card h2{margin:22px 0 8px;color:#f1f0f5;font-size:22px;font-weight:600}.home-course-card>p{min-height:48px;margin:0 0 22px;color:#a7a7b0;font-size:12px;line-height:1.6}.home-course-meta{display:flex;justify-content:space-between;gap:8px;margin-top:auto;margin-bottom:9px;color:#aeb0b8;font-size:10px}.home-progress-track{height:6px;background:#383940}.home-progress-track span{background:var(--course-accent)}.home-course-button{display:flex;align-items:center;justify-content:space-between;width:100%;margin-top:19px;padding:10px 12px;border:1px solid #45464f;border-radius:6px;background:#2a2b31;color:#f1f0f5;font:12px Arial,sans-serif;cursor:pointer;transition:background .15s ease,border-color .15s ease}.home-course-button:hover{border-color:var(--course-accent);background:#33343c}.home-course-button span{color:var(--course-accent);font-size:16px}.home-footer{max-width:1120px;margin:25px auto 0;color:#777984;font:10px Consolas,monospace}
+@media(max-width:850px){.home-course-grid{grid-template-columns:1fr;max-width:560px}.home-course-card{min-height:245px}.home-hero{max-width:560px;margin-bottom:28px}.sidebar-progress{gap:7px}}
+
+/* Theme picker */
+.settings-section-label{display:block;margin:11px 0 6px;color:#92939d;font:10px Consolas,monospace;letter-spacing:.5px;text-transform:uppercase}.settings-editor-label{margin-top:13px}.theme-options{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px}.theme-option{display:flex;align-items:center;justify-content:center;gap:4px;min-height:34px;padding:6px 4px;border:1px solid #414149;border-radius:5px;background:#1e1e20;color:#d7d7dc;text-align:left;font:11px Arial,sans-serif;cursor:pointer}.theme-option:hover{background:#303035}.theme-option-selected{border-color:#857be2;background:#333148;color:#fff}.theme-swatch{width:14px;height:14px;flex:none;border:1px solid #73737a;border-radius:4px}.theme-swatch-light{background:linear-gradient(135deg,#fff 50%,#dce4ef 50%)}.theme-swatch-dark{border-color:#50535a;background:#292b30}.theme-swatch-oled{border-color:#37373d;background:#000}.settings-popover .settings-editor-label~label{padding:7px 0}
+
+/* Smooth reveal used when entering a course and changing the app theme. */
+::view-transition,::view-transition-group(*),::view-transition-image-pair(*),::view-transition-old(*),::view-transition-new(*){pointer-events:none!important}
+::view-transition-group(root){animation-duration:1.2s}
+::view-transition-old(root){animation:course-view-out 1.2s ease both}
+::view-transition-new(root){animation:course-view-reveal 1.2s cubic-bezier(.2,.68,.22,1) both;clip-path:circle(0 at var(--reveal-x,50vw) var(--reveal-y,50vh))}
+@keyframes course-view-out{to{opacity:.72}}
+@keyframes course-view-reveal{to{clip-path:circle(var(--reveal-radius,150vmax) at var(--reveal-x,50vw) var(--reveal-y,50vh))}}
+
+:root[data-theme="oled"]{color-scheme:dark;background:#000}
+:root[data-theme="oled"] body,:root[data-theme="oled"] .ide-shell{background:#000}
+:root[data-theme="oled"] .home-page{background:radial-gradient(ellipse at 82% 7%,#11111b 0,transparent 37%),#000}
+:root[data-theme="oled"] .home-course-card{border-color:#202024;background:linear-gradient(150deg,#0d0d10,#050505 72%);box-shadow:0 16px 38px #0008}
+:root[data-theme="oled"] .home-course-button{border-color:#29292f;background:#111114}
+:root[data-theme="oled"] .ide-topbar,:root[data-theme="oled"] .workspace-bar,:root[data-theme="oled"] .open-task-tabs{background:#050505;border-color:#1b1b1b}
+:root[data-theme="oled"] .learning-sidebar{background:#080808;border-color:#232323}
+:root[data-theme="oled"] .settings-popover{background:#090909;border-color:#28282e}
+:root[data-theme="oled"] .lesson-brief,:root[data-theme="oled"] .pane-title,:root[data-theme="oled"] .editor-tip{background:#090909;border-color:#202020}
+:root[data-theme="oled"] .ide-panels,:root[data-theme="oled"] .pane,:root[data-theme="oled"] .code-editor{background:#000}
+:root[data-theme="oled"] .python-ide-layout,:root[data-theme="oled"] .python-editor-column,:root[data-theme="oled"] .python-terminal{background:#000}
+:root[data-theme="oled"] .pycharm-project-panel,:root[data-theme="oled"] .python-editor-tabs,:root[data-theme="oled"] .python-terminal-status,:root[data-theme="oled"] .python-terminal-tabs{background:#080808;border-color:#202020}
+:root[data-theme="oled"] .python-editor-tab-active{background:#000}
+:root[data-theme="oled"] .editor-statusbar,:root[data-theme="oled"] .bottom-controls{background:#050505;border-color:#202020}
+
+:root[data-theme="dark"]{color-scheme:dark;background:#111216;color:#d4d4d8}
+:root[data-theme="dark"] body,:root[data-theme="dark"] .ide-shell{background:#111216;color:#d4d4d8}
+:root[data-theme="dark"] .home-page{background:radial-gradient(ellipse at 82% 7%,#252435 0,transparent 38%),#111216;color:#e8e8ec}
+:root[data-theme="dark"] .home-course-card{border-color:#34353e;background:linear-gradient(150deg,#222329,#191a1f 72%);box-shadow:0 16px 38px #0003}
+:root[data-theme="dark"] .home-course-button{border-color:#41424c;background:#25262c;color:#f1f0f5}
+:root[data-theme="dark"] .ide-topbar,:root[data-theme="dark"] .workspace-bar,:root[data-theme="dark"] .open-task-tabs{background:#17181c;border-color:#2b2c33}
+:root[data-theme="dark"] .learning-sidebar{background:#1b1c21;border-color:#34353d}
+:root[data-theme="dark"] .settings-popover{background:#202126;border-color:#3a3b44;color:#eee}
+:root[data-theme="dark"] .lesson-brief,:root[data-theme="dark"] .pane-title,:root[data-theme="dark"] .editor-tip{background:#202126;border-color:#34353d}
+:root[data-theme="dark"] .ide-panels,:root[data-theme="dark"] .pane,:root[data-theme="dark"] .code-editor{background:#15161a}
+:root[data-theme="dark"] .python-ide-layout{background:#131418;color:#d4d4d8}
+:root[data-theme="dark"] .pycharm-project-panel,:root[data-theme="dark"] .python-editor-tabs,:root[data-theme="dark"] .python-terminal-status,:root[data-theme="dark"] .python-terminal-tabs{background:#1b1c21;border-color:#34353d}
+:root[data-theme="dark"] .python-editor-column,:root[data-theme="dark"] .python-terminal{background:#141519}
+:root[data-theme="dark"] .python-editor-tab-active{background:#141519}
+:root[data-theme="dark"] .editor-statusbar,:root[data-theme="dark"] .bottom-controls{background:#17181c;border-color:#303139}
+:root[data-theme="dark"] .theme-option{background:#17181c;color:#dedee4}
+
+:root[data-theme="light"]{color-scheme:light;background:#f3f5f9;color:#263247}
+:root[data-theme="light"] body{background:#f3f5f9;color:#263247}
+:root[data-theme="light"] .home-page{background:radial-gradient(ellipse at 82% 7%,#e7e8f7 0,transparent 40%),#f3f5f9;color:#263247}
+:root[data-theme="light"] .home-hero h1,:root[data-theme="light"] .home-course-card h2{color:#202b3d}
+:root[data-theme="light"] .home-hero p,:root[data-theme="light"] .home-course-card>p{color:#596579}
+:root[data-theme="light"] .home-course-kicker,:root[data-theme="light"] .home-footer{color:#69758a}
+:root[data-theme="light"] .home-course-card{border-color:#dbe1ea;background:linear-gradient(150deg,#fff,#f8f9fc 72%);box-shadow:0 14px 34px #27334a12}
+:root[data-theme="light"] .home-course-meta{color:#596579}
+:root[data-theme="light"] .home-progress-track{background:#e2e6ee}
+:root[data-theme="light"] .home-course-button{border-color:#d4dbe6;background:#f0f3f8;color:#263247}
+:root[data-theme="light"] .home-course-button:hover{background:#e5e9f1}
+:root[data-theme="light"] .ide-shell{background:#f3f5f9;color:#263247}
+:root[data-theme="light"] .ide-topbar,:root[data-theme="light"] .workspace-bar,:root[data-theme="light"] .open-task-tabs{background:#fff;border-color:#dce1e9;color:#48556a}
+:root[data-theme="light"] .ide-brand,:root[data-theme="light"] .workspace-current strong{color:#263247}
+:root[data-theme="light"] .workspace-current,:root[data-theme="light"] .workspace-count{color:#667287}
+:root[data-theme="light"] .sidebar-trigger,:root[data-theme="light"] .settings-trigger{border-color:#d4dbe5;background:#f5f7fa;color:#344158}
+:root[data-theme="light"] .sidebar-trigger:hover,:root[data-theme="light"] .settings-trigger:hover{background:#e9edf4;color:#202b3d}
+:root[data-theme="light"] .learning-sidebar{background:#fff;border-color:#dce1e9;color:#263247;box-shadow:14px 0 38px #24304a20}
+:root[data-theme="light"] .sidebar-heading,:root[data-theme="light"] .sidebar-progress{border-color:#e3e7ed}
+:root[data-theme="light"] .sidebar-heading small,:root[data-theme="light"] .sidebar-section-label,:root[data-theme="light"] .sidebar-progress>strong{color:#758096}
+:root[data-theme="light"] .sidebar-home-button,:root[data-theme="light"] .sidebar-active-track{border-color:#dce1eb;background:#f3f5f9;color:#344158}
+:root[data-theme="light"] .sidebar-tracks button,:root[data-theme="light"] .sidebar-modes button,:root[data-theme="light"] .sidebar-categories button,:root[data-theme="light"] .sidebar-lessons button{color:#3e4b60}
+:root[data-theme="light"] .sidebar-tracks button:hover,:root[data-theme="light"] .sidebar-modes button:hover,:root[data-theme="light"] .sidebar-categories button:hover,:root[data-theme="light"] .sidebar-lessons button:hover{background:#f0f2f7;color:#202b3d}
+:root[data-theme="light"] .sidebar-tracks button.sidebar-selected,:root[data-theme="light"] .sidebar-modes button.sidebar-selected,:root[data-theme="light"] .sidebar-categories button.sidebar-selected,:root[data-theme="light"] .sidebar-lessons button.sidebar-selected{background:#e9e7fb;color:#393263}
+:root[data-theme="light"] .sidebar-progress-path>div:first-child{color:#46536a}
+:root[data-theme="light"] .sidebar-progress-track,:root[data-theme="light"] .home-progress-track{background:#e1e5ed}
+:root[data-theme="light"] .settings-popover{border-color:#dce1e9;background:#fff;color:#263247;box-shadow:0 12px 30px #26324720}
+:root[data-theme="light"] .settings-section-label{color:#758096}
+:root[data-theme="light"] .settings-popover label{color:#46536a}
+:root[data-theme="light"] .theme-option{border-color:#dce1e9;background:#f5f7fa;color:#344158}
+:root[data-theme="light"] .theme-option:hover{background:#eceff5}
+:root[data-theme="light"] .theme-option-selected{border-color:#8177df;background:#eeedfb;color:#35305e}
+:root[data-theme="light"] .lesson-brief{background:#fff;border-color:#dfe3ea}
+:root[data-theme="light"] .brief-eyebrow{color:#68758a}
+:root[data-theme="light"] .lesson-brief h1{color:#263247}
+:root[data-theme="light"] .lesson-brief p{color:#526076}
+:root[data-theme="light"] .open-task-tab{color:#657187}
+:root[data-theme="light"] .open-task-tab:hover,:root[data-theme="light"] .open-task-tab-selected{background:#f4f6fa;color:#283449;border-color:#dce1e9}
+:root[data-theme="light"] .ide-panels,:root[data-theme="light"] .pane{background:#e2e6ee}
+:root[data-theme="light"] .pane-title,:root[data-theme="light"] .editor-tip{background:#f6f7fa;border-color:#e0e4eb;color:#596579}
+:root[data-theme="light"] .pane-title strong{color:#344158}
+:root[data-theme="light"] .code-editor{background:#fff}
+:root[data-theme="light"] .code-editor textarea{background:transparent;color:transparent;-webkit-text-fill-color:transparent;caret-color:#4b5568}
+:root[data-theme="light"] .syntax-overlay{background:transparent;color:#263247}
+:root[data-theme="light"] .line-numbers{background:#fff;border-color:#e4e7ed;color:#8a94a5}
+:root[data-theme="light"] .editor-statusbar,:root[data-theme="light"] .bottom-controls{background:#fff;border-color:#dfe3ea;color:#526076}
+:root[data-theme="light"] .bottom-controls button{color:#344158}
+:root[data-theme="light"] .python-ide-layout{background:#e1e5ec;color:#293449}
+:root[data-theme="light"] .pycharm-project-panel{background:#f2f4f8;border-color:#d8dee8;color:#47546a}
+:root[data-theme="light"] .pycharm-panel-heading,:root[data-theme="light"] .pycharm-tree-row,:root[data-theme="light"] .pycharm-tree-file{color:#56637a}
+:root[data-theme="light"] .pycharm-project-name{color:#293449}
+:root[data-theme="light"] .pycharm-file-active{background:#e0e5ef;color:#253147}
+:root[data-theme="light"] .python-editor-column{background:#fff}
+:root[data-theme="light"] .python-editor-tabs{background:#f0f2f6;border-color:#dce1e9;color:#596579}
+:root[data-theme="light"] .python-editor-tab-active{background:#fff;color:#293449;border-color:#e0bd55}
+:root[data-theme="light"] .python-editor-tab-path{color:#77839a}
+:root[data-theme="light"] .python-terminal{background:#fff;border-color:#d7dde7;color:#344158}
+:root[data-theme="light"] .python-terminal-tabs,:root[data-theme="light"] .python-terminal-status{background:#f0f2f6;border-color:#dce1e9;color:#68758a}
+:root[data-theme="light"] .python-terminal-tabs strong{color:#293449}
+:root[data-theme="light"] .python-terminal-body{color:#344158}
+:root[data-theme="light"] .python-terminal-prompt{color:#344158}
+:root[data-theme="light"] .python-terminal-message{color:#68758a}
+:root[data-theme="light"] .python-terminal-caret{color:#238050}
+:root[data-theme="light"] .python-terminal-caret i{background:#68758a}
+:root[data-theme="light"] .sidebar-progress-path:nth-of-type(3) .sidebar-progress-track span{background:linear-gradient(90deg,#278d63,#5bd39a)}
+
+@media(prefers-reduced-motion:reduce){::view-transition-group(root),::view-transition-old(root),::view-transition-new(root){animation:none!important}}

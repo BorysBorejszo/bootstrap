@@ -1,15 +1,22 @@
 import React from 'react'
 
-export function WorkspaceTopbar({ track, item, itemIndex, itemList, settingsRef, settingsOpen, setSettingsOpen, autocompleteEnabled, setAutocompleteEnabled, setAutocomplete, syntaxEnabled, setSyntaxEnabled, setSidebarOpen, mode, completed, chooseLesson }) {
+export function WorkspaceTopbar({ track, item, itemIndex, itemList, settingsRef, settingsOpen, setSettingsOpen, autocompleteEnabled, setAutocompleteEnabled, setAutocomplete, syntaxEnabled, setSyntaxEnabled, theme, chooseTheme, setSidebarOpen, mode, completed, chooseLesson }) {
   return <>
     <header className="workspace-bar">
       <button className="sidebar-trigger" onClick={() => setSidebarOpen(true)}><span>☰</span> Kategorie i lekcje</button>
       <div className="workspace-current"><strong>{track === 'react' ? 'React' : track === 'python' ? 'Python · OOP' : 'Nauka Bootstrapa'}</strong><span> / </span>{item.title}</div>
       <span className="workspace-count">{itemIndex + 1} / {itemList.length}</span>
-      <div className="settings-wrap" ref={settingsRef}>
+      <div className="settings-wrap" ref={settingsRef} onPointerDown={(event) => event.stopPropagation()}>
         <button className="settings-trigger" aria-expanded={settingsOpen} aria-controls="editor-settings" onClick={() => setSettingsOpen((open) => !open)}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 8.5a3.5 3.5 0 1 0 0 7 3.5 3.5 0 0 0 0-7Z"/><path d="m19.4 15 .1.1a1.8 1.8 0 1 1-2.5 2.5l-.1-.1a1.8 1.8 0 0 0-3 .9v.2a1.8 1.8 0 1 1-3.6 0v-.2a1.8 1.8 0 0 0-3-.9l-.1.1a1.8 1.8 0 1 1-2.5-2.5l-.1-.1a1.8 1.8 0 0 0-.9-3H3.7a1.8 1.8 0 1 1 0-3.6h.2a1.8 1.8 0 0 0 .9-3l-.1-.1a1.8 1.8 0 1 1 2.5-2.5l.1.1a1.8 1.8 0 0 0 3-.9v-.2a1.8 1.8 0 1 1 3.6 0v.2a1.8 1.8 0 0 0 3 .9l.1-.1a1.8 1.8 0 1 1 2.5 2.5l-.1.1a1.8 1.8 0 0 0 .9 3h.2a1.8 1.8 0 1 1 0 3.6h-.2a1.8 1.8 0 0 0-.9 3Z"/></svg><span>Ustawienia</span></button>
         {settingsOpen && <div className="settings-popover" id="editor-settings" role="group" aria-label="Ustawienia edytora">
-          <strong>Ustawienia edytora</strong>
+          <strong>Ustawienia</strong>
+          <span className="settings-section-label">Motyw aplikacji</span>
+          <div className="theme-options" role="group" aria-label="Motyw aplikacji">
+            <button type="button" className={theme === 'light' ? 'theme-option theme-option-selected' : 'theme-option'} aria-pressed={theme === 'light'} onClick={(event) => chooseTheme('light', event)}><span className="theme-swatch theme-swatch-light" aria-hidden="true" />Jasny</button>
+            <button type="button" className={theme === 'dark' ? 'theme-option theme-option-selected' : 'theme-option'} aria-pressed={theme === 'dark'} onClick={(event) => chooseTheme('dark', event)}><span className="theme-swatch theme-swatch-dark" aria-hidden="true" />Ciemny</button>
+            <button type="button" className={theme === 'oled' ? 'theme-option theme-option-selected' : 'theme-option'} aria-pressed={theme === 'oled'} onClick={(event) => chooseTheme('oled', event)}><span className="theme-swatch theme-swatch-oled" aria-hidden="true" />OLED</button>
+          </div>
+          <span className="settings-section-label settings-editor-label">Edytor</span>
           <label><span>Podpowiedzi kodu</span><input type="checkbox" checked={autocompleteEnabled} onChange={(event) => { setAutocompleteEnabled(event.target.checked); if (!event.target.checked) setAutocomplete(null) }} /></label>
           <label><span>Kolorowanie składni</span><input type="checkbox" checked={syntaxEnabled} onChange={(event) => setSyntaxEnabled(event.target.checked)} /></label>
         </div>}
@@ -24,26 +31,22 @@ export function WorkspaceTopbar({ track, item, itemIndex, itemList, settingsRef,
   </>
 }
 
-export function LearningSidebar({ sidebarOpen, setSidebarOpen, track, mode, setMode, setTaskDescriptionOpen, setHintVisible, setStrongHintVisible, setSolutionOpen, categoryId, taskCategories, tasks, chooseCategory, itemList, itemIndex, completed, chooseLesson, allTasks, studyIndex, chooseTrack, pythonStudyCategory, choosePythonStudyCategory }) {
+export function LearningSidebar({ sidebarOpen, setSidebarOpen, track, mode, setMode, setTaskDescriptionOpen, setHintVisible, setStrongHintVisible, setSolutionOpen, categoryId, taskCategories, tasks, chooseCategory, itemList, itemIndex, completed, chooseLesson, studyIndex, pythonStudyCategory, choosePythonStudyCategory, trackProgress, goHome }) {
   return <>
-    <button className={`sidebar-backdrop ${sidebarOpen ? 'backdrop-open' : ''}`} aria-label="Zamknij panel kategorii" aria-hidden={!sidebarOpen} tabIndex={sidebarOpen ? 0 : -1} onClick={() => setSidebarOpen(false)} />
+    <div className={`sidebar-backdrop ${sidebarOpen ? 'backdrop-open' : ''}`} aria-hidden="true" />
     <aside className={`learning-sidebar ${sidebarOpen ? 'sidebar-open' : ''}`} id="learning-sidebar" aria-label="Kategorie i lekcje" aria-hidden={!sidebarOpen} inert={!sidebarOpen} onMouseLeave={() => setSidebarOpen(false)}>
-      <div className="sidebar-heading"><div><strong>Nauka</strong><small>Wybierz ścieżkę i temat</small></div><button onClick={() => setSidebarOpen(false)} aria-label="Zamknij panel">×</button></div>
-      <div className="sidebar-section-label">ŚCIEŻKA</div>
-      <nav className="sidebar-tracks" aria-label="Ścieżka nauki">
-        <button className={track === 'bootstrap' ? 'sidebar-selected' : ''} onClick={() => chooseTrack('bootstrap')}>🎨　Nauka Bootstrapa</button>
-        <button className={track === 'react' ? 'sidebar-selected' : ''} onClick={() => chooseTrack('react')}>⚛️　React</button>
-        <button className={track === 'python' ? 'sidebar-selected' : ''} onClick={() => chooseTrack('python')}>🐍　Python — programowanie obiektowe</button>
-      </nav>
+      <div className="sidebar-heading"><div><strong>Nauka</strong><small>Twoja ścieżka programowania</small></div></div>
+      <button className="sidebar-home-button" onClick={goHome}><span aria-hidden="true">⌂</span> Strona główna</button>
+      <div className="sidebar-active-track">{trackProgress.find((path) => path.id === track)?.icon}<span>{trackProgress.find((path) => path.id === track)?.name}</span></div>
       <div className="sidebar-section-label">TRYB</div>
       <nav className="sidebar-modes" aria-label="Tryb nauki">
-        <button className={mode === 'tasks' ? 'sidebar-selected' : ''} onClick={() => { setMode('tasks'); setTaskDescriptionOpen(true); setHintVisible(false); setStrongHintVisible(false); setSolutionOpen(false); setSidebarOpen(false) }}>Zadania</button>
-        <button className={mode === 'study' ? 'sidebar-selected' : ''} onClick={() => { setMode('study'); setHintVisible(false); setStrongHintVisible(false); setSolutionOpen(false); setSidebarOpen(false) }}>Lekcje</button>
+        <button className={mode === 'tasks' ? 'sidebar-selected' : ''} onClick={() => { setMode('tasks'); setTaskDescriptionOpen(true); setHintVisible(false); setStrongHintVisible(false); setSolutionOpen(false) }}>Zadania</button>
+        <button className={mode === 'study' ? 'sidebar-selected' : ''} onClick={() => { setMode('study'); setHintVisible(false); setStrongHintVisible(false); setSolutionOpen(false) }}>Lekcje</button>
       </nav>
       {mode === 'tasks' && <>
         <div className="sidebar-section-label">KATEGORIE ZADAŃ</div>
         <nav className="sidebar-categories" aria-label={`Kategorie zadań ${track}`}>
-          {taskCategories.map((category) => <button key={category.id} className={categoryId === category.id ? 'sidebar-selected' : ''} onClick={() => { chooseCategory(category.id); setSidebarOpen(false) }}><span>{category.title}</span><small>{tasks.filter((entry) => entry.category === category.id).length}</small></button>)}
+          {taskCategories.map((category) => <button key={category.id} className={categoryId === category.id ? 'sidebar-selected' : ''} onClick={() => chooseCategory(category.id)}><span>{category.title}</span><small>{tasks.filter((entry) => entry.category === category.id).length}</small></button>)}
         </nav>
       </>}
       {track === 'python' && mode === 'study' && <>
@@ -55,9 +58,16 @@ export function LearningSidebar({ sidebarOpen, setSidebarOpen, track, mode, setM
       </>}
       <div className="sidebar-section-label">{mode === 'tasks' ? 'ZADANIA' : 'LEKCJE'}</div>
       <nav className="sidebar-lessons" aria-label={mode === 'tasks' ? 'Lista zadań' : 'Lista lekcji'}>
-        {itemList.map((entry, index) => <button key={entry.id} className={itemIndex === index ? 'sidebar-selected' : ''} onClick={() => { chooseLesson(index); setSidebarOpen(false) }}><span className="sidebar-lesson-number">{mode === 'tasks' && completed.includes(entry.id) ? '✓' : String(index + 1).padStart(2, '0')}</span><span className="sidebar-lesson-name">{entry.title}</span><small>{entry.level}</small></button>)}
+        {itemList.map((entry, index) => <button key={entry.id} className={itemIndex === index ? 'sidebar-selected' : ''} onClick={() => chooseLesson(index)}><span className="sidebar-lesson-number">{mode === 'tasks' && completed.includes(entry.id) ? '✓' : String(index + 1).padStart(2, '0')}</span><span className="sidebar-lesson-name">{entry.title}</span><small>{entry.level}</small></button>)}
       </nav>
-      <div className="sidebar-progress"><span>{mode === 'tasks' ? `${completed.length} / ${allTasks.length} zadań ukończonych` : `${studyIndex + 1} / ${itemList.length} lekcji`}</span><small>Progres zapisuje się automatycznie</small></div>
+      <div className="sidebar-progress" aria-label="Postęp według ścieżki">
+        <strong>POSTĘP W NAUCE</strong>
+        {trackProgress.map((path) => <div className="sidebar-progress-path" key={path.id}>
+          <div><span>{path.icon} {path.name}</span><small>{path.done}/{path.taskCount}</small></div>
+          <div className="sidebar-progress-track" role="progressbar" aria-label={`Postęp w nauce ${path.name}`} aria-valuemin={0} aria-valuemax={path.taskCount} aria-valuenow={path.done}><span style={{ width: `${path.percent}%` }} /></div>
+        </div>)}
+        <small>Progres zapisuje się automatycznie</small>
+      </div>
     </aside>
   </>
 }
