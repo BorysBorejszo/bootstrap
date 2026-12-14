@@ -1,0 +1,51 @@
+export const studyLessons = [
+  {
+    id: 'basics', title: 'Klasy i przyciski', level: 'PODSTAWY',
+    goal: 'Zacznij od dodawania gotowych klas Bootstrap do elementów JSX.',
+    explanation: 'Bootstrap udostępnia gotowe klasy CSS. Wartość className może zawierać kilka klas oddzielonych spacją. Klasa btn ustawia bazowy wygląd, a btn-primary lub btn-success kolor wariantu. Dostępne warianty to primary, secondary, success, danger, warning, info, light i dark. Warianty obrysowane tworzą klasy btn-outline-{kolor}, np. btn-outline-danger. Rozmiar możesz zmienić przez btn-lg lub btn-sm. W JSX piszemy className zamiast HTML-owego class.',
+    hint: 'Zmieniaj warianty, np. btn-primary na btn-success, btn-outline-danger albo btn-warning.',
+    code: `<div className="lesson-example p-4 d-flex flex-wrap gap-2" data-lab-id="example">\n  <button className="btn btn-primary">Primary</button>\n  <button className="btn btn-secondary">Secondary</button>\n  <button className="btn btn-success">Success</button>\n  <button className="btn btn-danger">Danger</button>\n  <button className="btn btn-warning">Warning</button>\n  <button className="btn btn-info">Info</button>\n  <button className="btn btn-light">Light</button>\n  <button className="btn btn-dark">Dark</button>\n  <button className="btn btn-outline-danger">Outline danger</button>\n</div>`,
+  },
+  {
+    id: 'colors', title: 'Kolory i tekst', level: 'PODSTAWY',
+    goal: 'Poznaj kolory tematyczne Bootstrapa i naucz się ustawiać kolor tekstu, tła oraz obramowania.',
+    explanation: 'Bootstrap 5.3 ma 8 kolorów tematycznych: primary (główny), secondary (drugorzędny), success (sukces), danger (błąd/niebezpieczeństwo), warning (ostrzeżenie), info (informacja), light (jasny) i dark (ciemny). Ustawiaj je klasami: text-primary zmienia tekst, bg-success tło, a border-danger obramowanie (do border-{kolor} dodaj bazowe border). Klasy text-bg-warning łączą tło i kontrastujący tekst. Kolory można stosować także w przyciskach: btn btn-success, btn-outline-danger. Bootstrap 5.3 dodaje bg-primary-subtle, border-primary-subtle i text-primary-emphasis dla delikatnego tła, obramowania i mocniejszego tekstu. Poza paletą tematyczną są też kolory bazowe blue, indigo, purple, pink, red, orange, yellow, green, teal, cyan, gray, black i white oraz skale od 100 do 900. Nie każdy z nich ma gotowe klasy text-* i bg-* — zwykle używa się ich przez Sass albo własne CSS. Zadbaj o kontrast tekstu na tle.',
+    hint: 'W edytorze zmień nazwy klas, np. text-primary na text-danger albo bg-success na bg-warning.',
+    code: `<section className="lesson-example p-4" data-lab-id="example">\n  <h2 className="h5 mb-3">8 kolorów tematycznych</h2>\n  <div className="d-flex flex-wrap gap-2 mb-4">\n    <span className="badge text-bg-primary">primary</span>\n    <span className="badge text-bg-secondary">secondary</span>\n    <span className="badge text-bg-success">success</span>\n    <span className="badge text-bg-danger">danger</span>\n    <span className="badge text-bg-warning">warning</span>\n    <span className="badge text-bg-info">info</span>\n    <span className="badge text-bg-light border">light</span>\n    <span className="badge text-bg-dark">dark</span>\n  </div>\n  <p className="text-success">text-success — zielony tekst</p>\n  <div className="bg-primary text-white p-2 rounded mb-2">bg-primary + text-white — niebieskie tło</div>\n  <div className="border border-danger rounded p-2 mb-2">border-danger — czerwone obramowanie</div>\n  <div className="text-primary-emphasis bg-primary-subtle border border-primary-subtle rounded p-2">Warianty subtle i emphasis (Bootstrap 5.3)</div>\n</section>`,
+  },
+  {
+    id: 'spacing', title: 'Marginesy i odstępy', level: 'PODSTAWY',
+    goal: 'Zobacz różnicę między marginesem na zewnątrz a paddingiem wewnątrz elementu.',
+    explanation: 'Klasy odstępów mają postać właściwość-kierunek-rozmiar. m oznacza margin (zewnętrzny odstęp), p oznacza padding (wewnętrzny). Na przykład mt-3 dodaje margines u góry, a px-4 padding po bokach. Rozmiary 1–5 zwiększają odstęp.',
+    hint: 'Zmień m-3, p-3 albo dodaj klasę kierunkową, np. mt-4.',
+    code: `<div className="lesson-example p-3" data-lab-id="example">\n  <div className="bg-light border rounded p-3 mb-3" data-lab-id="padded">Padding: treść ma przestrzeń wewnątrz</div>\n  <div className="bg-primary text-white rounded p-2 mt-4" data-lab-id="margin">Margin: odstęp od poprzedniego elementu</div>\n</div>`,
+  },
+  {
+    id: 'flex', title: 'Flexbox i wyrównywanie', level: 'ŚREDNIO',
+    goal: 'Ułóż elementy w jednym wierszu, wyśrodkuj je i rozsuń na boki.',
+    explanation: 'd-flex zmienia kontener w układ flex. justify-content-between rozkłada elementy wzdłuż wiersza, a align-items-center wyrównuje je w pionie. gap-3 dodaje równe przerwy. Wąski ekran może wymagać flex-column lub flex-wrap.',
+    hint: 'Spróbuj justify-content-center, justify-content-between albo gap-4.',
+    code: `<div className="lesson-example" data-lab-id="example">\n  <div className="d-flex justify-content-between align-items-center gap-3 p-3 border rounded" data-lab-id="toolbar">\n    <strong>Moje projekty</strong>\n    <button className="btn btn-primary" data-lab-id="new">Nowy projekt</button>\n  </div>\n</div>`,
+  },
+  {
+    id: 'grid', title: 'Siatka responsywna', level: 'ŚREDNIO',
+    goal: 'Podziel zawartość na kolumny, które na małym ekranie ułożą się jedna pod drugą.',
+    explanation: 'System siatki składa się z row (wiersz) oraz kolumn. Klasa col-12 zajmuje całą szerokość telefonu; col-md-4 od średniego ekranu zajmuje jedną trzecią wiersza. g-3 ustawia odstępy pomiędzy kolumnami.',
+    hint: 'Zmień col-md-4 na col-md-6, żeby każda karta zajęła połowę wiersza.',
+    code: `<div className="lesson-example container" data-lab-id="example">\n  <div className="row g-3" data-lab-id="row">\n    <div className="col-12 col-md-4" data-lab-id="col1"><div className="grid-card">HTML</div></div>\n    <div className="col-12 col-md-4" data-lab-id="col2"><div className="grid-card">CSS</div></div>\n    <div className="col-12 col-md-4" data-lab-id="col3"><div className="grid-card">React</div></div>\n  </div>\n</div>`,
+  },
+  {
+    id: 'forms', title: 'Formularze', level: 'ŚREDNIO',
+    goal: 'Zbuduj czytelne pole formularza i poznaj połączenie etykiety z kontrolką.',
+    explanation: 'form-label nadaje etykiecie odstęp, a form-control styluje input lub textarea. htmlFor etykiety powinno wskazywać id pola — dzięki temu kliknięcie etykiety wybiera pole. mb-3 dodaje przerwę między grupami.',
+    hint: 'Spróbuj zmienić szerokość pola klasą w-75 albo dodać mb-3 do grupy.',
+    code: `<div className="lesson-example p-4" data-lab-id="example">\n  <div className="mb-3" data-lab-id="group">\n    <label className="form-label" htmlFor="name" data-lab-id="label">Imię</label>\n    <input className="form-control" id="name" placeholder="Wpisz imię" data-lab-id="input" />\n  </div>\n  <button className="btn btn-primary" data-lab-id="submit">Zapisz</button>\n</div>`,
+  },
+  {
+    id: 'components', title: 'Karty i komunikaty', level: 'WYŻEJ',
+    goal: 'Połącz kilka komponentów w sekcję, która wygląda jak fragment prawdziwej aplikacji.',
+    explanation: 'card tworzy ramkę komponentu, card-body dodaje jego wewnętrzny układ, a shadow-sm delikatny cień. alert alert-success komunikuje wynik działania. Bootstrap dostarcza też warianty primary, warning, danger i info.',
+    hint: 'Edytuj klasy na karcie, jej zawartości i komunikacie.',
+    code: `<div className="lesson-example p-3" data-lab-id="example">\n  <div className="card shadow-sm mb-3" data-lab-id="card">\n    <div className="card-body" data-lab-id="body">\n      <h3 className="h5" data-lab-id="title">Zadanie zapisane</h3>\n      <p className="text-secondary mb-0" data-lab-id="copy">Możesz kontynuować naukę.</p>\n    </div>\n  </div>\n  <div className="alert alert-success mb-0" data-lab-id="alert">Świetna robota!</div>\n</div>`,
+  },
+]
