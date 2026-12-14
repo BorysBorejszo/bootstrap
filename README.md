@@ -1,6 +1,8 @@
 # Bootstrap React Lab
 
-Interaktywne ćwiczenia React + Bootstrap 5 w układzie inspirowanym Visual Studio Code. Edytuj JSX bezpośrednio w edytorze po prawej stronie, a podgląd strony zobaczysz po lewej.
+Interaktywna aplikacja edukacyjna z kursami Bootstrap, React, Python oraz WPF (C# i XAML). Każdy kurs zawiera osobne kategorie lekcji i zadań, a postęp zapisuje się w przeglądarce.
+
+Kurs React oferuje edytor JSX z podglądem, Python ma stanowisko inspirowane PyCharmem z terminalem, a WPF ma wielopanelowy warsztat XAML z toolboxem kontrolek, eksploratorem plików, edytorem C# i wizualnym projektantem obsługiwanej części XAML. Projektant WPF renderuje podgląd edukacyjny w przeglądarce i nie uruchamia kompilatora .NET.
 
 ## Uruchomienie
 

@@ -4,7 +4,7 @@ export function WorkspaceTopbar({ track, item, itemIndex, itemList, settingsRef,
   return <>
     <header className="workspace-bar">
       <button className="sidebar-trigger" onClick={() => setSidebarOpen(true)}><span>☰</span> Kategorie i lekcje</button>
-      <div className="workspace-current"><strong>{track === 'react' ? 'React' : track === 'python' ? 'Python · OOP' : 'Nauka Bootstrapa'}</strong><span> / </span>{item.title}</div>
+      <div className="workspace-current"><strong>{track === 'react' ? 'React' : track === 'python' ? 'Python · OOP' : track === 'wpf' ? 'WPF · C# / XAML' : 'Nauka Bootstrapa'}</strong><span> / </span>{item.title}</div>
       <span className="workspace-count">{itemIndex + 1} / {itemList.length}</span>
       <div className="settings-wrap" ref={settingsRef} onPointerDown={(event) => event.stopPropagation()}>
         <button className="settings-trigger" aria-expanded={settingsOpen} aria-controls="editor-settings" onClick={() => setSettingsOpen((open) => !open)}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 8.5a3.5 3.5 0 1 0 0 7 3.5 3.5 0 0 0 0-7Z"/><path d="m19.4 15 .1.1a1.8 1.8 0 1 1-2.5 2.5l-.1-.1a1.8 1.8 0 0 0-3 .9v.2a1.8 1.8 0 1 1-3.6 0v-.2a1.8 1.8 0 0 0-3-.9l-.1.1a1.8 1.8 0 1 1-2.5-2.5l-.1-.1a1.8 1.8 0 0 0-.9-3H3.7a1.8 1.8 0 1 1 0-3.6h.2a1.8 1.8 0 0 0 .9-3l-.1-.1a1.8 1.8 0 1 1 2.5-2.5l.1.1a1.8 1.8 0 0 0 3-.9v-.2a1.8 1.8 0 1 1 3.6 0v.2a1.8 1.8 0 0 0 3 .9l.1-.1a1.8 1.8 0 1 1 2.5 2.5l-.1.1a1.8 1.8 0 0 0 .9 3h.2a1.8 1.8 0 1 1 0 3.6h-.2a1.8 1.8 0 0 0-.9 3Z"/></svg><span>Ustawienia</span></button>
@@ -24,14 +24,14 @@ export function WorkspaceTopbar({ track, item, itemIndex, itemList, settingsRef,
     </header>
     {mode === 'tasks' && <nav className="open-task-tabs" aria-label="Otwarte zadania">
       {itemList.map((entry, index) => <button key={entry.id} className={`open-task-tab ${itemIndex === index ? 'open-task-tab-selected' : ''} ${completed.includes(entry.id) ? 'open-task-tab-done' : ''}`} onClick={() => chooseLesson(index)} aria-current={itemIndex === index ? 'page' : undefined}>
-        <span className="open-task-tab-icon">{completed.includes(entry.id) ? '✓' : track === 'python' ? 'Py' : 'JS'}</span><span className="open-task-tab-name">{entry.title}</span><span className="open-task-tab-close" aria-hidden="true">{itemIndex === index ? '●' : ''}</span>
+        <span className="open-task-tab-icon">{completed.includes(entry.id) ? '✓' : track === 'python' ? 'Py' : track === 'wpf' ? 'X' : 'JS'}</span><span className="open-task-tab-name">{entry.title}</span><span className="open-task-tab-close" aria-hidden="true">{itemIndex === index ? '●' : ''}</span>
       </button>)}
       <span className="open-task-tabs-fill" />
     </nav>}
   </>
 }
 
-export function LearningSidebar({ sidebarOpen, setSidebarOpen, track, mode, setMode, setTaskDescriptionOpen, setHintVisible, setStrongHintVisible, setSolutionOpen, categoryId, taskCategories, tasks, chooseCategory, itemList, itemIndex, completed, chooseLesson, studyIndex, pythonStudyCategory, choosePythonStudyCategory, trackProgress, goHome }) {
+export function LearningSidebar({ sidebarOpen, setSidebarOpen, track, mode, setMode, setTaskDescriptionOpen, setHintVisible, setStrongHintVisible, setSolutionOpen, categoryId, taskCategories, tasks, chooseCategory, itemList, itemIndex, completed, chooseLesson, studyIndex, pythonStudyCategory, choosePythonStudyCategory, studyCategories = [], trackProgress, goHome }) {
   return <>
     <div className={`sidebar-backdrop ${sidebarOpen ? 'backdrop-open' : ''}`} aria-hidden="true" />
     <aside className={`learning-sidebar ${sidebarOpen ? 'sidebar-open' : ''}`} id="learning-sidebar" aria-label="Kategorie i lekcje" aria-hidden={!sidebarOpen} inert={!sidebarOpen} onMouseLeave={() => setSidebarOpen(false)}>
@@ -49,11 +49,10 @@ export function LearningSidebar({ sidebarOpen, setSidebarOpen, track, mode, setM
           {taskCategories.map((category) => <button key={category.id} className={categoryId === category.id ? 'sidebar-selected' : ''} onClick={() => chooseCategory(category.id)}><span>{category.title}</span><small>{tasks.filter((entry) => entry.category === category.id).length}</small></button>)}
         </nav>
       </>}
-      {track === 'python' && mode === 'study' && <>
+      {['python', 'wpf'].includes(track) && mode === 'study' && <>
         <div className="sidebar-section-label">KATEGORIE LEKCJI</div>
-        <nav className="sidebar-categories" aria-label="Kategorie lekcji Pythona">
-          <button className={pythonStudyCategory === 'oop' ? 'sidebar-selected' : ''} onClick={() => choosePythonStudyCategory('oop')}><span>Python i OOP</span><small>7</small></button>
-          <button className={pythonStudyCategory === 'unit-tests' ? 'sidebar-selected' : ''} onClick={() => choosePythonStudyCategory('unit-tests')}><span>Testy jednostkowe</span><small>1</small></button>
+        <nav className="sidebar-categories" aria-label={`Kategorie lekcji ${track}`}>
+          {studyCategories.map((category) => <button key={category.id} className={pythonStudyCategory === category.id ? 'sidebar-selected' : ''} onClick={() => choosePythonStudyCategory(category.id)}><span>{category.title}</span><small>{track === 'wpf' || category.id === 'unit-tests' ? 1 : 7}</small></button>)}
         </nav>
       </>}
       <div className="sidebar-section-label">{mode === 'tasks' ? 'ZADANIA' : 'LEKCJE'}</div>
@@ -74,7 +73,7 @@ export function LearningSidebar({ sidebarOpen, setSidebarOpen, track, mode, setM
 
 export function LessonBrief({ mode, track, itemIndex, itemList, categoryTitle, item, taskDescriptionOpen, setTaskDescriptionOpen, pythonSources, passed, compileError, compileLoading }) {
   return <section className={`lesson-brief ${mode === 'tasks' && !taskDescriptionOpen ? 'lesson-brief-collapsed' : ''}`}>
-    <div className="lesson-brief-copy"><div className="brief-eyebrow">{mode === 'tasks' ? `ZADANIE ${String(itemIndex + 1).padStart(2, '0')} / ${itemList.length}　•　${track === 'react' ? 'REACT' : track === 'python' ? `PYTHON · ${categoryTitle.toUpperCase()}` : categoryTitle.toUpperCase()}` : `${track === 'react' ? 'REACT' : track === 'python' ? 'PYTHON · OOP' : 'BOOTSTRAP'} · LEKCJA ${String(itemIndex + 1).padStart(2, '0')} / ${itemList.length} — ${item.level}`}</div>
+    <div className="lesson-brief-copy"><div className="brief-eyebrow">{mode === 'tasks' ? `ZADANIE ${String(itemIndex + 1).padStart(2, '0')} / ${itemList.length}　•　${track === 'react' ? 'REACT' : track === 'python' ? `PYTHON · ${categoryTitle.toUpperCase()}` : track === 'wpf' ? `WPF · ${categoryTitle.toUpperCase()}` : categoryTitle.toUpperCase()}` : `${track === 'react' ? 'REACT' : track === 'python' ? 'PYTHON · OOP' : track === 'wpf' ? 'WPF · C# / XAML' : 'BOOTSTRAP'} · LEKCJA ${String(itemIndex + 1).padStart(2, '0')} / ${itemList.length} — ${item.level}`}</div>
       <h1>{item.title}</h1>
       {mode === 'tasks' ? <div className={`task-description-collapse ${taskDescriptionOpen ? 'task-description-open' : ''}`} id="task-description" aria-hidden={!taskDescriptionOpen}><div className="task-description-inner"><p style={item.id === 'react-task-cart' ? { whiteSpace: 'pre-line' } : undefined}>{item.task}</p>{track === 'python' && <small className="python-source-note">{pythonSources}<a href="https://school-it.pl/arkusze-egzaminacyjne/" target="_blank" rel="noreferrer">zestawienie arkuszy (m.in. INF.04-02-25.01)</a>, <a href="https://github.com/Technikum-TEB-Edukacja-we-Wroclawiu/INF.04-rozwiazania" target="_blank" rel="noreferrer">wykaz tematów i arkuszy INF.04</a></small>}</div></div> : <p>{item.goal}</p>}
       {mode === 'tasks' && <button className="task-description-toggle" type="button" aria-expanded={taskDescriptionOpen} aria-controls="task-description" onClick={() => setTaskDescriptionOpen((open) => !open)}>{taskDescriptionOpen ? 'Zwiń treść zadania' : 'Pokaż treść zadania'}<span aria-hidden="true">⌄</span></button>}
@@ -89,7 +88,7 @@ export function PreviewPane({ mode, track, item, compileError, passed, compileLo
     {mode === 'study' && <div className="lesson-notes"><strong>Jak to działa</strong><p>{item.explanation}</p><small>✦　{item.hint}</small></div>}
     <div className="browser-bar"><span className="browser-dots"><i/><i/><i/></span><div className="address-bar"><span>⌂</span> http://localhost:5173/podglad</div><span className="refresh-mark">↻</span></div>
     <div className={`page-preview ${(mode === 'tasks' && item.id === 'page') || item.id === 'react-fullpage' ? 'full-page-preview' : ''}`}>
-      <div className="preview-notice"><span className={compileError ? 'notice-error' : passed ? 'notice-pass' : mode === 'study' ? 'notice-study' : ''}>{track === 'python' ? 'Py' : compileError ? '!' : passed ? '✓' : mode === 'study' ? '✎' : '◌'}</span>{track === 'python' ? 'Edytor pokazuje kod Python 3 (bez uruchamiania kodu)' : compileError ? 'Błąd kompilacji JSX' : compileLoading ? 'Kompilowanie kodu React…' : mode === 'study' ? 'Edytuj kod i obserwuj skompilowany podgląd' : passed ? 'Wymagania spełnione' : 'Podgląd kompiluje kod z edytora'}</div>
+      <div className="preview-notice"><span className={compileError ? 'notice-error' : passed ? 'notice-pass' : mode === 'study' ? 'notice-study' : ''}>{track === 'python' ? 'Py' : track === 'wpf' ? 'X' : compileError ? '!' : passed ? '✓' : mode === 'study' ? '✎' : '◌'}</span>{track === 'python' ? 'Edytor pokazuje kod Python 3 (bez uruchamiania kodu)' : track === 'wpf' ? 'Przejdź do kursu WPF, aby otworzyć projektanta XAML' : compileError ? 'Błąd kompilacji JSX' : compileLoading ? 'Kompilowanie kodu React…' : mode === 'study' ? 'Edytuj kod i obserwuj skompilowany podgląd' : passed ? 'Wymagania spełnione' : 'Podgląd kompiluje kod z edytora'}</div>
       <div className={`preview-stage-area preview-${item.id}`}>
         {track === 'python' ? <pre className="python-code-preview"><code>{code}</code></pre> : compileLoading ? <div className="preview-loading">Kompilowanie podglądu…</div> : compileError ? <div className="preview-error"><strong>Błąd kompilacji JSX</strong><span>{compileError}</span><small>Popraw kod po prawej stronie.</small></div> : <PreviewErrorBoundary key={`${item.id}-${code}`}><div className="compiled-output">{compiledExample}</div></PreviewErrorBoundary>}
       </div>

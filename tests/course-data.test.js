@@ -4,14 +4,17 @@ import assert from 'node:assert/strict'
 import { tasks as bootstrapTasks, taskCategories as bootstrapCategories } from '../src/features/bootstrap/tasks.js'
 import { reactTasks, reactTaskCategories, reactSolutions } from '../src/features/react/tasks.js'
 import { pythonTasks, pythonTaskCategories } from '../src/features/python/tasks.js'
+import { wpfTasks, wpfTaskCategories } from '../src/features/wpf/tasks.js'
 import { studyLessons as bootstrapLessons } from '../src/features/bootstrap/lessons.js'
 import { reactLessons } from '../src/features/react/lessons.js'
 import { pythonLessons } from '../src/features/python/lessons.js'
+import { wpfLessons } from '../src/features/wpf/lessons.js'
 
 const taskGroups = [
   ['Bootstrap', bootstrapTasks, bootstrapCategories],
   ['React', reactTasks, reactTaskCategories],
   ['Python', pythonTasks, pythonTaskCategories],
+  ['WPF', wpfTasks, wpfTaskCategories],
 ]
 
 test('każde zadanie ma komplet treści i unikalny identyfikator', () => {
@@ -65,7 +68,7 @@ test('każde zadanie React ma gotowe rozwiązanie', () => {
 })
 
 test('lekcje mają unikalne identyfikatory i wymagane treści', () => {
-  const lessons = [...bootstrapLessons, ...reactLessons, ...pythonLessons]
+  const lessons = [...bootstrapLessons, ...reactLessons, ...pythonLessons, ...wpfLessons]
   const ids = lessons.map(({ id }) => id)
   assert.equal(new Set(ids).size, ids.length, 'Identyfikatory lekcji muszą być unikalne')
 

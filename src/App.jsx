@@ -6,6 +6,9 @@ import { reactLessons } from './features/react/lessons.js'
 import { reactTasks, reactTaskCategories, reactSolutions } from './features/react/tasks.js'
 import { pythonLessons } from './features/python/lessons.js'
 import { pythonTasks, pythonTaskCategories, pythonSources } from './features/python/tasks.js'
+import { wpfLessons } from './features/wpf/lessons.js'
+import { wpfTasks, wpfTaskCategories } from './features/wpf/tasks.js'
+import { WpfLessons, WpfTasks } from './features/wpf/WpfWorkspace.jsx'
 import BootstrapLessons from './features/bootstrap/Lessons.jsx'
 import BootstrapTasks from './features/bootstrap/Tasks.jsx'
 import ReactLessonsView from './features/react/Lessons.jsx'
@@ -19,6 +22,7 @@ const courseRoutes = {
   bootstrap: { categories: taskCategories, tasks, lessons: studyLessons },
   react: { categories: reactTaskCategories, tasks: reactTasks, lessons: reactLessons },
   python: { categories: pythonTaskCategories, tasks: pythonTasks, lessons: pythonLessons },
+  wpf: { categories: wpfTaskCategories, tasks: wpfTasks, lessons: wpfLessons },
 }
 
 function routeSlug(value) {
@@ -32,6 +36,11 @@ function categorySlug(track, category) {
 }
 
 function studyCategoriesFor(track) {
+  if (track === 'wpf') return [
+    { id: 'xaml-basics', title: 'Podstawy XAML' },
+    { id: 'layout', title: 'Układ okna' },
+    { id: 'controls', title: 'Kontrolki i zdarzenia' },
+  ]
   if (track === 'python') return [
     { id: 'oop', title: 'Python i OOP' },
     { id: 'unit-tests', title: 'Testy jednostkowe' },
@@ -57,8 +66,8 @@ function parseCoursePath(pathname) {
   if (segments[0] === 'lekcje') {
     const studyCategories = studyCategoriesFor(track)
     const studyCategory = studyCategories.find((entry) => categorySlug(track, entry) === segments[1]) || studyCategories[0]
-    const lessonList = track === 'python'
-      ? config.lessons.filter((entry) => (entry.category || 'oop') === studyCategory.id)
+    const lessonList = ['python', 'wpf'].includes(track)
+      ? config.lessons.filter((entry) => (entry.category || (track === 'python' ? 'oop' : 'xaml-basics')) === studyCategory.id)
       : config.lessons
     const lessonNumber = Number(segments[2]?.match(/^lekcja(\d+)$/)?.[1])
     return { track, mode: 'study', studyCategory: studyCategory.id, studyIndex: Number.isInteger(lessonNumber) && lessonNumber > 0 ? Math.min(lessonNumber - 1, Math.max(lessonList.length - 1, 0)) : 0 }
@@ -376,16 +385,16 @@ function restoreDrafts(items, storedDrafts) {
 }
 
 function App() {
-  const allTasks = [...tasks, ...reactTasks, ...pythonTasks]
-  const allStudyLessons = [...studyLessons, ...reactLessons, ...pythonLessons]
+  const allTasks = [...tasks, ...reactTasks, ...pythonTasks, ...wpfTasks]
+  const allStudyLessons = [...studyLessons, ...reactLessons, ...pythonLessons, ...wpfLessons]
   const savedProgressRef = useRef(null)
   if (!savedProgressRef.current) savedProgressRef.current = readStoredProgress()
   const savedProgress = savedProgressRef.current
   const initialRoute = parseCoursePath(window.location.pathname)
-  const initialTrack = initialRoute?.track || (['bootstrap', 'react', 'python'].includes(savedProgress.track) ? savedProgress.track : 'bootstrap')
+  const initialTrack = initialRoute?.track || (['bootstrap', 'react', 'python', 'wpf'].includes(savedProgress.track) ? savedProgress.track : 'bootstrap')
   const initialMode = initialRoute?.mode || (['tasks', 'study'].includes(savedProgress.mode) ? savedProgress.mode : 'tasks')
-  const initialTaskCollection = initialTrack === 'react' ? reactTasks : initialTrack === 'python' ? pythonTasks : tasks
-  const initialTaskCategoryList = initialTrack === 'react' ? reactTaskCategories : initialTrack === 'python' ? pythonTaskCategories : taskCategories
+  const initialTaskCollection = initialTrack === 'react' ? reactTasks : initialTrack === 'python' ? pythonTasks : initialTrack === 'wpf' ? wpfTasks : tasks
+  const initialTaskCategoryList = initialTrack === 'react' ? reactTaskCategories : initialTrack === 'python' ? pythonTaskCategories : initialTrack === 'wpf' ? wpfTaskCategories : taskCategories
   const savedTask = initialTaskCollection.find((entry) => entry.id === savedProgress.activeTaskId)
   const initialCategory = initialRoute?.mode === 'tasks' ? initialRoute.categoryId : initialTaskCategoryList.some((category) => category.id === savedProgress.categoryId)
     ? savedProgress.categoryId
@@ -395,10 +404,10 @@ function App() {
     ? initialTaskList.find((entry) => entry.id === initialRoute.taskId) || initialTaskList[0]
     : initialTaskList.find((entry) => entry.id === savedProgress.activeTaskId) || initialTaskList[0]
   const initialActiveIndex = initialVisibleTask ? initialTaskCollection.findIndex((entry) => entry.id === initialVisibleTask.id) : 0
-  const initialStudyCollection = initialTrack === 'react' ? reactLessons : initialTrack === 'python' ? pythonLessons : studyLessons
+  const initialStudyCollection = initialTrack === 'react' ? reactLessons : initialTrack === 'python' ? pythonLessons : initialTrack === 'wpf' ? wpfLessons : studyLessons
   const savedStudyLesson = initialStudyCollection.find((entry) => entry.id === savedProgress.activeStudyId)
-  const initialStudyCategory = initialRoute?.mode === 'study' ? initialRoute.studyCategory : initialTrack === 'python' && savedStudyLesson?.category === 'unit-tests' ? 'unit-tests' : 'oop'
-  const initialVisibleStudyCollection = initialTrack === 'python' ? initialStudyCollection.filter((entry) => (entry.category || 'oop') === initialStudyCategory) : initialStudyCollection
+  const initialStudyCategory = initialRoute?.mode === 'study' ? initialRoute.studyCategory : initialTrack === 'python' && savedStudyLesson?.category === 'unit-tests' ? 'unit-tests' : initialTrack === 'wpf' ? savedStudyLesson?.category || 'xaml-basics' : 'oop'
+  const initialVisibleStudyCollection = ['python', 'wpf'].includes(initialTrack) ? initialStudyCollection.filter((entry) => (entry.category || (initialTrack === 'python' ? 'oop' : 'xaml-basics')) === initialStudyCategory) : initialStudyCollection
   const initialStudyIndex = initialRoute?.mode === 'study' ? initialRoute.studyIndex : Math.max(0, initialVisibleStudyCollection.findIndex((entry) => entry.id === savedProgress.activeStudyId))
   const validTaskIds = new Set(allTasks.map((entry) => entry.id))
   const [track, setTrack] = useState(initialTrack)
@@ -429,6 +438,7 @@ function App() {
     { id: 'bootstrap', name: 'Bootstrap', icon: '🎨', description: 'Buduj responsywne interfejsy przy użyciu komponentów i klas Bootstrapa.', items: tasks },
     { id: 'react', name: 'React', icon: '⚛️', description: 'Twórz komponenty, pracuj ze stanem i buduj interaktywne aplikacje.', items: reactTasks },
     { id: 'python', name: 'Python', icon: '🐍', description: 'Poznaj programowanie obiektowe, algorytmy i przygotuj się do zadań INF.04.', items: pythonTasks },
+    { id: 'wpf', name: 'WPF', icon: '▦', description: 'Twórz aplikacje desktopowe w C# i XAML, układaj kontrolki i poznawaj projektowanie okien.', items: wpfTasks },
   ].map((path) => {
     const done = path.items.filter((entry) => completed.includes(entry.id)).length
     return { ...path, taskCount: path.items.length, done, percent: path.items.length ? Math.round((done / path.items.length) * 100) : 0 }
@@ -440,10 +450,10 @@ function App() {
   const [editorScroll, setEditorScroll] = useState({ top: 0, left: 0 })
   const [caretPosition, setCaretPosition] = useState({ line: 1, column: 1 })
   const [pythonInfo, setPythonInfo] = useState(null)
-  const activeStudyLessons = track === 'react' ? reactLessons : track === 'python' ? pythonLessons : studyLessons
-  const activeTasks = track === 'react' ? reactTasks : track === 'python' ? pythonTasks : tasks
-  const activeTaskCategories = track === 'react' ? reactTaskCategories : track === 'python' ? pythonTaskCategories : taskCategories
-  const itemList = mode === 'tasks' ? activeTasks.filter((entry) => entry.category === categoryId) : track === 'python' ? activeStudyLessons.filter((entry) => (entry.category || 'oop') === pythonStudyCategory) : activeStudyLessons
+  const activeStudyLessons = track === 'react' ? reactLessons : track === 'python' ? pythonLessons : track === 'wpf' ? wpfLessons : studyLessons
+  const activeTasks = track === 'react' ? reactTasks : track === 'python' ? pythonTasks : track === 'wpf' ? wpfTasks : tasks
+  const activeTaskCategories = track === 'react' ? reactTaskCategories : track === 'python' ? pythonTaskCategories : track === 'wpf' ? wpfTaskCategories : taskCategories
+  const itemList = mode === 'tasks' ? activeTasks.filter((entry) => entry.category === categoryId) : ['python', 'wpf'].includes(track) ? activeStudyLessons.filter((entry) => (entry.category || (track === 'python' ? 'oop' : 'xaml-basics')) === pythonStudyCategory) : activeStudyLessons
   const activeTask = activeTasks[activeIndex]
   const itemIndex = mode === 'tasks' ? itemList.findIndex((entry) => entry.id === activeTask?.id) : studyIndex
   const item = itemList[itemIndex]
@@ -530,7 +540,7 @@ function App() {
 
   useEffect(() => {
     let active = true
-    if (track === 'python') {
+    if (track === 'python' || track === 'wpf') {
       setCompiledState({ element: null, error: '', loading: false })
       return () => { active = false }
     }
@@ -806,16 +816,16 @@ function App() {
       setHintVisible(false); setStrongHintVisible(false); setSolutionOpen(false); setTaskDescriptionOpen(true)
     } else {
       setStudyIndex(index)
-      navigateToPath(coursePath(track, track === 'python' ? pythonStudyCategory : 'basics', 'study', index + 1))
+      navigateToPath(coursePath(track, ['python', 'wpf'].includes(track) ? pythonStudyCategory : 'basics', 'study', index + 1))
     }
   }
   function choosePythonStudyCategory(nextCategory) {
     setPythonStudyCategory(nextCategory)
     setStudyIndex(0)
-    navigateToPath(coursePath('python', nextCategory, 'study'))
+    navigateToPath(coursePath(track, nextCategory, 'study'))
   }
   function chooseCategory(nextCategory) {
-    const collection = track === 'react' ? reactTasks : track === 'python' ? pythonTasks : tasks
+    const collection = track === 'react' ? reactTasks : track === 'python' ? pythonTasks : track === 'wpf' ? wpfTasks : tasks
     setCategoryId(nextCategory)
     setActiveIndex(collection.findIndex((entry) => entry.category === nextCategory))
     navigateToPath(coursePath(track, nextCategory))
@@ -824,7 +834,7 @@ function App() {
   function chooseMode(nextMode) {
     setMode(nextMode)
     if (nextMode === 'tasks') navigateToPath(coursePath(track, categoryId))
-    else navigateToPath(coursePath(track, track === 'python' ? pythonStudyCategory : 'basics', 'study'))
+    else navigateToPath(coursePath(track, ['python', 'wpf'].includes(track) ? pythonStudyCategory : 'basics', 'study'))
     setHintVisible(false); setStrongHintVisible(false); setSolutionOpen(false); setAutocomplete(null); setPythonInfo(null)
   }
   function chooseTrack(nextTrack, event) {
@@ -834,19 +844,22 @@ function App() {
       const collection = courseRoutes[nextTrack].tasks
       navigateToPath(`/${nextTrack}`)
       setTrack(nextTrack); setView('workspace'); setMode('tasks'); setStudyIndex(0); setCategoryId(nextCategory)
+      if (nextTrack === 'python') setPythonStudyCategory('oop')
+      if (nextTrack === 'wpf') setPythonStudyCategory('xaml-basics')
       setActiveIndex(collection.findIndex((entry) => entry.category === nextCategory))
       setHintVisible(false); setStrongHintVisible(false); setSolutionOpen(false); setAutocomplete(null); setTaskDescriptionOpen(true); setSidebarOpen(false)
     }, event)
   }
   function goHome() { navigateToPath('/'); setView('home') }
   function toggleHint() { if (hintVisible) { setHintVisible(false); setStrongHintVisible(false) } else setHintVisible(true) }
-  function resetAll() { setCompleted([]); setDrafts(Object.fromEntries([...tasks, ...reactTasks, ...pythonTasks].map((entry) => [entry.id, entry.code]))); setStudyDrafts(Object.fromEntries([...studyLessons, ...reactLessons, ...pythonLessons].map((entry) => [entry.id, entry.code]))); setActiveIndex(0); setCategoryId('buttons'); setStudyIndex(0); setTrack('bootstrap'); setMode('tasks'); navigateToPath(coursePath('bootstrap', 'buttons')); setTaskDescriptionOpen(true); setHintVisible(false); setStrongHintVisible(false) }
+  function resetAll() { setCompleted([]); setDrafts(Object.fromEntries([...tasks, ...reactTasks, ...pythonTasks, ...wpfTasks].map((entry) => [entry.id, entry.code]))); setStudyDrafts(Object.fromEntries([...studyLessons, ...reactLessons, ...pythonLessons, ...wpfLessons].map((entry) => [entry.id, entry.code]))); setActiveIndex(0); setCategoryId('buttons'); setStudyIndex(0); setTrack('bootstrap'); setMode('tasks'); navigateToPath(coursePath('bootstrap', 'buttons')); setTaskDescriptionOpen(true); setHintVisible(false); setStrongHintVisible(false) }
 
   const categoryTitle = activeTaskCategories.find((category) => category.id === categoryId)?.title || ''
   const workspaceViews = {
     bootstrap: { study: BootstrapLessons, tasks: BootstrapTasks },
     react: { study: ReactLessonsView, tasks: ReactTasksView },
     python: { study: PythonLessonsView, tasks: PythonTasksView },
+    wpf: { study: WpfLessons, tasks: WpfTasks },
   }
   const ActiveWorkspace = workspaceViews[track][mode]
 
@@ -868,6 +881,7 @@ function App() {
       taskCategories={activeTaskCategories} tasks={activeTasks} chooseCategory={chooseCategory} itemList={itemList}
       itemIndex={itemIndex} completed={completed} chooseLesson={chooseLesson}
       studyIndex={studyIndex} pythonStudyCategory={pythonStudyCategory} choosePythonStudyCategory={choosePythonStudyCategory}
+      studyCategories={studyCategoriesFor(track)}
       trackProgress={trackProgress} goHome={goHome}
     />
     <ActiveWorkspace item={item} itemIndex={itemIndex} itemList={itemList} categoryTitle={categoryTitle}
