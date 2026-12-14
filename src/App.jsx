@@ -243,6 +243,58 @@ const reactLessons = [
   },
 ]
 
+const reactTasks = [
+  {
+    id: 'react-task-jsx', category: 'react', level: '1 · ŁATWY', title: 'Pierwszy komponent',
+    task: 'Uzupełnij komponent App: pokaż nagłówek h1 z nazwą swojego projektu oraz krótki opis w akapicie. Zwróć poprawny JSX.',
+    hint: 'Komponent React jest funkcją, która zwraca JSX. Elementy umieść we wspólnym elemencie nadrzędnym.',
+    code: `function App() {\n  return (\n    <main>\n      {/* Dodaj nagłówek h1 i krótki opis */}\n    </main>\n  )\n}`,
+    checks: [], validate: (code) => /function\s+App\s*\(/.test(code) && /<main\b/.test(code) && /<h1\b/.test(code) && /<p\b/.test(code),
+  },
+  {
+    id: 'react-task-component', category: 'react', level: '2 · ŁATWY', title: 'Komponent z props',
+    task: 'Utwórz komponent Greeting, który przyjmuje imię przez props i wyświetla je w nagłówku. W komponencie App użyj Greeting co najmniej dwa razy z różnymi imionami.',
+    hint: 'Przekaż dane do komponentu jako atrybuty JSX, a następnie odczytaj je w funkcji komponentu.',
+    code: `function App() {\n  return (\n    <main className="react-lesson-card">\n      {/* Użyj Greeting z dwoma różnymi imionami */}\n    </main>\n  )\n}\n\nfunction Greeting({ name }) {\n  return <h2>Witaj, {name}!</h2>\n}`,
+    checks: [], validate: (code) => /function\s+Greeting\s*\(/.test(code) && /name/.test(code) && (code.match(/<Greeting\b/g) || []).length >= 2,
+  },
+  {
+    id: 'react-task-state', category: 'react', level: '3 · ŚREDNI', title: 'Licznik z useState',
+    task: 'Dokończ licznik. Przycisk „Dodaj” ma zwiększać wartość, a „Odejmij” zmniejszać ją. Pokaż bieżący wynik w nagłówku.',
+    hint: 'Oba przyciski powinny aktualizować ten sam stan. Kliknięcie powoduje ponowne renderowanie widoku.',
+    code: `function App() {\n  const [count, setCount] = React.useState(0)\n\n  return (\n    <section className="react-lesson-card">\n      <h2>Wynik: {count}</h2>\n      <button className="react-lesson-button">Odejmij</button>\n      <button className="react-lesson-button">Dodaj</button>\n    </section>\n  )\n}`,
+    checks: [], validate: (code) => /(?:React\.)?useState\s*\(/.test(code) && /setCount/.test(code) && (code.match(/onClick\s*=/g) || []).length >= 2 && /count/.test(code),
+  },
+  {
+    id: 'react-task-map', category: 'react', level: '4 · ŚREDNI', title: 'Lista zadań przez map',
+    task: 'Wyświetl wszystkie pozycje z tablicy tasks jako elementy li. Każdy element listy ma mieć stabilny klucz key.',
+    hint: 'Użyj map na tablicy i przekaż identyfikator elementu do atrybutu key.',
+    code: `function App() {\n  const tasks = [\n    { id: 1, title: 'Poznaj JSX' },\n    { id: 2, title: 'Zbuduj komponent' },\n    { id: 3, title: 'Użyj stanu' },\n  ]\n\n  return (\n    <section className="react-lesson-card">\n      <h2>Plan nauki</h2>\n      <ul>\n        {/* Wygeneruj element li dla każdego zadania */}\n      </ul>\n    </section>\n  )\n}`,
+    checks: [], validate: (code) => /\.map\s*\(/.test(code) && /<li\b/.test(code) && /key\s*=/.test(code) && /task\.title/.test(code),
+  },
+  {
+    id: 'react-task-filter', category: 'react', level: '5 · TRUDNY', title: 'Wyszukiwarka z filter',
+    task: 'Dodaj pole wyszukiwania, które filtruje tablicę zadań po tytule. Wyniki wyrenderuj jako listę. Wyszukiwanie ma działać bez względu na wielkość liter.',
+    hint: 'Przechowuj wpisany tekst w stanie, użyj filter przed map i porównuj tekst po zamianie na małe litery.',
+    code: `function App() {\n  const [query, setQuery] = React.useState('')\n  const tasks = [\n    { id: 1, title: 'Poznaj JSX' },\n    { id: 2, title: 'Zbuduj komponent' },\n    { id: 3, title: 'Użyj stanu' },\n  ]\n  const visibleTasks = tasks\n\n  return (\n    <section className="react-lesson-card">\n      <h2>Wyszukaj zadanie</h2>\n      <input value={query} placeholder="Wpisz tytuł" />\n      <ul>{visibleTasks.map((task) => <li key={task.id}>{task.title}</li>)}</ul>\n    </section>\n  )\n}`,
+    checks: [], validate: (code) => /\.filter\s*\(/.test(code) && /\.map\s*\(/.test(code) && /onChange\s*=/.test(code) && /toLowerCase\s*\(/.test(code) && /useState/.test(code),
+  },
+  {
+    id: 'react-task-app', category: 'react', level: '6 · PROJEKT', title: 'Mini aplikacja zadań',
+    task: 'Rozbuduj listę do mini aplikacji: dodaj nowe zadanie z formularza, oznaczaj je jako wykonane i pozwól filtrować listę. Zachowaj renderowanie elementów przez map.',
+    hint: 'Przechowuj listę i tekst formularza w stanie. Przy zmianach tablicy używaj aktualizatora stanu, a przyciski połącz z handlerami.',
+    code: `function App() {\n  const [tasks, setTasks] = React.useState([\n    { id: 1, title: 'Poznaj useState', done: false },\n  ])\n  const [title, setTitle] = React.useState('')\n  const [showOpen, setShowOpen] = React.useState(false)\n  const visibleTasks = tasks\n\n  return (\n    <section className="react-lesson-card">\n      <h2>Moje zadania</h2>\n      <form>\n        <input value={title} placeholder="Nowe zadanie" />\n        <button type="submit">Dodaj</button>\n      </form>\n      <button onClick={() => setShowOpen(!showOpen)}>Filtruj</button>\n      <ul>{visibleTasks.map((task) => <li key={task.id}>{task.title} <button>Gotowe</button></li>)}</ul>\n    </section>\n  )\n}`,
+    checks: [], validate: (code) => /setTasks/.test(code) && /onSubmit\s*=/.test(code) && /onChange\s*=/.test(code) && /\.filter\s*\(/.test(code) && /\.map\s*\(/.test(code) && /onClick\s*=/.test(code) && /done/.test(code),
+  },
+  {
+    id: 'react-task-site', category: 'react', level: '7 · WYZWANIE', title: 'Strona z komponentami i CSS',
+    task: 'Zbuduj kompletną stronę kursu: nagłówek, sekcję powitalną, listę kursów renderowaną z danych i stopkę. Dodaj własne style CSS w elemencie style, responsywny układ kart oraz interaktywny przycisk zmieniający stan.',
+    hint: 'Podziel stronę na komponenty lub sekcje, użyj useState i map, a reguły CSS ogranicz do własnej klasy głównego kontenera.',
+    code: `function App() {\n  const [started, setStarted] = React.useState(false)\n  const courses = [\n    { id: 1, title: 'React od podstaw' },\n    { id: 2, title: 'Interfejsy webowe' },\n    { id: 3, title: 'JavaScript praktycznie' },\n  ]\n\n  return (\n    <div className="react-project">\n      <style>{".react-project{font-family:Arial,sans-serif;background:#f3f6fc;color:#17233b;min-height:420px;padding:24px}.react-project header,.react-project footer{text-align:center;padding:18px}.react-project main{max-width:760px;margin:auto}.react-project .cards{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}.react-project .card{padding:18px;background:white;border-radius:12px}.react-project button{padding:10px 16px;background:#5148a0;color:white;border:0;border-radius:8px}@media(max-width:600px){.react-project .cards{grid-template-columns:1fr}}"}</style>\n      <header><strong>CodeStart</strong></header>\n      <main>\n        <section><h1>Nauka przez tworzenie</h1><p>Wybierz kolejny krok w nauce.</p><button onClick={() => setStarted(!started)}>{started ? 'Kontynuuj' : 'Rozpocznij'}</button></section>\n        <section className="cards">\n          {/* Wyrenderuj karty kursów */}\n        </section>\n      </main>\n      <footer>CodeStart · Ucz się i buduj</footer>\n    </div>\n  )\n}`,
+    checks: [], validate: (code) => /<style\b/.test(code) && /\.map\s*\(/.test(code) && /useState/.test(code) && /onClick\s*=/.test(code) && /<header\b/.test(code) && /<footer\b/.test(code),
+  },
+]
+
 function readClasses(code) {
   const classes = {}
   for (const match of code.matchAll(/<[^>]*data-lab-id="([\w-]+)"[^>]*>/gs)) {
@@ -326,6 +378,7 @@ class PreviewErrorBoundary extends React.Component {
 }
 
 function checkTask(lesson, code) {
+  if (lesson.validate) return lesson.validate(code)
   const classes = readClasses(code)
   const classesPassed = lesson.checks.every(([target, required]) => {
     const actual = new Set((classes[target] || '').split(/\s+/).filter(Boolean))
@@ -334,20 +387,102 @@ function checkTask(lesson, code) {
   return classesPassed && (lesson.codeChecks || []).every((fragment) => code.includes(fragment))
 }
 
+function highlightCode(source) {
+  const tokenPattern = /(\/\*[\s\S]*?\*\/|\/\/[^\n]*|"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'|`(?:\\.|[^`\\])*`|<\/?[A-Za-z][\w.-]*|\/?>|\b(?:const|let|var|function|return|if|else|new|true|false|null|undefined|import|from|export|default|async|await|throw|try|catch)\b|\b(?:React|useState|useEffect|useMemo|useRef|map|filter|reduce)\b|\b\d+(?:\.\d+)?\b)/g
+  return source.split(tokenPattern).filter((part) => part !== undefined && part !== '').map((part, index) => {
+    let tokenClass = ''
+    if (/^(\/\*|\/\/)/.test(part)) tokenClass = 'syntax-comment'
+    else if (/^("|'|`)/.test(part)) tokenClass = 'syntax-string'
+    else if (/^<\/?[A-Za-z]/.test(part) || /^\/?>(?:)$/.test(part)) tokenClass = 'syntax-tag'
+    else if (/^(const|let|var|function|return|if|else|new|true|false|null|undefined|import|from|export|default|async|await|throw|try|catch)$/.test(part)) tokenClass = 'syntax-keyword'
+    else if (/^(React|useState|useEffect|useMemo|useRef|map|filter|reduce)$/.test(part)) tokenClass = 'syntax-function'
+    else if (/^\d/.test(part)) tokenClass = 'syntax-number'
+    return tokenClass ? <span className={tokenClass} key={index}>{part}</span> : part
+  })
+}
+
+const jsxTag = (tag) => ({ label: tag, insert: `<${tag}></${tag}>`, kind: 'Element JSX' })
+const jsxVoidTag = (tag) => ({ label: tag, insert: `<${tag} />`, kind: 'Element JSX' })
+const codeCompletions = [
+  jsxTag('button'), jsxTag('a'), jsxTag('article'), jsxTag('aside'), jsxTag('b'), jsxTag('div'), jsxTag('footer'),
+  jsxTag('form'), jsxTag('h1'), jsxTag('h2'), jsxTag('h3'), jsxTag('header'), jsxTag('label'), jsxTag('li'),
+  jsxTag('main'), jsxTag('nav'), jsxTag('ol'), jsxTag('option'), jsxTag('p'), jsxTag('section'), jsxTag('select'),
+  jsxTag('span'), jsxTag('strong'), jsxTag('textarea'), jsxTag('ul'), jsxVoidTag('img'), jsxVoidTag('input'),
+  { label: 'Button', insert: 'Button', kind: 'Komponent' },
+  { label: 'onClick', insert: 'onClick={() => }', cursor: 12, kind: 'Zdarzenie React' },
+  { label: 'onChange', insert: 'onChange={(event) => }', cursor: 21, kind: 'Zdarzenie React' },
+  { label: 'onSubmit', insert: 'onSubmit={(event) => }', cursor: 21, kind: 'Zdarzenie React' },
+  { label: 'className', insert: 'className=""', cursor: 10, kind: 'Atrybut JSX' },
+  { label: 'htmlFor', insert: 'htmlFor=""', cursor: 9, kind: 'Atrybut JSX' },
+  { label: 'value', insert: 'value={}', cursor: 7, kind: 'Atrybut JSX' },
+  { label: 'key', insert: 'key={}', cursor: 5, kind: 'Atrybut JSX' },
+  { label: 'useState', insert: 'React.useState()', cursor: 16, kind: 'Hook React' },
+  { label: 'useEffect', insert: 'React.useEffect(() => {}, [])', cursor: 20, kind: 'Hook React' },
+  { label: 'useMemo', insert: 'React.useMemo(() => , [])', cursor: 19, kind: 'Hook React' },
+  { label: 'children', insert: 'children', kind: 'Props' },
+  { label: 'props', insert: 'props', kind: 'Props' },
+  { label: 'map', insert: 'map((item) => )', cursor: 12, kind: 'Metoda tablicy' },
+  { label: 'filter', insert: 'filter((item) => )', cursor: 15, kind: 'Metoda tablicy' },
+  { label: 'find', insert: 'find((item) => )', cursor: 13, kind: 'Metoda tablicy' },
+  { label: 'reduce', insert: 'reduce((total, item) => total + item, 0)', kind: 'Metoda tablicy' },
+  { label: 'const', insert: 'const ', kind: 'JavaScript' },
+  { label: 'function', insert: 'function ', kind: 'JavaScript' },
+  { label: 'return', insert: 'return ', kind: 'JavaScript' },
+  { label: 'import', insert: 'import ', kind: 'JavaScript' },
+  ...['btn', 'btn-primary', 'btn-secondary', 'btn-success', 'btn-danger', 'btn-warning', 'btn-info', 'btn-outline-primary', 'form-control', 'form-label', 'card', 'card-body', 'container', 'row', 'col-md-4', 'd-flex', 'gap-3', 'p-3', 'm-3', 'text-center', 'text-primary', 'bg-light'].map((name) => ({ label: name, insert: name, kind: 'Klasa Bootstrap' })),
+]
+
+const strongerHints = {
+  button: 'W className przycisku „Zapisz” połącz klasę bazową btn z wariantem btn-primary.',
+  buttonVariants: 'Dodaj btn btn-primary do „Główna akcja”, a btn btn-outline-secondary do „Wróć”.',
+  colorButtons: 'W className dodaj btn oraz warianty: success dla Zapisz, danger dla Usuń, warning dla Ostrzeżenie i info dla Pomoc.',
+  center: 'Na kontenerze data-lab-id="stage” użyj d-flex, justify-content-center i align-items-center.',
+  spacing: 'Na data-lab-id="padded” użyj p-4, bg-light, border, rounded. Na data-lab-id="margin” użyj mt-4, p-2, bg-primary, text-white.',
+  typography: 'Użyj text-primary i fw-semibold na etykiecie, display-6 i fw-bold na h2, a lead i text-secondary na opisie.',
+  colorPalette: 'Dodaj badge oraz text-bg-success, text-bg-info, text-bg-warning i text-bg-danger do odpowiednich etykiet.',
+  inf04Form: 'Dodaj form-group m-4 do kontenera oraz form-control do inputa o id website.',
+  inf04Switch: 'Użyj btn btn-success na przycisku; form-check form-switch na wrapperze; form-check-input na inputie i form-check-label na labelu.',
+  inf04ButtonPalette: 'Każdy button potrzebuje btn oraz wariantu odpowiadającego jego nazwie, np. btn-primary lub btn-success.',
+  inf04Gallery: 'Na każdym img ustaw className="rounded" i zachowaj style={{ margin: 5 }}.',
+  inf04Utilities: 'Sekcji nadaj p-4; pierwszemu akapitowi text-primary text-start lead text-capitalize; drugiemu m-3 text-success text-nowrap.',
+  form: 'Uzupełnij trzy className: mb-3 na grupie, form-label na labelu, form-control na inputie.',
+  switch: 'Wrapper: form-check form-switch. Input: form-check-input. Label: form-check-label.',
+  alert: 'Na elemencie data-lab-id="alert” ustaw alert oraz wariant alert-info.',
+  card: 'Zewnętrzny element: card shadow-sm. Wewnętrzny element: card-body.',
+  navbar: 'Nav: navbar bg-primary navbar-dark px-3. Wnętrze: container-fluid. Marka: navbar-brand.',
+  grid: 'Main: container. Wiersz: row g-4. Każda kolumna: col-md-4.',
+  page: 'Dodaj wymagane klasy Bootstrap do kontenera, nav, marki, main, hero, etykiety, h1, opisu, CTA, karty, badge i stopki.',
+  'react-task-jsx': 'W komponencie App zwróć elementy h1 i p wewnątrz main.',
+  'react-task-component': 'Zdefiniuj Greeting({ name }) i wyrenderuj <Greeting name="..." /> dwa razy z różnymi wartościami.',
+  'react-task-state': 'Użyj React.useState(0). W obu onClick wywołaj setCount(count + 1) i setCount(count - 1).',
+  'react-task-map': 'W liście użyj tasks.map(task => <li key={task.id}>{task.title}</li>).',
+  'react-task-filter': 'Obsłuż input przez onChange i setQuery. Przed map użyj filter z porównaniem title.toLowerCase() i query.toLowerCase().',
+  'react-task-app': 'Potrzebujesz onSubmit do dodawania do tasks przez setTasks, onClick do zmiany done oraz filter + map do wyświetlenia listy.',
+  'react-task-site': 'W komponencie App połącz React.useState, onClick, courses.map i element style z własnymi regułami CSS.',
+}
+
 function App() {
   const [track, setTrack] = useState('bootstrap')
   const [mode, setMode] = useState('tasks')
   const [sidebarOpen, setSidebarOpen] = useState(false)
+  const [hintVisible, setHintVisible] = useState(false)
+  const [strongHintVisible, setStrongHintVisible] = useState(false)
   const [activeIndex, setActiveIndex] = useState(0)
   const [categoryId, setCategoryId] = useState('buttons')
   const [studyIndex, setStudyIndex] = useState(0)
-  const [drafts, setDrafts] = useState(() => Object.fromEntries(tasks.map((lesson) => [lesson.id, lesson.code])))
+  const allTasks = [...tasks, ...reactTasks]
+  const [drafts, setDrafts] = useState(() => Object.fromEntries(allTasks.map((lesson) => [lesson.id, lesson.code])))
   const [studyDrafts, setStudyDrafts] = useState(() => Object.fromEntries([...studyLessons, ...reactLessons].map((lesson) => [lesson.id, lesson.code])))
   const [completed, setCompleted] = useState([])
   const gutterRef = useRef(null)
+  const editorRef = useRef(null)
+  const [autocomplete, setAutocomplete] = useState(null)
+  const [editorScroll, setEditorScroll] = useState({ top: 0, left: 0 })
+  const [caretPosition, setCaretPosition] = useState({ line: 1, column: 1 })
   const activeStudyLessons = track === 'react' ? reactLessons : studyLessons
-  const itemList = mode === 'tasks' ? tasks.filter((entry) => entry.category === categoryId) : activeStudyLessons
-  const activeTask = tasks[activeIndex]
+  const activeTasks = track === 'react' ? reactTasks : tasks
+  const itemList = mode === 'tasks' ? (track === 'react' ? reactTasks : tasks.filter((entry) => entry.category === categoryId)) : activeStudyLessons
+  const activeTask = activeTasks[activeIndex]
   const itemIndex = mode === 'tasks' ? itemList.findIndex((entry) => entry.id === activeTask?.id) : studyIndex
   const item = itemList[itemIndex]
   const code = mode === 'tasks' ? drafts[item.id] : studyDrafts[item.id]
@@ -378,10 +513,132 @@ function App() {
     else setStudyDrafts((current) => ({ ...current, [item.id]: value }))
   }
 
-  function chooseLesson(index) { if (mode === 'tasks') setActiveIndex(tasks.findIndex((entry) => entry.id === itemList[index]?.id)); else setStudyIndex(index) }
-  function chooseCategory(nextCategory) { setCategoryId(nextCategory); setActiveIndex(tasks.findIndex((entry) => entry.category === nextCategory)) }
-  function chooseTrack(nextTrack) { setTrack(nextTrack); setMode(nextTrack === 'react' ? 'study' : 'tasks'); setStudyIndex(0); setCategoryId('buttons'); setActiveIndex(tasks.findIndex((entry) => entry.category === 'buttons')); setSidebarOpen(false) }
-  function resetAll() { setCompleted([]); setDrafts(Object.fromEntries(tasks.map((entry) => [entry.id, entry.code]))); setStudyDrafts(Object.fromEntries([...studyLessons, ...reactLessons].map((entry) => [entry.id, entry.code]))); setActiveIndex(0); setCategoryId('buttons'); setStudyIndex(0); setTrack('bootstrap'); setMode('tasks') }
+  function updateSuggestions(value, cursor, textarea) {
+    const before = value.slice(0, cursor)
+    const match = before.match(/[A-Za-z_$][\w$-]*$/)
+    if (!match || match[0].length < 1) { setAutocomplete(null); return }
+    const prefix = match[0].toLowerCase()
+    const matches = codeCompletions.filter((entry) => entry.label.toLowerCase().startsWith(prefix)).slice(0, 12)
+    if (!matches.length) { setAutocomplete(null); return }
+    const line = before.split('\n').length - 1
+    const column = before.length - before.lastIndexOf('\n') - 1
+    setAutocomplete({ items: matches, active: 0, start: cursor - match[0].length, end: cursor, top: Math.max(12, 15 + line * 25 - textarea.scrollTop + 24), left: Math.max(58, 59 + column * 8.4 - textarea.scrollLeft) })
+  }
+
+  function keepCaretVisible(textarea, value, cursor) {
+    if (!textarea) return
+    const before = value.slice(0, cursor)
+    const line = before.split('\n').length - 1
+    const column = before.length - before.lastIndexOf('\n') - 1
+    const caretTop = 15 + line * 23
+    const visibleTop = textarea.scrollTop
+    const visibleBottom = visibleTop + textarea.clientHeight
+    if (caretTop > visibleBottom - 30) textarea.scrollTop = caretTop - textarea.clientHeight + 40
+    else if (caretTop < visibleTop + 10) textarea.scrollTop = caretTop - 15
+    const caretLeft = 14 + column * 7.8
+    const visibleLeft = textarea.scrollLeft
+    const visibleRight = visibleLeft + textarea.clientWidth
+    if (caretLeft > visibleRight - 20) textarea.scrollLeft = caretLeft - textarea.clientWidth + 32
+    else if (caretLeft < visibleLeft + 8) textarea.scrollLeft = caretLeft - 14
+    if (gutterRef.current) gutterRef.current.scrollTop = textarea.scrollTop
+  }
+
+  function updateCaretPosition(textarea) {
+    if (!textarea) return
+    const before = textarea.value.slice(0, textarea.selectionStart)
+    setCaretPosition({ line: before.split('\n').length, column: before.length - before.lastIndexOf('\n') })
+  }
+
+  function acceptCompletion(entry = autocomplete?.items[autocomplete.active]) {
+    if (!entry || !autocomplete) return
+    const tagPrefixExists = entry.kind === 'Element JSX' && code[autocomplete.start - 1] === '<'
+    const insertion = tagPrefixExists ? entry.insert.slice(1) : entry.insert
+    const nextCode = `${code.slice(0, autocomplete.start)}${insertion}${code.slice(autocomplete.end)}`
+    const nextCursor = autocomplete.start + (entry.cursor ?? (insertion.includes('>') ? insertion.indexOf('>') + 1 : insertion.length))
+    updateCode(nextCode)
+    setAutocomplete(null)
+    requestAnimationFrame(() => editorRef.current?.setSelectionRange(nextCursor, nextCursor))
+  }
+
+  function handleEditorKeyDown(event) {
+    if (autocomplete && (event.key === 'ArrowDown' || event.key === 'ArrowUp')) {
+      event.preventDefault()
+      const direction = event.key === 'ArrowDown' ? 1 : -1
+      setAutocomplete((current) => ({ ...current, active: (current.active + direction + current.items.length) % current.items.length }))
+      return
+    }
+    if (autocomplete && (event.key === 'Enter' || event.key === 'Tab')) {
+      event.preventDefault()
+      acceptCompletion()
+      return
+    }
+    if (autocomplete && event.key === 'Escape') { setAutocomplete(null); return }
+    const textarea = event.currentTarget
+    const start = textarea.selectionStart
+    const end = textarea.selectionEnd
+    if ([')', ']', '}', '"', "'", '`'].includes(event.key) && code[start] === event.key && start === end) {
+      event.preventDefault()
+      textarea.setSelectionRange(start + 1, start + 1)
+      updateCaretPosition(textarea)
+      return
+    }
+    const pairs = { '(': ')', '[': ']', '{': '}', '"': '"', "'": "'", '`': '`' }
+    if (pairs[event.key] && start === end && (event.key.length === 1)) {
+      event.preventDefault()
+      const closing = pairs[event.key]
+      const next = `${code.slice(0, start)}${event.key}${closing}${code.slice(end)}`
+      updateCode(next)
+      const nextCursor = start + 1
+      requestAnimationFrame(() => { editorRef.current?.setSelectionRange(nextCursor, nextCursor); updateCaretPosition(editorRef.current) })
+      setAutocomplete(null)
+      return
+    }
+    if (pairs[event.key] && start !== end && event.key.length === 1) {
+      event.preventDefault()
+      const selected = code.slice(start, end)
+      const next = `${code.slice(0, start)}${event.key}${selected}${pairs[event.key]}${code.slice(end)}`
+      updateCode(next)
+      requestAnimationFrame(() => { editorRef.current?.setSelectionRange(start + 1, end + 1); updateCaretPosition(editorRef.current) })
+      return
+    }
+    if (event.key === 'Tab') {
+      event.preventDefault()
+      const next = `${code.slice(0, start)}  ${code.slice(end)}`
+      updateCode(next)
+      requestAnimationFrame(() => { editorRef.current?.setSelectionRange(start + 2, start + 2); updateCaretPosition(editorRef.current) })
+      return
+    }
+    if (event.key === 'Enter') {
+      event.preventDefault()
+      const lineStart = code.lastIndexOf('\n', start - 1) + 1
+      const indent = code.slice(lineStart, start).match(/^\s*/)?.[0] || ''
+      const before = code.slice(0, start)
+      const after = code.slice(end)
+      const opener = before.trimEnd().slice(-1)
+      const closer = { '{': '}', '[': ']', '(': ')' }[opener]
+      if (closer && after.startsWith(closer)) {
+        const inserted = `\n${indent}  \n${indent}`
+        const next = `${before}${inserted}${after}`
+        updateCode(next)
+        const nextCursor = start + indent.length + 3
+        requestAnimationFrame(() => { editorRef.current?.setSelectionRange(nextCursor, nextCursor); keepCaretVisible(editorRef.current, next, nextCursor); updateCaretPosition(editorRef.current) })
+      } else {
+        const extraIndent = /[({\[]$/.test(before.trimEnd()) ? '  ' : ''
+        const inserted = `\n${indent}${extraIndent}`
+        const next = `${before}${inserted}${after}`
+        updateCode(next)
+        const nextCursor = start + inserted.length
+        requestAnimationFrame(() => { editorRef.current?.setSelectionRange(nextCursor, nextCursor); keepCaretVisible(editorRef.current, next, nextCursor); updateCaretPosition(editorRef.current) })
+      }
+      setAutocomplete(null)
+    }
+  }
+
+  function chooseLesson(index) { if (mode === 'tasks') { setActiveIndex(activeTasks.findIndex((entry) => entry.id === itemList[index]?.id)); setHintVisible(false); setStrongHintVisible(false) } else setStudyIndex(index) }
+  function chooseCategory(nextCategory) { setCategoryId(nextCategory); setActiveIndex(tasks.findIndex((entry) => entry.category === nextCategory)); setHintVisible(false); setStrongHintVisible(false) }
+  function chooseTrack(nextTrack) { setTrack(nextTrack); setMode('tasks'); setStudyIndex(0); setCategoryId('buttons'); setActiveIndex(0); setHintVisible(false); setStrongHintVisible(false); setSidebarOpen(false) }
+  function toggleHint() { if (hintVisible) { setHintVisible(false); setStrongHintVisible(false) } else setHintVisible(true) }
+  function resetAll() { setCompleted([]); setDrafts(Object.fromEntries([...tasks, ...reactTasks].map((entry) => [entry.id, entry.code]))); setStudyDrafts(Object.fromEntries([...studyLessons, ...reactLessons].map((entry) => [entry.id, entry.code]))); setActiveIndex(0); setCategoryId('buttons'); setStudyIndex(0); setTrack('bootstrap'); setMode('tasks'); setHintVisible(false); setStrongHintVisible(false) }
 
   const categoryTitle = taskCategories.find((category) => category.id === categoryId)?.title || ''
 
@@ -397,16 +654,17 @@ function App() {
       <aside className={`learning-sidebar ${sidebarOpen ? 'sidebar-open' : ''}`} id="learning-sidebar" aria-label="Kategorie i lekcje" aria-hidden={!sidebarOpen} inert={!sidebarOpen} onMouseLeave={() => setSidebarOpen(false)}>
         <div className="sidebar-heading"><div><strong>Nauka</strong><small>Wybierz ścieżkę i temat</small></div><button onClick={() => setSidebarOpen(false)} aria-label="Zamknij panel">×</button></div>
         <div className="sidebar-section-label">ŚCIEŻKA</div>
-        <nav className="sidebar-tracks" aria-label="Ścieżka nauki">
+      <nav className="sidebar-tracks" aria-label="Ścieżka nauki">
           <button className={track === 'bootstrap' ? 'sidebar-selected' : ''} onClick={() => chooseTrack('bootstrap')}>🎨　Nauka Bootstrapa</button>
           <button className={track === 'react' ? 'sidebar-selected' : ''} onClick={() => chooseTrack('react')}>⚛️　React</button>
         </nav>
-        {track === 'bootstrap' && <>
+        <>
           <div className="sidebar-section-label">TRYB</div>
           <nav className="sidebar-modes" aria-label="Tryb nauki">
-            <button className={mode === 'tasks' ? 'sidebar-selected' : ''} onClick={() => { setMode('tasks'); setSidebarOpen(false) }}>Zadania</button>
-            <button className={mode === 'study' ? 'sidebar-selected' : ''} onClick={() => { setMode('study'); setSidebarOpen(false) }}>Lekcje</button>
+            <button className={mode === 'tasks' ? 'sidebar-selected' : ''} onClick={() => { setMode('tasks'); setHintVisible(false); setStrongHintVisible(false); setSidebarOpen(false) }}>Zadania</button>
+            <button className={mode === 'study' ? 'sidebar-selected' : ''} onClick={() => { setMode('study'); setHintVisible(false); setStrongHintVisible(false); setSidebarOpen(false) }}>Lekcje</button>
           </nav>
+        {track === 'bootstrap' && <>
           {mode === 'tasks' && <>
             <div className="sidebar-section-label">KATEGORIE</div>
             <nav className="sidebar-categories" aria-label="Kategorie zadań">
@@ -414,15 +672,16 @@ function App() {
             </nav>
           </>}
         </>}
+        </>
         <div className="sidebar-section-label">{mode === 'tasks' ? 'ZADANIA' : 'LEKCJE'}</div>
         <nav className="sidebar-lessons" aria-label={mode === 'tasks' ? 'Lista zadań' : 'Lista lekcji'}>
           {itemList.map((entry, index) => <button key={entry.id} className={itemIndex === index ? 'sidebar-selected' : ''} onClick={() => { chooseLesson(index); setSidebarOpen(false) }}><span className="sidebar-lesson-number">{mode === 'tasks' && completed.includes(entry.id) ? '✓' : String(index + 1).padStart(2, '0')}</span><span className="sidebar-lesson-name">{entry.title}</span><small>{entry.level}</small></button>)}
         </nav>
-        <div className="sidebar-progress">{mode === 'tasks' ? `${completed.length} / ${tasks.length} zadań ukończonych` : `${studyIndex + 1} / ${itemList.length} lekcji`}</div>
+      <div className="sidebar-progress">{mode === 'tasks' ? `${completed.length} / ${allTasks.length} zadań ukończonych` : `${studyIndex + 1} / ${itemList.length} lekcji`}</div>
       </aside>
     </>
     <section className="lesson-brief">
-      <div><div className="brief-eyebrow">{mode === 'tasks' ? `ZADANIE ${String(itemIndex + 1).padStart(2, '0')} / ${itemList.length}　•　${categoryTitle.toUpperCase()}` : `${track === 'react' ? 'REACT' : 'BOOTSTRAP'} · LEKCJA ${String(itemIndex + 1).padStart(2, '0')} / ${itemList.length} — ${item.level}`}</div><h1>{item.title}</h1><p>{mode === 'tasks' ? item.task : item.goal}</p></div>
+      <div><div className="brief-eyebrow">{mode === 'tasks' ? `ZADANIE ${String(itemIndex + 1).padStart(2, '0')} / ${itemList.length}　•　${track === 'react' ? 'REACT' : categoryTitle.toUpperCase()}` : `${track === 'react' ? 'REACT' : 'BOOTSTRAP'} · LEKCJA ${String(itemIndex + 1).padStart(2, '0')} / ${itemList.length} — ${item.level}`}</div><h1>{item.title}</h1><p>{mode === 'tasks' ? item.task : item.goal}</p></div>
       <div className={`brief-status ${passed ? 'passed' : ''} ${compileError ? 'compile-failed' : ''}`}><span>{compileError ? '!' : mode === 'study' ? '✎' : passed ? '✓' : '●'}</span>{compileError ? 'Błąd JSX' : compileLoading ? 'Kompiluję…' : mode === 'study' ? 'Edytowalny przykład' : passed ? 'Zaliczone' : 'W trakcie'}</div>
     </section>
     <section className="ide-panels">
@@ -441,13 +700,19 @@ function App() {
         <div className="pane-title"><div><span className="pane-file-icon jsx-file">⚛</span><strong>{mode === 'tasks' ? 'App.jsx' : 'Przyklad.jsx'}</strong><span className="unsaved-dot" /></div><div className="editor-actions"><span>JSX</span><button onClick={resetAll} title="Przywróć początkowy kod">↺</button></div></div>
         <div className="editor-tip"><span>✦</span> {mode === 'tasks' ? <>Edytuj <code>className</code> w kodzie. Nie usuwaj atrybutu <code>data-lab-id</code> — łączy kod z kryteriami zadania.</> : track === 'react' ? <>Edytuj komponent, dane i JSX. W projekcie całej strony możesz zmieniać również CSS w elemencie <code>&lt;style&gt;</code>.</> : <>Pisz JSX albo cały komponent React. Kod jest kompilowany, a podgląd po lewej pokazuje jego wynik.</>}</div>
         <div className="code-editor">
-          <div ref={gutterRef} className="line-numbers" aria-hidden="true">{code.split('\n').map((_, index) => <div key={index}>{index + 1}</div>)}</div>
-          <textarea aria-label="Edytor kodu JSX" spellCheck="false" value={code} onChange={(event) => updateCode(event.target.value)} onScroll={(event) => { if (gutterRef.current) gutterRef.current.scrollTop = event.currentTarget.scrollTop }} />
+          <div ref={gutterRef} className="line-numbers" aria-hidden="true" onWheel={(event) => { const textarea = editorRef.current; if (!textarea) return; event.preventDefault(); textarea.scrollTop += event.deltaY; textarea.scrollLeft += event.shiftKey ? event.deltaY : event.deltaX; setEditorScroll({ top: textarea.scrollTop, left: textarea.scrollLeft }); if (gutterRef.current) gutterRef.current.scrollTop = textarea.scrollTop }}>
+            {code.split('\n').map((_, index) => <div key={index}>{index + 1}</div>)}
+          </div>
+          <pre className="syntax-overlay" aria-hidden="true"><code style={{ transform: `translate(${-editorScroll.left}px, ${-editorScroll.top}px)` }}>{highlightCode(code)}</code></pre>
+          <textarea ref={editorRef} aria-label="Edytor kodu JSX" aria-autocomplete="list" spellCheck="false" value={code} onKeyDown={handleEditorKeyDown} onKeyUp={() => updateCaretPosition(editorRef.current)} onClick={() => updateCaretPosition(editorRef.current)} onSelect={() => updateCaretPosition(editorRef.current)} onChange={(event) => { const value = event.target.value; const cursor = event.target.selectionStart; updateCode(value); updateCaretPosition(event.target); updateSuggestions(value, cursor, event.target); requestAnimationFrame(() => keepCaretVisible(editorRef.current, value, cursor)) }} onScroll={(event) => { if (gutterRef.current) gutterRef.current.scrollTop = event.currentTarget.scrollTop; setEditorScroll({ top: event.currentTarget.scrollTop, left: event.currentTarget.scrollLeft }); if (autocomplete && editorRef.current) updateSuggestions(code, editorRef.current.selectionStart, event.currentTarget) }} />
+          {autocomplete && <div className="completion-menu" role="listbox" aria-label="Podpowiedzi kodu" style={{ top: autocomplete.top, left: autocomplete.left }}>
+            {autocomplete.items.map((entry, index) => <button key={`${entry.label}-${index}`} className={index === autocomplete.active ? 'completion-active' : ''} role="option" aria-selected={index === autocomplete.active} onMouseDown={(event) => event.preventDefault()} onClick={() => acceptCompletion(entry)}><span className="completion-icon">{entry.kind === 'Element HTML' ? '◇' : entry.kind === 'Hook React' ? '⚛' : 'ƒ'}</span><strong>{entry.label}</strong><small>{entry.kind}</small></button>)}
+          </div>}
         </div>
-        <footer className="editor-statusbar"><span><b>●</b> {track === 'react' ? 'React + JSX + CSS' : 'React JSX'}</span><span>Ln {code.split('\n').length}, Col 1　 UTF-8</span></footer>
+        <footer className="editor-statusbar"><span><b>●</b> {track === 'react' ? 'React + JSX + CSS' : 'React JSX'}</span><span>Ln {caretPosition.line}, Col {caretPosition.column}　 UTF-8</span></footer>
       </div>
     </section>
-    <footer className="bottom-bar"><span>Bootstrap React Lab <i>›</i> {item.title}</span><span>{mode === 'tasks' ? item.hint : item.hint}</span><div className="bottom-controls"><button onClick={() => chooseLesson(Math.max(itemIndex - 1, 0))} disabled={itemIndex === 0}>← Poprzednie</button><button className="next-task" onClick={() => chooseLesson(Math.min(itemIndex + 1, itemList.length - 1))} disabled={(mode === 'tasks' && !passed) || itemIndex === itemList.length - 1}>{mode === 'tasks' ? 'Następne zadanie' : 'Następna lekcja'}　→</button></div></footer>
+    <footer className="bottom-bar"><span>Bootstrap React Lab <i>›</i> {item.title}</span>{mode === 'tasks' ? <div className="task-hint-area"><button className={`hint-toggle ${hintVisible ? 'hint-open' : ''}`} onClick={toggleHint} aria-label={hintVisible ? 'Ukryj podpowiedź' : 'Pokaż podpowiedź'} aria-expanded={hintVisible} aria-controls="task-hint" title={hintVisible ? 'Ukryj podpowiedź' : 'Pokaż podpowiedź'}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18h6M10 21h4m-2-19a7 7 0 0 0-4 12.75c.6.4 1 1.05 1 1.75h6c0-.7.4-1.35 1-1.75A7 7 0 0 0 12 2Z" /></svg></button><button className={`hint-toggle strong-hint-toggle ${strongHintVisible ? 'hint-open' : ''}`} onClick={() => setStrongHintVisible((visible) => !visible)} disabled={!hintVisible} aria-label={strongHintVisible ? 'Ukryj mocniejszą podpowiedź' : 'Pokaż mocniejszą podpowiedź'} aria-expanded={strongHintVisible} aria-controls="strong-task-hint" title={hintVisible ? 'Mocniejsza podpowiedź' : 'Najpierw odkryj zwykłą podpowiedź'}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18h6M10 21h4m-2-19a7 7 0 0 0-4 12.75c.6.4 1 1.05 1 1.75h6c0-.7.4-1.35 1-1.75A7 7 0 0 0 12 2Z" /></svg></button>{hintVisible && <span id="task-hint">{item.hint}</span>}{strongHintVisible && <span className="strong-task-hint" id="strong-task-hint">{strongerHints[item.id] || 'Sprawdź wymagane elementy zadania i dopasuj do nich właściwe klasy lub funkcje.'}</span>}</div> : <span>{item.hint}</span>}<div className="bottom-controls"><button onClick={() => chooseLesson(Math.max(itemIndex - 1, 0))} disabled={itemIndex === 0}>← Poprzednie</button><button className="next-task" onClick={() => chooseLesson(Math.min(itemIndex + 1, itemList.length - 1))} disabled={(mode === 'tasks' && !passed) || itemIndex === itemList.length - 1}>{mode === 'tasks' ? 'Następne zadanie' : 'Następna lekcja'}　→</button></div></footer>
   </main>
 }
 
