@@ -308,11 +308,6 @@ function App() {
   const categoryTitle = taskCategories.find((category) => category.id === categoryId)?.title || ''
 
   return <main className="ide-shell">
-    <header className="ide-topbar">
-      <div className="ide-brand"><span className="ide-logo">B</span><span>bootstrap-lab</span><span className="ide-project">react-practice</span></div>
-      <div className="ide-top-center"><span className="status-green" /> PODGLĄD NA ŻYWO</div>
-      <div className="ide-top-right">React <span>+</span> Bootstrap 5</div>
-    </header>
     <nav className="mode-tabs" aria-label="Tryb nauki">
       <button className={mode === 'tasks' ? 'mode-selected' : ''} onClick={() => setMode('tasks')}>▣　Zadania</button>
       <button className={mode === 'study' ? 'mode-selected' : ''} onClick={() => setMode('study')}>▤　Lekcje</button>
