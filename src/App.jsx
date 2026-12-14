@@ -15,6 +15,62 @@ import PythonTasksView from './features/python/Tasks.jsx'
 import { BottomBar, LearningSidebar, SolutionDialog, WorkspaceTopbar } from './components/WorkspaceComponents.jsx'
 import HomePage from './components/HomePage.jsx'
 
+const courseRoutes = {
+  bootstrap: { categories: taskCategories, tasks, lessons: studyLessons },
+  react: { categories: reactTaskCategories, tasks: reactTasks, lessons: reactLessons },
+  python: { categories: pythonTaskCategories, tasks: pythonTasks, lessons: pythonLessons },
+}
+
+function routeSlug(value) {
+  return String(value).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase()
+    .replace(/&/g, ' i ').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '')
+}
+
+function categorySlug(track, category) {
+  if (track === 'react' && category.id === 'foundations') return 'usestate'
+  return routeSlug(category.title)
+}
+
+function studyCategoriesFor(track) {
+  if (track === 'python') return [
+    { id: 'oop', title: 'Python i OOP' },
+    { id: 'unit-tests', title: 'Testy jednostkowe' },
+  ]
+  return [{ id: 'basics', title: 'Podstawy' }]
+}
+
+function coursePath(track, categoryId, mode = 'tasks', itemNumber = null) {
+  if (mode === 'study') {
+    const category = studyCategoriesFor(track).find((entry) => entry.id === categoryId) || studyCategoriesFor(track)[0]
+    return `/${track}/lekcje/${categorySlug(track, category)}${itemNumber ? `/lekcja${itemNumber}` : ''}`
+  }
+  const category = courseRoutes[track]?.categories.find((entry) => entry.id === categoryId) || courseRoutes[track]?.categories[0]
+  if (!category) return `/${track}`
+  return `/${track}/${categorySlug(track, category)}${itemNumber ? `/zad${itemNumber}` : ''}`
+}
+
+function parseCoursePath(pathname) {
+  const [track, ...segments] = pathname.split('/').filter(Boolean)
+  const config = courseRoutes[track]
+  if (!config) return null
+
+  if (segments[0] === 'lekcje') {
+    const studyCategories = studyCategoriesFor(track)
+    const studyCategory = studyCategories.find((entry) => categorySlug(track, entry) === segments[1]) || studyCategories[0]
+    const lessonList = track === 'python'
+      ? config.lessons.filter((entry) => (entry.category || 'oop') === studyCategory.id)
+      : config.lessons
+    const lessonNumber = Number(segments[2]?.match(/^lekcja(\d+)$/)?.[1])
+    return { track, mode: 'study', studyCategory: studyCategory.id, studyIndex: Number.isInteger(lessonNumber) && lessonNumber > 0 ? Math.min(lessonNumber - 1, Math.max(lessonList.length - 1, 0)) : 0 }
+  }
+
+  const category = config.categories.find((entry) => categorySlug(track, entry) === segments[0]) || config.categories[0]
+  const categoryTasks = config.tasks.filter((entry) => entry.category === category.id)
+  const taskNumber = Number(segments[1]?.match(/^zad(\d+)$/)?.[1])
+  const taskIndex = Number.isInteger(taskNumber) && taskNumber > 0 ? Math.min(taskNumber - 1, Math.max(categoryTasks.length - 1, 0)) : 0
+  return { track, mode: 'tasks', categoryId: category.id, taskId: categoryTasks[taskIndex]?.id }
+}
+
 function readClasses(code) {
   const classes = {}
   for (const match of code.matchAll(/<[^>]*data-lab-id="([\w-]+)"[^>]*>/gs)) {
@@ -325,25 +381,28 @@ function App() {
   const savedProgressRef = useRef(null)
   if (!savedProgressRef.current) savedProgressRef.current = readStoredProgress()
   const savedProgress = savedProgressRef.current
-  const initialTrack = ['bootstrap', 'react', 'python'].includes(savedProgress.track) ? savedProgress.track : 'bootstrap'
-  const initialMode = ['tasks', 'study'].includes(savedProgress.mode) ? savedProgress.mode : 'tasks'
+  const initialRoute = parseCoursePath(window.location.pathname)
+  const initialTrack = initialRoute?.track || (['bootstrap', 'react', 'python'].includes(savedProgress.track) ? savedProgress.track : 'bootstrap')
+  const initialMode = initialRoute?.mode || (['tasks', 'study'].includes(savedProgress.mode) ? savedProgress.mode : 'tasks')
   const initialTaskCollection = initialTrack === 'react' ? reactTasks : initialTrack === 'python' ? pythonTasks : tasks
   const initialTaskCategoryList = initialTrack === 'react' ? reactTaskCategories : initialTrack === 'python' ? pythonTaskCategories : taskCategories
   const savedTask = initialTaskCollection.find((entry) => entry.id === savedProgress.activeTaskId)
-  const initialCategory = initialTaskCategoryList.some((category) => category.id === savedProgress.categoryId)
+  const initialCategory = initialRoute?.mode === 'tasks' ? initialRoute.categoryId : initialTaskCategoryList.some((category) => category.id === savedProgress.categoryId)
     ? savedProgress.categoryId
     : initialTaskCategoryList.some((category) => category.id === savedTask?.category) ? savedTask.category : initialTaskCategoryList[0].id
   const initialTaskList = initialTaskCollection.filter((entry) => entry.category === initialCategory)
-  const initialVisibleTask = initialTaskList.find((entry) => entry.id === savedProgress.activeTaskId) || initialTaskList[0]
+  const initialVisibleTask = initialRoute?.mode === 'tasks'
+    ? initialTaskList.find((entry) => entry.id === initialRoute.taskId) || initialTaskList[0]
+    : initialTaskList.find((entry) => entry.id === savedProgress.activeTaskId) || initialTaskList[0]
   const initialActiveIndex = initialVisibleTask ? initialTaskCollection.findIndex((entry) => entry.id === initialVisibleTask.id) : 0
   const initialStudyCollection = initialTrack === 'react' ? reactLessons : initialTrack === 'python' ? pythonLessons : studyLessons
   const savedStudyLesson = initialStudyCollection.find((entry) => entry.id === savedProgress.activeStudyId)
-  const initialStudyCategory = initialTrack === 'python' && savedStudyLesson?.category === 'unit-tests' ? 'unit-tests' : 'oop'
+  const initialStudyCategory = initialRoute?.mode === 'study' ? initialRoute.studyCategory : initialTrack === 'python' && savedStudyLesson?.category === 'unit-tests' ? 'unit-tests' : 'oop'
   const initialVisibleStudyCollection = initialTrack === 'python' ? initialStudyCollection.filter((entry) => (entry.category || 'oop') === initialStudyCategory) : initialStudyCollection
-  const initialStudyIndex = Math.max(0, initialVisibleStudyCollection.findIndex((entry) => entry.id === savedProgress.activeStudyId))
+  const initialStudyIndex = initialRoute?.mode === 'study' ? initialRoute.studyIndex : Math.max(0, initialVisibleStudyCollection.findIndex((entry) => entry.id === savedProgress.activeStudyId))
   const validTaskIds = new Set(allTasks.map((entry) => entry.id))
   const [track, setTrack] = useState(initialTrack)
-  const [view, setView] = useState('home')
+  const [view, setView] = useState(initialRoute ? 'workspace' : 'home')
   const [theme, setTheme] = useState(() => {
     try {
       const savedTheme = localStorage.getItem('programming-lab-theme')
@@ -414,6 +473,37 @@ function App() {
   function chooseTheme(nextTheme, event) {
     if (nextTheme !== theme) animateChange(() => setTheme(nextTheme), event)
   }
+
+  function navigateToPath(path, replace = false) {
+    if (window.location.pathname === path) return
+    window.history[replace ? 'replaceState' : 'pushState']({}, '', path)
+  }
+
+  function applyBrowserPath() {
+    const route = parseCoursePath(window.location.pathname)
+    if (!route) { setView('home'); return }
+    const config = courseRoutes[route.track]
+    setView('workspace')
+    setTrack(route.track)
+    setMode(route.mode)
+    if (route.mode === 'tasks') {
+      setCategoryId(route.categoryId)
+      setActiveIndex(config.tasks.findIndex((entry) => entry.id === route.taskId))
+    } else {
+      setPythonStudyCategory(route.studyCategory)
+      setStudyIndex(route.studyIndex)
+    }
+    setHintVisible(false)
+    setStrongHintVisible(false)
+    setAutocomplete(null)
+    setPythonInfo(null)
+    setSolutionOpen(false)
+  }
+
+  useEffect(() => {
+    window.addEventListener('popstate', applyBrowserPath)
+    return () => window.removeEventListener('popstate', applyBrowserPath)
+  }, [])
 
   useEffect(() => {
     if (!settingsOpen) return undefined
@@ -708,13 +798,49 @@ function App() {
     }
   }
 
-  function chooseLesson(index) { if (mode === 'tasks') { setActiveIndex(activeTasks.findIndex((entry) => entry.id === itemList[index]?.id)); setHintVisible(false); setStrongHintVisible(false); setSolutionOpen(false); setTaskDescriptionOpen(true) } else setStudyIndex(index) }
-  function choosePythonStudyCategory(nextCategory) { setPythonStudyCategory(nextCategory); setStudyIndex(0) }
-  function chooseCategory(nextCategory) { const collection = track === 'react' ? reactTasks : track === 'python' ? pythonTasks : tasks; setCategoryId(nextCategory); setActiveIndex(collection.findIndex((entry) => entry.category === nextCategory)); setHintVisible(false); setStrongHintVisible(false); setTaskDescriptionOpen(true) }
-  function chooseTrack(nextTrack, event) { animateChange(() => { const categories = nextTrack === 'react' ? reactTaskCategories : nextTrack === 'python' ? pythonTaskCategories : taskCategories; const nextCategory = categories[0].id; const collection = nextTrack === 'react' ? reactTasks : nextTrack === 'python' ? pythonTasks : tasks; setTrack(nextTrack); setView('workspace'); setMode('tasks'); setStudyIndex(0); setCategoryId(nextCategory); setActiveIndex(collection.findIndex((entry) => entry.category === nextCategory)); setHintVisible(false); setStrongHintVisible(false); setSolutionOpen(false); setAutocomplete(null); setTaskDescriptionOpen(true); setSidebarOpen(false) }, event) }
-  function goHome() { setView('home') }
+  function chooseLesson(index) {
+    if (mode === 'tasks') {
+      const selectedTask = itemList[index]
+      setActiveIndex(activeTasks.findIndex((entry) => entry.id === selectedTask?.id))
+      navigateToPath(coursePath(track, categoryId, 'tasks', index + 1))
+      setHintVisible(false); setStrongHintVisible(false); setSolutionOpen(false); setTaskDescriptionOpen(true)
+    } else {
+      setStudyIndex(index)
+      navigateToPath(coursePath(track, track === 'python' ? pythonStudyCategory : 'basics', 'study', index + 1))
+    }
+  }
+  function choosePythonStudyCategory(nextCategory) {
+    setPythonStudyCategory(nextCategory)
+    setStudyIndex(0)
+    navigateToPath(coursePath('python', nextCategory, 'study'))
+  }
+  function chooseCategory(nextCategory) {
+    const collection = track === 'react' ? reactTasks : track === 'python' ? pythonTasks : tasks
+    setCategoryId(nextCategory)
+    setActiveIndex(collection.findIndex((entry) => entry.category === nextCategory))
+    navigateToPath(coursePath(track, nextCategory))
+    setHintVisible(false); setStrongHintVisible(false); setTaskDescriptionOpen(true)
+  }
+  function chooseMode(nextMode) {
+    setMode(nextMode)
+    if (nextMode === 'tasks') navigateToPath(coursePath(track, categoryId))
+    else navigateToPath(coursePath(track, track === 'python' ? pythonStudyCategory : 'basics', 'study'))
+    setHintVisible(false); setStrongHintVisible(false); setSolutionOpen(false); setAutocomplete(null); setPythonInfo(null)
+  }
+  function chooseTrack(nextTrack, event) {
+    animateChange(() => {
+      const categories = courseRoutes[nextTrack].categories
+      const nextCategory = categories[0].id
+      const collection = courseRoutes[nextTrack].tasks
+      navigateToPath(`/${nextTrack}`)
+      setTrack(nextTrack); setView('workspace'); setMode('tasks'); setStudyIndex(0); setCategoryId(nextCategory)
+      setActiveIndex(collection.findIndex((entry) => entry.category === nextCategory))
+      setHintVisible(false); setStrongHintVisible(false); setSolutionOpen(false); setAutocomplete(null); setTaskDescriptionOpen(true); setSidebarOpen(false)
+    }, event)
+  }
+  function goHome() { navigateToPath('/'); setView('home') }
   function toggleHint() { if (hintVisible) { setHintVisible(false); setStrongHintVisible(false) } else setHintVisible(true) }
-  function resetAll() { setCompleted([]); setDrafts(Object.fromEntries([...tasks, ...reactTasks, ...pythonTasks].map((entry) => [entry.id, entry.code]))); setStudyDrafts(Object.fromEntries([...studyLessons, ...reactLessons, ...pythonLessons].map((entry) => [entry.id, entry.code]))); setActiveIndex(0); setCategoryId('buttons'); setStudyIndex(0); setTrack('bootstrap'); setMode('tasks'); setTaskDescriptionOpen(true); setHintVisible(false); setStrongHintVisible(false) }
+  function resetAll() { setCompleted([]); setDrafts(Object.fromEntries([...tasks, ...reactTasks, ...pythonTasks].map((entry) => [entry.id, entry.code]))); setStudyDrafts(Object.fromEntries([...studyLessons, ...reactLessons, ...pythonLessons].map((entry) => [entry.id, entry.code]))); setActiveIndex(0); setCategoryId('buttons'); setStudyIndex(0); setTrack('bootstrap'); setMode('tasks'); navigateToPath(coursePath('bootstrap', 'buttons')); setTaskDescriptionOpen(true); setHintVisible(false); setStrongHintVisible(false) }
 
   const categoryTitle = activeTaskCategories.find((category) => category.id === categoryId)?.title || ''
   const workspaceViews = {
@@ -737,7 +863,7 @@ function App() {
     />
     <LearningSidebar
       sidebarOpen={sidebarOpen} setSidebarOpen={setSidebarOpen} track={track} mode={mode}
-      setMode={setMode} setTaskDescriptionOpen={setTaskDescriptionOpen} setHintVisible={setHintVisible}
+      setMode={chooseMode} setTaskDescriptionOpen={setTaskDescriptionOpen} setHintVisible={setHintVisible}
       setStrongHintVisible={setStrongHintVisible} setSolutionOpen={setSolutionOpen} categoryId={categoryId}
       taskCategories={activeTaskCategories} tasks={activeTasks} chooseCategory={chooseCategory} itemList={itemList}
       itemIndex={itemIndex} completed={completed} chooseLesson={chooseLesson}
