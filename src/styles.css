@@ -161,3 +161,17 @@ html,body,#root{min-height:100%}#root{min-height:100vh;min-height:100dvh}.ide-sh
 :root[data-theme="light"] .sidebar-progress-path:nth-of-type(3) .sidebar-progress-track span{background:linear-gradient(90deg,#278d63,#5bd39a)}
 
 @media(prefers-reduced-motion:reduce){::view-transition-group(root),::view-transition-old(root),::view-transition-new(root){animation:none!important}}
+
+.python-info-popup{position:absolute;z-index:12;width:min(360px,calc(100% - 65px));display:grid;gap:7px;padding:10px 12px;border:1px solid #494a53;border-radius:6px;background:#25262b;color:#d9dae0;box-shadow:0 10px 28px #0008;font:12px/1.45 "Segoe UI",Arial,sans-serif}.python-info-popup>div{display:flex;align-items:center;justify-content:space-between;gap:12px}.python-info-popup strong{color:#f1f1f3;font-weight:600}.python-info-popup button{width:22px;height:22px;border:0;border-radius:4px;background:transparent;color:#aaa;font-size:17px;cursor:pointer}.python-info-popup button:hover{background:#393a40;color:#fff}.python-info-popup code{color:#dfcf8a;font:11px/1.45 Consolas,monospace;white-space:normal}.python-info-popup>span{color:#b4b5bc}.completion-menu[aria-label="Podpowiedzi kodu"]{z-index:13}
+:root[data-theme="light"] .completion-menu{border-color:#d6dce7;background:#fff;box-shadow:0 10px 24px #26324720}
+:root[data-theme="light"] .completion-menu button{color:#344158}
+:root[data-theme="light"] .completion-menu button:hover,:root[data-theme="light"] .completion-menu button.completion-active{background:#edf0f7}
+:root[data-theme="light"] .completion-menu button small{color:#77839a}
+:root[data-theme="light"] .python-info-popup{border-color:#d6dce7;background:#fff;color:#344158;box-shadow:0 10px 24px #26324720}
+:root[data-theme="light"] .python-info-popup strong{color:#263247}
+:root[data-theme="light"] .python-info-popup code{color:#665b14}
+:root[data-theme="light"] .python-info-popup>span{color:#596579}
+:root[data-theme="light"] .python-info-popup button{color:#69758a}
+.python-editor-tabs .python-assist-actions{display:flex;align-items:center;gap:4px;margin-left:auto;padding-right:8px}.python-assist-actions button{min-width:28px;height:24px;padding:0 6px;border:1px solid transparent;border-radius:4px;background:transparent;color:#a8a9b0;font:11px Consolas,monospace;cursor:pointer}.python-assist-actions button:hover{border-color:#464850;background:#34353b;color:#fff}.python-assist-actions button:first-child{color:#d9bd68}
+:root[data-theme="light"] .python-assist-actions button{color:#56637a}
+:root[data-theme="light"] .python-assist-actions button:hover{border-color:#d6dce7;background:#e8ecf3;color:#263247}

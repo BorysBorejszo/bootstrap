@@ -165,6 +165,110 @@ const codeCompletions = [
   ...['btn', 'btn-primary', 'btn-secondary', 'btn-success', 'btn-danger', 'btn-warning', 'btn-info', 'btn-outline-primary', 'form-control', 'form-label', 'card', 'card-body', 'container', 'row', 'col-md-4', 'd-flex', 'gap-3', 'p-3', 'm-3', 'text-center', 'text-primary', 'bg-light'].map((name) => ({ label: name, insert: name, kind: 'Klasa Bootstrap' })),
 ]
 
+const pythonCompletions = [
+  { label: 'print', insert: 'print()', cursor: 6, kind: 'Funkcja wbudowana', signature: 'print(*objects, sep=" ", end="\\n")', detail: 'Wyświetla wartości w konsoli.' },
+  { label: 'input', insert: 'input()', cursor: 6, kind: 'Funkcja wbudowana', signature: 'input(prompt="")', detail: 'Pobiera tekst wpisany przez użytkownika.' },
+  { label: 'len', insert: 'len()', cursor: 4, kind: 'Funkcja wbudowana', signature: 'len(obj)', detail: 'Zwraca liczbę elementów obiektu.' },
+  { label: 'range', insert: 'range()', cursor: 6, kind: 'Funkcja wbudowana', signature: 'range(start, stop, step)', detail: 'Tworzy zakres liczb całkowitych.' },
+  { label: 'enumerate', insert: 'enumerate()', cursor: 10, kind: 'Funkcja wbudowana', signature: 'enumerate(iterable, start=0)', detail: 'Zwraca indeks i element podczas iteracji.' },
+  { label: 'sum', insert: 'sum()', cursor: 4, kind: 'Funkcja wbudowana', signature: 'sum(iterable, start=0)', detail: 'Sumuje wartości w kolekcji.' },
+  { label: 'min', insert: 'min()', cursor: 4, kind: 'Funkcja wbudowana', signature: 'min(iterable)', detail: 'Zwraca najmniejszą wartość.' },
+  { label: 'max', insert: 'max()', cursor: 4, kind: 'Funkcja wbudowana', signature: 'max(iterable)', detail: 'Zwraca największą wartość.' },
+  { label: 'sorted', insert: 'sorted()', cursor: 7, kind: 'Funkcja wbudowana', signature: 'sorted(iterable, key=None, reverse=False)', detail: 'Zwraca nową, posortowaną listę.' },
+  { label: 'abs', insert: 'abs()', cursor: 4, kind: 'Funkcja wbudowana', signature: 'abs(number)', detail: 'Zwraca wartość bezwzględną.' },
+  { label: 'round', insert: 'round()', cursor: 6, kind: 'Funkcja wbudowana', signature: 'round(number, ndigits=None)', detail: 'Zaokrągla liczbę.' },
+  { label: 'int', insert: 'int()', cursor: 4, kind: 'Funkcja wbudowana', signature: 'int(value)', detail: 'Konwertuje wartość na liczbę całkowitą.' },
+  { label: 'float', insert: 'float()', cursor: 6, kind: 'Funkcja wbudowana', signature: 'float(value)', detail: 'Konwertuje wartość na liczbę zmiennoprzecinkową.' },
+  { label: 'str', insert: 'str()', cursor: 4, kind: 'Funkcja wbudowana', signature: 'str(object)', detail: 'Konwertuje wartość na tekst.' },
+  { label: 'bool', insert: 'bool()', cursor: 5, kind: 'Funkcja wbudowana', signature: 'bool(value)', detail: 'Konwertuje wartość na prawdę lub fałsz.' },
+  { label: 'list', insert: 'list()', cursor: 5, kind: 'Typ wbudowany', signature: 'list(iterable=())', detail: 'Tworzy listę.' },
+  { label: 'dict', insert: 'dict()', cursor: 5, kind: 'Typ wbudowany', signature: 'dict(**kwargs)', detail: 'Tworzy słownik.' },
+  { label: 'set', insert: 'set()', cursor: 4, kind: 'Typ wbudowany', signature: 'set(iterable=())', detail: 'Tworzy zbiór unikalnych elementów.' },
+  { label: 'tuple', insert: 'tuple()', cursor: 6, kind: 'Typ wbudowany', signature: 'tuple(iterable=())', detail: 'Tworzy krotkę.' },
+  { label: 'isinstance', insert: 'isinstance()', cursor: 11, kind: 'Funkcja wbudowana', signature: 'isinstance(object, classinfo)', detail: 'Sprawdza, czy obiekt jest danego typu.' },
+  { label: 'open', insert: 'open()', cursor: 5, kind: 'Funkcja wbudowana', signature: 'open(file, mode="r", encoding=None)', detail: 'Otwiera plik do odczytu lub zapisu.' },
+  { label: 'class', insert: 'class ', kind: 'Słowo kluczowe', signature: 'class Nazwa:', detail: 'Definiuje nową klasę.' },
+  { label: 'def', insert: 'def ', kind: 'Słowo kluczowe', signature: 'def nazwa(parametry):', detail: 'Definiuje funkcję lub metodę.' },
+  { label: 'if', insert: 'if ', kind: 'Słowo kluczowe', signature: 'if warunek:', detail: 'Wykonuje blok dla prawdziwego warunku.' },
+  { label: 'elif', insert: 'elif ', kind: 'Słowo kluczowe', detail: 'Dodaje kolejny warunek w instrukcji if.' },
+  { label: 'else', insert: 'else:', kind: 'Słowo kluczowe', detail: 'Wykonuje blok, gdy wcześniejsze warunki są fałszywe.' },
+  { label: 'for', insert: 'for ', kind: 'Słowo kluczowe', signature: 'for element in kolekcja:', detail: 'Iteruje po elementach kolekcji.' },
+  { label: 'while', insert: 'while ', kind: 'Słowo kluczowe', signature: 'while warunek:', detail: 'Powtarza blok, dopóki warunek jest prawdziwy.' },
+  { label: 'in', insert: 'in ', kind: 'Słowo kluczowe', detail: 'Wskazuje kolekcję w pętli lub sprawdza przynależność.' },
+  { label: 'pass', insert: 'pass', kind: 'Słowo kluczowe', detail: 'Wstawia pusty blok instrukcji.' },
+  { label: 'import', insert: 'import ', kind: 'Słowo kluczowe', detail: 'Importuje moduł.' },
+  { label: 'from', insert: 'from ', kind: 'Słowo kluczowe', detail: 'Importuje element z modułu.' },
+  { label: 'as', insert: 'as ', kind: 'Słowo kluczowe', detail: 'Nadaje alias importowi lub zmiennej.' },
+  { label: 'True', insert: 'True', kind: 'Stała', detail: 'Wartość logiczna prawda.' },
+  { label: 'False', insert: 'False', kind: 'Stała', detail: 'Wartość logiczna fałsz.' },
+  { label: 'None', insert: 'None', kind: 'Stała', detail: 'Brak wartości.' },
+  { label: 'return', insert: 'return ', kind: 'Słowo kluczowe', detail: 'Zwraca wynik z funkcji.' },
+  { label: 'self', insert: 'self', kind: 'Parametr metody', detail: 'Odnosi się do bieżącego obiektu klasy.' },
+  { label: '__init__', insert: '__init__(self):\n    ', kind: 'Metoda specjalna', signature: 'def __init__(self, ...):', detail: 'Inicjalizuje nowy obiekt.' },
+  { label: '__str__', insert: '__str__(self):\n    return ""', cursor: 27, kind: 'Metoda specjalna', signature: 'def __str__(self):', detail: 'Zwraca czytelną tekstową reprezentację obiektu.' },
+  { label: 'super', insert: 'super()', cursor: 6, kind: 'Funkcja wbudowana', signature: 'super()', detail: 'Udostępnia metody klasy bazowej.' },
+  { label: '@property', insert: '@property\n', kind: 'Dekorator', detail: 'Udostępnia metodę tak, jakby była atrybutem.' },
+  { label: '@staticmethod', insert: '@staticmethod\n', kind: 'Dekorator', detail: 'Definiuje metodę, która nie przyjmuje self ani cls.' },
+  { label: 'try', insert: 'try:\n    \nexcept Exception as error:\n    ', cursor: 10, kind: 'Słowo kluczowe', detail: 'Obsługuje wyjątki.' },
+  { label: 'with', insert: 'with ', kind: 'Słowo kluczowe', detail: 'Zarządza zasobem, np. otwartym plikiem.' },
+]
+
+const pythonMemberCompletions = {
+  list: [
+    { label: 'append', insert: 'append()', cursor: 7, kind: 'Metoda listy', signature: 'append(object)', detail: 'Dodaje element na końcu listy.' },
+    { label: 'extend', insert: 'extend()', cursor: 7, kind: 'Metoda listy', signature: 'extend(iterable)', detail: 'Dodaje elementy z innej kolekcji.' },
+    { label: 'insert', insert: 'insert()', cursor: 7, kind: 'Metoda listy', signature: 'insert(index, object)', detail: 'Wstawia element pod wybranym indeksem.' },
+    { label: 'remove', insert: 'remove()', cursor: 7, kind: 'Metoda listy', signature: 'remove(value)', detail: 'Usuwa pierwsze wystąpienie wartości.' },
+    { label: 'pop', insert: 'pop()', cursor: 4, kind: 'Metoda listy', signature: 'pop(index=-1)', detail: 'Usuwa i zwraca element.' },
+    { label: 'sort', insert: 'sort()', cursor: 5, kind: 'Metoda listy', signature: 'sort(key=None, reverse=False)', detail: 'Sortuje listę w miejscu.' },
+    { label: 'reverse', insert: 'reverse()', cursor: 8, kind: 'Metoda listy', signature: 'reverse()', detail: 'Odwraca kolejność elementów.' },
+    { label: 'count', insert: 'count()', cursor: 6, kind: 'Metoda listy', signature: 'count(value)', detail: 'Liczy wystąpienia wartości.' },
+    { label: 'index', insert: 'index()', cursor: 6, kind: 'Metoda listy', signature: 'index(value)', detail: 'Zwraca indeks pierwszego wystąpienia.' },
+    { label: 'clear', insert: 'clear()', cursor: 6, kind: 'Metoda listy', signature: 'clear()', detail: 'Usuwa wszystkie elementy.' },
+  ],
+  dict: [
+    { label: 'get', insert: 'get()', cursor: 4, kind: 'Metoda słownika', signature: 'get(key, default=None)', detail: 'Pobiera wartość bez błędu dla brakującego klucza.' },
+    { label: 'keys', insert: 'keys()', cursor: 5, kind: 'Metoda słownika', signature: 'keys()', detail: 'Zwraca klucze słownika.' },
+    { label: 'values', insert: 'values()', cursor: 7, kind: 'Metoda słownika', signature: 'values()', detail: 'Zwraca wartości słownika.' },
+    { label: 'items', insert: 'items()', cursor: 6, kind: 'Metoda słownika', signature: 'items()', detail: 'Zwraca pary klucz i wartość.' },
+    { label: 'update', insert: 'update()', cursor: 7, kind: 'Metoda słownika', signature: 'update(other)', detail: 'Aktualizuje słownik innymi parami.' },
+    { label: 'pop', insert: 'pop()', cursor: 4, kind: 'Metoda słownika', signature: 'pop(key)', detail: 'Usuwa klucz i zwraca jego wartość.' },
+    { label: 'clear', insert: 'clear()', cursor: 6, kind: 'Metoda słownika', signature: 'clear()', detail: 'Usuwa wszystkie pary.' },
+  ],
+  str: [
+    { label: 'lower', insert: 'lower()', cursor: 6, kind: 'Metoda tekstu', signature: 'lower()', detail: 'Zmienia litery na małe.' },
+    { label: 'upper', insert: 'upper()', cursor: 6, kind: 'Metoda tekstu', signature: 'upper()', detail: 'Zmienia litery na wielkie.' },
+    { label: 'strip', insert: 'strip()', cursor: 6, kind: 'Metoda tekstu', signature: 'strip(chars=None)', detail: 'Usuwa białe znaki z początku i końca.' },
+    { label: 'split', insert: 'split()', cursor: 6, kind: 'Metoda tekstu', signature: 'split(sep=None, maxsplit=-1)', detail: 'Dzieli tekst na listę fragmentów.' },
+    { label: 'replace', insert: 'replace()', cursor: 8, kind: 'Metoda tekstu', signature: 'replace(old, new)', detail: 'Zamienia fragment tekstu.' },
+    { label: 'find', insert: 'find()', cursor: 5, kind: 'Metoda tekstu', signature: 'find(sub)', detail: 'Zwraca indeks tekstu lub -1.' },
+    { label: 'count', insert: 'count()', cursor: 6, kind: 'Metoda tekstu', signature: 'count(sub)', detail: 'Liczy wystąpienia fragmentu.' },
+    { label: 'startswith', insert: 'startswith()', cursor: 11, kind: 'Metoda tekstu', signature: 'startswith(prefix)', detail: 'Sprawdza początek tekstu.' },
+    { label: 'endswith', insert: 'endswith()', cursor: 9, kind: 'Metoda tekstu', signature: 'endswith(suffix)', detail: 'Sprawdza koniec tekstu.' },
+  ],
+  file: [
+    { label: 'read', insert: 'read()', cursor: 5, kind: 'Metoda pliku', signature: 'read(size=-1)', detail: 'Odczytuje zawartość pliku.' },
+    { label: 'readline', insert: 'readline()', cursor: 9, kind: 'Metoda pliku', signature: 'readline()', detail: 'Odczytuje jeden wiersz.' },
+    { label: 'readlines', insert: 'readlines()', cursor: 10, kind: 'Metoda pliku', signature: 'readlines()', detail: 'Odczytuje wiersze jako listę.' },
+    { label: 'write', insert: 'write()', cursor: 6, kind: 'Metoda pliku', signature: 'write(text)', detail: 'Zapisuje tekst do pliku.' },
+    { label: 'close', insert: 'close()', cursor: 6, kind: 'Metoda pliku', signature: 'close()', detail: 'Zamyka plik.' },
+  ],
+}
+
+function getPythonReference(name, source) {
+  const userFunction = [...source.matchAll(new RegExp(`^\\s*def\\s+${name}\\s*\\(([^)]*)\\)`, 'gm'))].at(-1)
+  if (userFunction) return { title: name, signature: `${name}(${userFunction[1]})`, detail: 'Funkcja zdefiniowana w tym kodzie.' }
+  const completion = [...pythonCompletions, ...Object.values(pythonMemberCompletions).flat()].find((entry) => entry.label === name)
+  return completion ? { title: completion.label, signature: completion.signature || completion.label, detail: completion.detail || completion.kind } : null
+}
+
+function getPopupPosition(source, textarea) {
+  const before = source.slice(0, textarea.selectionStart)
+  const line = before.split('\n').length - 1
+  const column = before.length - before.lastIndexOf('\n') - 1
+  return { top: Math.max(12, 15 + line * 23 - textarea.scrollTop + 24), left: Math.max(58, 59 + column * 8.4 - textarea.scrollLeft) }
+}
+
 const strongerHints = {
   button: 'W className przycisku „Zapisz” połącz klasę bazową btn z wariantem btn-primary.',
   buttonVariants: 'Dodaj btn btn-primary do „Główna akcja”, a btn btn-outline-secondary do „Wróć”.',
@@ -276,6 +380,7 @@ function App() {
   const [autocomplete, setAutocomplete] = useState(null)
   const [editorScroll, setEditorScroll] = useState({ top: 0, left: 0 })
   const [caretPosition, setCaretPosition] = useState({ line: 1, column: 1 })
+  const [pythonInfo, setPythonInfo] = useState(null)
   const activeStudyLessons = track === 'react' ? reactLessons : track === 'python' ? pythonLessons : studyLessons
   const activeTasks = track === 'react' ? reactTasks : track === 'python' ? pythonTasks : tasks
   const activeTaskCategories = track === 'react' ? reactTaskCategories : track === 'python' ? pythonTaskCategories : taskCategories
@@ -382,9 +487,56 @@ function App() {
     else setStudyDrafts((current) => ({ ...current, [item.id]: value }))
   }
 
-  function updateSuggestions(value, cursor, textarea) {
+  function getPythonSuggestions(value, before, force) {
+    const memberMatch = before.match(/\b([A-Za-z_]\w*)\.([A-Za-z_]\w*)?$/)
+    if (memberMatch) {
+      const [, receiver, typedMember = ''] = memberMatch
+      let members
+      if (receiver === 'self') {
+        const names = new Set([
+          ...[...value.matchAll(/\bself\.([A-Za-z_]\w*)/g)].map((match) => match[1]),
+          ...[...value.matchAll(/^\s*def\s+([A-Za-z_]\w*)\s*\(\s*self\b[^)]*\)/gm)].map((match) => match[1]),
+        ])
+        members = [...names].map((name) => ({ label: name, insert: `${name}()`, kind: 'Atrybut lub metoda klasy', signature: `${name} — element bieżącego obiektu`, detail: 'Zdefiniowane w tej klasie.' }))
+      } else {
+        const escaped = receiver.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+        const assigned = new RegExp(`\\b${escaped}\\s*(?::[^=]+)?=\\s*`, 'g')
+        const assignment = [...value.matchAll(assigned)].at(-1)?.[0] || ''
+        const tail = value.slice(value.lastIndexOf(assignment) + assignment.length)
+        const kind = /^(?:\[|list\s*\()/.test(tail) ? 'list'
+          : /^(?:\{|dict\s*\()/.test(tail) ? 'dict'
+            : /^(?:["'\u0060]|str\s*\()/.test(tail) ? 'str'
+              : /^(?:open\s*\(|.*\bwith\s+open\([^\n]*\)\s+as\s*)/.test(tail) ? 'file' : ''
+        members = kind ? pythonMemberCompletions[kind] : Object.values(pythonMemberCompletions).flat()
+      }
+      const prefix = typedMember.toLowerCase()
+      return { prefix, start: before.length - typedMember.length, entries: members.filter((entry) => entry.label.toLowerCase().startsWith(prefix)).slice(0, 12) }
+    }
+
+    const word = before.match(/[A-Za-z_]\w*$/)
+    const prefix = word?.[0].toLowerCase() || ''
+    if (!prefix && !force) return { prefix, start: before.length, entries: [] }
+    const localNames = [...value.matchAll(/^\s*(?:def|class)\s+([A-Za-z_]\w*)|^\s*([A-Za-z_]\w*)\s*=/gm)]
+      .map((match) => match[1] || match[2])
+      .filter((name) => name && !pythonCompletions.some((entry) => entry.label === name))
+    const localEntries = [...new Set(localNames)].map((name) => ({ label: name, insert: name, kind: 'Nazwa z tego pliku', detail: 'Zdefiniowana w bieżącym kodzie.' }))
+    return { prefix, start: before.length - (word?.[0].length || 0), entries: [...localEntries, ...pythonCompletions].filter((entry) => entry.label.toLowerCase().startsWith(prefix)).slice(0, 12) }
+  }
+
+  function updateSuggestions(value, cursor, textarea, force = false) {
+    setPythonInfo(null)
     if (!autocompleteEnabled) { setAutocomplete(null); return }
     const before = value.slice(0, cursor)
+    if (track === 'python') {
+      const currentLine = before.slice(before.lastIndexOf('\n') + 1)
+      if (/^\s*#/.test(currentLine)) { setAutocomplete(null); return }
+      const suggestion = getPythonSuggestions(value, before, force)
+      if (!suggestion.entries.length) { setAutocomplete(null); return }
+      const line = before.split('\n').length - 1
+      const column = before.length - before.lastIndexOf('\n') - 1
+      setAutocomplete({ items: suggestion.entries, active: 0, start: suggestion.start, end: cursor, top: Math.max(12, 15 + line * 25 - textarea.scrollTop + 24), left: Math.max(58, 59 + column * 8.4 - textarea.scrollLeft) })
+      return
+    }
     const match = before.match(/[A-Za-z_$][\w$-]*$/)
     if (!match || match[0].length < 1) { setAutocomplete(null); return }
     const prefix = match[0].toLowerCase()
@@ -419,6 +571,23 @@ function App() {
     setCaretPosition({ line: before.split('\n').length, column: before.length - before.lastIndexOf('\n') })
   }
 
+  function showPythonInfo(kind) {
+    const textarea = editorRef.current
+    if (!textarea || track !== 'python') return
+    const before = textarea.value.slice(0, textarea.selectionStart)
+    const after = textarea.value.slice(textarea.selectionEnd)
+    const calledName = before.match(/([A-Za-z_]\w*)\s*\([^()]*$/)?.[1]
+    const word = before.match(/([A-Za-z_]\w*)\s*$/)?.[1] || after.match(/^\s*([A-Za-z_]\w*)/)?.[1]
+    const name = kind === 'parameters' ? calledName || word : word || calledName
+    if (!name) {
+      setPythonInfo({ title: kind === 'parameters' ? 'Informacje o parametrach' : 'Dokumentacja', signature: 'Ustaw kursor przy nazwie funkcji', detail: 'Kliknij nazwę w kodzie lub wpisz wywołanie funkcji.' })
+      return
+    }
+    const reference = getPythonReference(name, code)
+    setPythonInfo(reference ? { ...reference, ...getPopupPosition(code, textarea) } : { title: name, signature: name, detail: 'Brak krótkiego opisu dla tego symbolu.' })
+    setAutocomplete(null)
+  }
+
   function acceptCompletion(entry = autocomplete?.items[autocomplete.active]) {
     if (!entry || !autocomplete) return
     const tagPrefixExists = entry.kind === 'Element JSX' && code[autocomplete.start - 1] === '<'
@@ -427,10 +596,41 @@ function App() {
     const nextCursor = autocomplete.start + (entry.cursor ?? (insertion.includes('>') ? insertion.indexOf('>') + 1 : insertion.length))
     updateCode(nextCode)
     setAutocomplete(null)
+    setPythonInfo(null)
     requestAnimationFrame(() => editorRef.current?.setSelectionRange(nextCursor, nextCursor))
   }
 
   function handleEditorKeyDown(event) {
+    const textarea = event.currentTarget
+    if (track === 'python' && pythonInfo && event.key === 'Escape') {
+      event.preventDefault()
+      setPythonInfo(null)
+      return
+    }
+    if (track === 'python' && event.ctrlKey && event.code === 'Space') {
+      event.preventDefault()
+      updateSuggestions(textarea.value, textarea.selectionStart, textarea, true)
+      return
+    }
+    if (track === 'python' && event.ctrlKey && event.key.toLowerCase() === 'p') {
+      event.preventDefault()
+      const before = textarea.value.slice(0, textarea.selectionStart)
+      const name = before.match(/([A-Za-z_]\w*)\s*\([^()]*$/)?.[1]
+      const reference = name && getPythonReference(name, code)
+      setPythonInfo(reference ? { ...reference, top: 28, left: 62 } : null)
+      setAutocomplete(null)
+      return
+    }
+    if (track === 'python' && event.ctrlKey && event.key.toLowerCase() === 'q') {
+      event.preventDefault()
+      const before = textarea.value.slice(0, textarea.selectionStart)
+      const after = textarea.value.slice(textarea.selectionEnd)
+      const name = before.match(/([A-Za-z_]\w*)\s*$/)?.[1] || after.match(/^\s*([A-Za-z_]\w*)/)?.[1]
+      const reference = name && getPythonReference(name, code)
+      setPythonInfo(reference ? { ...reference, top: 28, left: 62 } : { title: name || 'Python', signature: name || 'Python', detail: 'Brak krótkiego opisu dla tego symbolu.' })
+      setAutocomplete(null)
+      return
+    }
     if (autocomplete && (event.key === 'ArrowDown' || event.key === 'ArrowUp')) {
       event.preventDefault()
       const direction = event.key === 'ArrowDown' ? 1 : -1
@@ -443,7 +643,6 @@ function App() {
       return
     }
     if (autocomplete && event.key === 'Escape') { setAutocomplete(null); return }
-    const textarea = event.currentTarget
     const start = textarea.selectionStart
     const end = textarea.selectionEnd
     if ([')', ']', '}', '"', "'", '`'].includes(event.key) && code[start] === event.key && start === end) {
@@ -455,6 +654,11 @@ function App() {
     const pairs = { '(': ')', '[': ']', '{': '}', '"': '"', "'": "'", '`': '`' }
     if (pairs[event.key] && start === end && (event.key.length === 1)) {
       event.preventDefault()
+      if (track === 'python' && event.key === '(') {
+        const name = code.slice(0, start).match(/([A-Za-z_]\w*)\s*$/)?.[1]
+        const reference = name && getPythonReference(name, code)
+        setPythonInfo(reference ? { ...reference, ...getPopupPosition(code, textarea) } : null)
+      }
       const closing = pairs[event.key]
       const next = `${code.slice(0, start)}${event.key}${closing}${code.slice(end)}`
       updateCode(next)
@@ -548,7 +752,8 @@ function App() {
       highlightPythonCode={highlightPythonCode}
       handleEditorKeyDown={handleEditorKeyDown} updateCaretPosition={updateCaretPosition} updateCode={updateCode}
       updateSuggestions={updateSuggestions} autocompleteEnabled={autocompleteEnabled} keepCaretVisible={keepCaretVisible}
-      autocomplete={autocomplete} acceptCompletion={acceptCompletion} caretPosition={caretPosition} />
+      autocomplete={autocomplete} acceptCompletion={acceptCompletion} caretPosition={caretPosition}
+      pythonInfo={pythonInfo} closePythonInfo={() => setPythonInfo(null)} showPythonInfo={showPythonInfo} />
     {solutionOpen && track === 'react' && mode === 'tasks' && <SolutionDialog item={item} close={() => setSolutionOpen(false)} solutions={reactSolutions} highlightCode={highlightCode} />}
     <BottomBar track={track} mode={mode} item={item} hintVisible={hintVisible} strongHintVisible={strongHintVisible}
       strongerHints={strongerHints} setStrongHintVisible={setStrongHintVisible} toggleHint={toggleHint} passed={passed}

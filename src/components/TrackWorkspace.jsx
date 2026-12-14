@@ -1,7 +1,7 @@
 import React from 'react'
 import { EditorPane, LessonBrief, PreviewPane } from './WorkspaceComponents.jsx'
 
-function TrackWorkspace({ mode, track, item, itemIndex, itemList, categoryTitle, taskDescriptionOpen, setTaskDescriptionOpen, pythonSources, passed, compileError, compileLoading, code, compiledExample, PreviewErrorBoundary, resetAll, gutterRef, editorRef, editorScroll, setEditorScroll, syntaxEnabled, highlightCode, highlightPythonCode, handleEditorKeyDown, updateCaretPosition, updateCode, updateSuggestions, autocompleteEnabled, keepCaretVisible, autocomplete, acceptCompletion, caretPosition }) {
+function TrackWorkspace({ mode, track, item, itemIndex, itemList, categoryTitle, taskDescriptionOpen, setTaskDescriptionOpen, pythonSources, passed, compileError, compileLoading, code, compiledExample, PreviewErrorBoundary, resetAll, gutterRef, editorRef, editorScroll, setEditorScroll, syntaxEnabled, highlightCode, highlightPythonCode, handleEditorKeyDown, updateCaretPosition, updateCode, updateSuggestions, autocompleteEnabled, keepCaretVisible, autocomplete, acceptCompletion, caretPosition, pythonInfo, closePythonInfo, showPythonInfo }) {
   return <>
     <LessonBrief mode={mode} track={track} itemIndex={itemIndex} itemList={itemList} categoryTitle={categoryTitle} item={item}
       taskDescriptionOpen={taskDescriptionOpen} setTaskDescriptionOpen={setTaskDescriptionOpen} pythonSources={pythonSources}
@@ -13,12 +13,12 @@ function TrackWorkspace({ mode, track, item, itemIndex, itemList, categoryTitle,
         editorScroll={editorScroll} setEditorScroll={setEditorScroll} syntaxEnabled={syntaxEnabled} highlightCode={highlightCode} highlightPythonCode={highlightPythonCode}
         handleEditorKeyDown={handleEditorKeyDown} updateCaretPosition={updateCaretPosition} updateCode={updateCode}
         updateSuggestions={updateSuggestions} autocompleteEnabled={autocompleteEnabled} keepCaretVisible={keepCaretVisible}
-        autocomplete={autocomplete} acceptCompletion={acceptCompletion} caretPosition={caretPosition} />
+        autocomplete={autocomplete} acceptCompletion={acceptCompletion} caretPosition={caretPosition} pythonInfo={pythonInfo} closePythonInfo={closePythonInfo} showPythonInfo={showPythonInfo} />
     </section>
   </>
 }
 
-export function PythonWorkspace({ mode, item, itemIndex, itemList, categoryTitle, taskDescriptionOpen, setTaskDescriptionOpen, pythonSources, passed, compileError, compileLoading, code, resetAll, gutterRef, editorRef, editorScroll, setEditorScroll, syntaxEnabled, highlightCode, highlightPythonCode, handleEditorKeyDown, updateCaretPosition, updateCode, updateSuggestions, autocompleteEnabled, keepCaretVisible, autocomplete, acceptCompletion, caretPosition }) {
+export function PythonWorkspace({ mode, item, itemIndex, itemList, categoryTitle, taskDescriptionOpen, setTaskDescriptionOpen, pythonSources, passed, compileError, compileLoading, code, resetAll, gutterRef, editorRef, editorScroll, setEditorScroll, syntaxEnabled, highlightCode, highlightPythonCode, handleEditorKeyDown, updateCaretPosition, updateCode, updateSuggestions, autocompleteEnabled, keepCaretVisible, autocomplete, acceptCompletion, caretPosition, pythonInfo, closePythonInfo, showPythonInfo }) {
   return <>
     <LessonBrief mode={mode} track="python" itemIndex={itemIndex} itemList={itemList} categoryTitle={categoryTitle} item={item}
       taskDescriptionOpen={taskDescriptionOpen} setTaskDescriptionOpen={setTaskDescriptionOpen} pythonSources={pythonSources}
@@ -37,12 +37,12 @@ export function PythonWorkspace({ mode, item, itemIndex, itemList, categoryTitle
         <div className="pycharm-tree-file pycharm-muted-file"><span>◇</span> README.md</div>
       </aside>
       <div className="python-editor-column">
-        <div className="python-editor-tabs"><span className="python-editor-tab-active"><i>Py</i>{mode === 'tasks' ? 'zadanie.py' : 'przyklad.py'}<b>×</b></span><span className="python-editor-tab-path">python-oop / {mode === 'tasks' ? 'tasks' : 'lessons'}</span></div>
+        <div className="python-editor-tabs"><span className="python-editor-tab-active"><i>Py</i>{mode === 'tasks' ? 'zadanie.py' : 'przyklad.py'}<b>×</b></span><span className="python-editor-tab-path">python-oop / {mode === 'tasks' ? 'tasks' : 'lessons'}</span><div className="python-assist-actions"><button type="button" aria-label="Pokaż podpowiedzi Python" title="Podpowiedzi Python (Ctrl+Space)" onMouseDown={(event) => event.preventDefault()} onClick={() => updateSuggestions(code, editorRef.current?.selectionStart || 0, editorRef.current, true)}>✦</button><button type="button" aria-label="Pokaż parametry Python" title="Parametry (Ctrl+P)" onMouseDown={(event) => event.preventDefault()} onClick={() => showPythonInfo('parameters')}>P()</button><button type="button" aria-label="Pokaż dokumentację Python" title="Dokumentacja (Ctrl+Q)" onMouseDown={(event) => event.preventDefault()} onClick={() => showPythonInfo('documentation')}>i</button></div></div>
         <EditorPane track="python" mode={mode} code={code} resetAll={resetAll} gutterRef={gutterRef} editorRef={editorRef}
           editorScroll={editorScroll} setEditorScroll={setEditorScroll} syntaxEnabled={syntaxEnabled} highlightCode={highlightCode} highlightPythonCode={highlightPythonCode}
           handleEditorKeyDown={handleEditorKeyDown} updateCaretPosition={updateCaretPosition} updateCode={updateCode}
           updateSuggestions={updateSuggestions} autocompleteEnabled={autocompleteEnabled} keepCaretVisible={keepCaretVisible}
-          autocomplete={autocomplete} acceptCompletion={acceptCompletion} caretPosition={caretPosition} />
+          autocomplete={autocomplete} acceptCompletion={acceptCompletion} caretPosition={caretPosition} pythonInfo={pythonInfo} closePythonInfo={closePythonInfo} showPythonInfo={showPythonInfo} />
         <section className="python-terminal" aria-label="Terminal">
           <div className="python-terminal-tabs"><strong>Terminal</strong><span>Python Console</span><span className="python-terminal-actions">＋　⌄　×</span></div>
           <div className="python-terminal-body"><div className="python-terminal-prompt"><span>PS</span> C:\python-oop&gt;</div><div className="python-terminal-message">Konsola gotowa. Wpisz polecenie lub uruchom plik Python lokalnie.</div><div className="python-terminal-caret" aria-hidden="true">› <i /></div></div>
