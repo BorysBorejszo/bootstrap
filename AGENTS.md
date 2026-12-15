@@ -6,7 +6,7 @@ Przeczytaj ten plik przed zmianami w projekcie. Ma pomóc wznowić pracę po utr
 
 - Nazwa: **Bootstrap React Lab** (w interfejsie także „Programming Study Studio”).
 - Aplikacja edukacyjna w języku polskim, z kursami Bootstrap, React, Python i WPF (C# / XAML).
-- Technologie: React 19, Vite 7, Bootstrap 5 oraz `@babel/standalone` do kompilowania ćwiczeń JSX w przeglądarce.
+- Technologie: React 19, Vite 7, Bootstrap 5, `@babel/standalone` do kompilowania ćwiczeń JSX w przeglądarce oraz `monaco-editor` (tylko kurs WPF, ładowany dynamicznie).
 - Wymagania lokalne: Node.js i npm.
 - Nie ma osobnej biblioteki routingu; nawigacja URL jest obsługiwana przez History API w `src/App.jsx`.
 
@@ -18,7 +18,7 @@ Przeczytaj ten plik przed zmianami w projekcie. Ma pomóc wznowić pracę po utr
 - `npm test` — testy Node uruchamiane przez `node --test`.
 - `npm run preview` — podgląd builda.
 
-Build działa. Znane ostrzeżenie: bundel `@babel/standalone` przekracza limit 500 kB Vite (obecnie około 2,1 MB). Nie usuwaj ani nie zmieniaj konfiguracji Babel bez sprawdzenia działania edytora React.
+Build działa. Znane ostrzeżenie: bundel `@babel/standalone` przekracza limit 500 kB Vite (obecnie około 2,1 MB); podobnie `monacoSetup` (około 3,6 MB), ładowany tylko w kursie WPF. Nie usuwaj ani nie zmieniaj konfiguracji Babel bez sprawdzenia działania edytora React.
 
 ## Struktura
 
@@ -29,9 +29,10 @@ Build działa. Znane ostrzeżenie: bundel `@babel/standalone` przekracza limit 5
 - `src/components/WorkspaceComponents.jsx` — elementy wspólne: pasek górny, sidebar, treść zadania, podgląd, edytor, okno rozwiązania i dolny pasek.
 - `src/components/TrackWorkspace.jsx` — układ stanowiska kursu i osobny układ PyCharm dla Pythona.
 - `src/features/bootstrap/`, `src/features/react/`, `src/features/python/` — osobne pliki danych i komponenty lekcji/zadań dla każdego języka.
-- `src/features/wpf/` — treść lekcji i zadań WPF oraz własne wielopanelowe WPF Studio.
+- `src/features/wpf/` — treść lekcji i zadań WPF, `WpfStudio.jsx` (powłoka środowiska) oraz moduły w `studio/`.
 - W folderze kursu `tasks.js` przechowuje zadania i kategorie, `lessons.js` lekcje, a `Tasks.jsx`/`Lessons.jsx` widoki kursu.
 - `tests/course-data.test.js` — sprawdzenia kompletności, kategorii i identyfikatorów zadań oraz lekcji.
+- `tests/wpf-studio.test.js` — testy interpretera C#, XAML, debuggera i wtyczki .NET.
 - `README.md` — podstawowe informacje i uruchomienie (może być mniej aktualny niż ten plik).
 
 ## Funkcje i zachowania, które trzeba zachować
@@ -45,7 +46,12 @@ Build działa. Znane ostrzeżenie: bundel `@babel/standalone` przekracza limit 5
 7. **Animacje:** animacja przejścia do kursu i zmiany motywu jest elementem interfejsu. Jeśli zmieniasz jej czas, zsynchronizuj czas JS i CSS tak, aby interakcja nie trwała dłużej niż widoczna animacja. Uwzględnij `prefers-reduced-motion`.
 8. **Python:** edytor ma wygląd inspirowany PyCharmem i terminal na dole, bez podglądu strony. Podpowiedzi, parametry i dokumentacja Python są dostępne w edytorze.
 9. **Zadania:** każdy kurs ma kategorie grupujące zadania. Zachowuj przypisanie do istniejącej kategorii, unikalne id, treść, kod startowy i kryteria walidacji. Python zawiera też przygotowanie do INF.04 i kategorię testów jednostkowych.
-10. **WPF:** osobny kurs `/wpf` z kategoriami zadań i lekcji. `src/features/wpf/WpfStudio.jsx` to lokalne środowisko z eksploratorem plików, Toolboxem, edytorem XAML/C#, projektantem, inspektorem właściwości, konsolą i eksportem projektu `.NET` jako ZIP. Podgląd renderuje obsługiwany podzbiór kontrolek w przeglądarce; nie uruchamia kompilatora ani środowiska .NET. Nie osadzaj XAML.io w iframe. Szkice XAML korzystają ze wspólnego zapisu postępu; code-behind i dodatkowe pliki zapisują się w localStorage.
+10. **WPF:** osobny kurs `/wpf` z WPF Studio w układzie Visual Studio 2022. Nie osadzaj XAML.io w iframe. Szkic `MainWindow.xaml` korzysta ze wspólnego zapisu postępu; code-behind (`wpf-codebehind-<id>`), pozostałe pliki (`wpf-studio-files-<id>`) i punkty przerwania (`wpf-breakpoints-<id>`) zapisują się w localStorage — zachowaj te klucze. Moduły w `src/features/wpf/studio/`:
+    - `csharpParser.js`, `csharpRuntime.js`, `csharpLibrary.js`, `csharpValues.js` — parser i interpreter C# na generatorach (dzięki nim działa praca krokowa). Wynik ma być zgodny z prawdziwym .NET w kulturze pl-PL; `tests/fixtures/csharp-b.*` to wydruk z prawdziwego .NET 8.
+    - `xaml.js` — parser XAML z pozycjami w tekście i edycje fragmentów. Projektant nie może przepisywać całego pliku, bo niszczy to formatowanie użytkownika.
+    - `wpfCore.js` — model kontrolek, style, szablony, wiązania, okna, planista i debugger; `WpfView.jsx` rysuje kontrolki w projektancie i w uruchomionej aplikacji.
+    - `analysis.js` (lista błędów), `intellisense.js` i `monacoSetup.js` (podpowiedzi), `controls.js` i `wpfTypes.js` (metadane kontrolek), `Designer.jsx`, `panels.jsx`, `project.js`.
+    - `dotnetClient.js` i `tools/vite-plugin-wpf.js` — kompilacja i uruchamianie przez lokalne .NET SDK. Wtyczka uruchamia kod na komputerze użytkownika, więc nie osłabiaj sprawdzania adresu, nagłówków i nazw plików ani nie włączaj jej poza `npm run dev`.
 
 ## Wskazówki przy zmianach
 
@@ -59,7 +65,7 @@ Build działa. Znane ostrzeżenie: bundel `@babel/standalone` przekracza limit 5
 ## Ostatni znany stan
 
 - Routing zagnieżdżony dla kursów, kategorii i zadań został zaimplementowany w `src/App.jsx`.
-- Kurs WPF korzysta z osobnych danych `src/features/wpf/tasks.js`, `lessons.js` i własnego środowiska WPF Studio inspirowanego układem IDE do XAML.
+- Kurs WPF korzysta z osobnych danych `src/features/wpf/tasks.js`, `lessons.js` i własnego środowiska WPF Studio w układzie Visual Studio 2022. Style `.wpf-*` w `src/styles.css` (poza `.wpf-lesson-notes`) są pozostałością po poprzedniej wersji i można je usunąć.
 - Ręcznie sprawdzono w przeglądarce `/react`, `/react/usestate`, `/react/usestate/zad2`, odświeżenie oraz Wstecz/Dalej.
 - `npm run build` kończy się powodzeniem; pozostaje opisane wyżej ostrzeżenie o dużym bundlu Babel.
 - Po ostatnim buildzie w `git status` widoczne były zmiany wygenerowanych plików w `dist/` oraz `src/App.jsx`. Sprawdź bieżący status przed edycją lub czyszczeniem tych plików.

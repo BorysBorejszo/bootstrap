@@ -30,15 +30,25 @@ Razem: 58 zadań i 23 lekcje.
 
 - **Bootstrap i React** — edytor kompiluje JSX w przeglądarce, a podgląd zmienia się podczas pisania. Zadania są sprawdzane automatycznie na podstawie klas i fragmentów kodu. Kurs React ma też gotowe rozwiązania.
 - **Python** — rozwiązania są sprawdzane na podstawie treści kodu. Aplikacja nie uruchamia Pythona, a terminal jest elementem wyglądu stanowiska.
-- **WPF** — zaliczenie zależy od kodu XAML. Podgląd symuluje proste zdarzenia C#, a pełny projekt .NET można wyeksportować jako ZIP i skompilować lokalnie.
+- **WPF** — zaliczenie zależy od kodu XAML. Aplikację można uruchomić w symulacji w przeglądarce albo, na Windowsie z .NET SDK, skompilować i otworzyć naprawdę (opis niżej).
 
 Przycisk ↺ w edytorze przywraca początkowy kod tylko bieżącego zadania lub lekcji. Ukończone zadania i pozostałe szkice zostają bez zmian.
+
+## WPF Studio
+
+Kurs WPF ma środowisko w układzie Visual Studio 2022: edytor C# i XAML z podpowiedziami, projektant okna, listę błędów, właściwości, eksplorator plików i debugger. Najważniejsze skróty: F5 uruchamia, F9 ustawia punkt przerwania, F10 i F11 wykonują kod krok po kroku, F7 przełącza kod i projektant. Pełna lista jest w menu **Pomoc → Skróty klawiszowe**.
+
+Sposób uruchamiania wybiera się na pasku narzędzi:
+
+- **Przeglądarka (symulacja)** — działa wszędzie i obsługuje debugger. Wykonuje popularną część C# i WPF, ale nie wszystko. Listę ograniczeń pokazuje **Pomoc → Co obsługuje symulacja**.
+- **Windows (.NET)** — kompiluje projekt prawdziwym SDK i otwiera prawdziwe okno. Wymaga Windowsa, .NET SDK 6 lub nowszego i uruchomienia przez `npm run dev`. Pliki trafiają do folderu tymczasowego `programming-lab-wpf`.
 
 ## Struktura kodu
 
 - `src/App.jsx` — nawigacja, stan aplikacji, zapis postępu i obsługa edytora.
 - `src/components/` — wspólne elementy interfejsu.
 - `src/features/{bootstrap,react,python,wpf}/` — zadania i lekcje poszczególnych kursów; w `wpf/` także WPF Studio.
-- `tests/` — testy kompletności danych kursów, uruchamiane przez `npm test`.
+- `tools/vite-plugin-wpf.js` — lokalna kompilacja projektów WPF, aktywna tylko w `npm run dev`.
+- `tests/` — testy danych kursów i WPF Studio, uruchamiane przez `npm test`.
 
 Więcej szczegółów dla osób rozwijających projekt jest w `AGENTS.md`.

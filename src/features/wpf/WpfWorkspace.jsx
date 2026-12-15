@@ -1,6 +1,8 @@
-import React from 'react'
+import React, { lazy, Suspense } from 'react'
 import { LessonBrief } from '../../components/WorkspaceComponents.jsx'
-import WpfStudio from './WpfStudio.jsx'
+
+// Studio z edytorem i symulacją jest duże, więc ładuje się dopiero po wejściu do kursu WPF.
+const WpfStudio = lazy(() => import('./WpfStudio.jsx'))
 
 function WpfWorkspace({ mode, item, itemIndex, itemList, categoryTitle, taskDescriptionOpen, setTaskDescriptionOpen, passed, code, updateCode, compileError, compileLoading }) {
   return <>
@@ -8,7 +10,7 @@ function WpfWorkspace({ mode, item, itemIndex, itemList, categoryTitle, taskDesc
       taskDescriptionOpen={taskDescriptionOpen} setTaskDescriptionOpen={setTaskDescriptionOpen} pythonSources=""
       passed={passed} compileError={compileError} compileLoading={compileLoading} />
     {mode === 'study' && <section className="wpf-lesson-notes"><strong>{item.explanation}</strong><span>✦ {item.hint}</span></section>}
-    <WpfStudio item={item} mode={mode} xaml={code} onXamlChange={updateCode} />
+    <Suspense fallback={<div className="wpf-studio-loading" role="status">Wczytywanie WPF Studio…</div>}><WpfStudio item={item} mode={mode} xaml={code} onXamlChange={updateCode} /></Suspense>
   </>
 }
 

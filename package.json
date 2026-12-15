@@ -12,6 +12,7 @@
   "dependencies": {
     "@babel/standalone": "^8.1.7",
     "bootstrap": "^5.3.8",
+    "monaco-editor": "^0.53.0",
     "react": "^19.1.1",
     "react-dom": "^19.1.1"
   },

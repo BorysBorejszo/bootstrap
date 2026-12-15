@@ -23,10 +23,10 @@ export const wpfTasks = [
   },
   {
     id: 'wpf-stackpanel', category: 'layout', level: 'ŁATWY', title: 'Układ StackPanel',
-    task: 'Ułóż pionowo etykietę i pole tekstowe w StackPanel. Dodaj odstęp za pomocą Margin, ustaw Spacing na 8 i szerokość pola na 240 pikseli.',
-    hint: 'StackPanel z Orientation="Vertical" układa dzieci jedno pod drugim. Margin ustawia odstęp zewnętrzny, a Spacing odległość między elementami.',
-    code: `<Window xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"\n        Title="Formularz" Width="420" Height="260">\n    <StackPanel Orientation="Vertical" Margin="24">\n        <TextBlock Text="Twoje imię" Margin="0,0,0,8" />\n        <TextBox Width="240" />\n    </StackPanel>\n</Window>`,
-    validate: (code) => /<StackPanel\b/.test(code) && /Orientation\s*=\s*"Vertical"/.test(code) && /Spacing\s*=\s*"8"/.test(code) && /<TextBlock\b/.test(code) && /<TextBox\b/.test(code) && /Width\s*=\s*"240"/.test(code),
+    task: 'Ułóż pionowo etykietę i pole tekstowe w StackPanel. Oddziel je odstępem 8 pikseli: ustaw Margin="0,0,0,8" na etykiecie. Szerokość pola ustaw na 240 pikseli.',
+    hint: 'StackPanel z Orientation="Vertical" układa dzieci jedno pod drugim. Margin ustawia odstęp zewnętrzny w kolejności: lewy, górny, prawy, dolny.',
+    code: `<Window xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"\n        Title="Formularz" Width="420" Height="260">\n    <StackPanel Orientation="Vertical" Margin="24">\n        <TextBlock Text="Twoje imię" />\n        <TextBox />\n    </StackPanel>\n</Window>`,
+    validate: (code) => /<StackPanel\b/.test(code) && /Orientation\s*=\s*"Vertical"/.test(code) && /(Spacing\s*=\s*"8"|Margin\s*=\s*"0,\s*0,\s*0,\s*8")/.test(code) && /<TextBlock\b/.test(code) && /<TextBox\b/.test(code) && /Width\s*=\s*"240"/.test(code),
     codeBehind: `using System.Windows;\n\nnamespace WpfCourse;\n\npublic partial class MainWindow : Window\n{\n    public MainWindow() => InitializeComponent();\n}`,
   },
   {
@@ -43,7 +43,7 @@ export const wpfTasks = [
     hint: 'W XAML nazwij etykietę x:Name="StatusText". W C# przypisz StatusText.Text = "Przycisk działa!".',
     code: `<Window xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"\n        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"\n        Title="Zdarzenia" Width="420" Height="240">\n    <StackPanel Margin="24">\n        <TextBlock x:Name="StatusText" Text="Gotowy" Margin="0,0,0,12" />\n        <Button Content="Kliknij mnie" Click="Button_Click" />\n    </StackPanel>\n</Window>`,
     validate: (code) => /x:Name\s*=\s*"StatusText"/.test(code) && /Click\s*=\s*"ShowMessage_Click"/.test(code) && /Content\s*=\s*"Kliknij mnie"/.test(code),
-    codeBehind: `private void ShowMessage_Click(object sender, RoutedEventArgs e)\n{\n    StatusText.Text = "Przycisk działa!";\n}`,
+    codeBehind: `using System.Windows;\n\nnamespace WpfCourse;\n\npublic partial class MainWindow : Window\n{\n    public MainWindow() => InitializeComponent();\n\n    private void ShowMessage_Click(object sender, RoutedEventArgs e)\n    {\n        StatusText.Text = "Przycisk działa!";\n    }\n}`,
   },
   {
     id: 'wpf-checkbox', category: 'controls', level: 'ŁATWY', title: 'Checkbox i opis opcji',

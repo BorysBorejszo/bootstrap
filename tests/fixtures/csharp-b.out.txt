@@ -1,0 +1,47 @@
+Cena Brutto 4,305
+abab
+2
+yz1
+pusty
+A5B
+ambm
+True 5
+wt333
+niedowaganormanadwaga
+8b
+złyArgumentException
+True
+2,5
+2.5
+2,3-k
+7|1
+3
+2
+1 { x = 7, Idx = 0 }
+jest
+nie string
+a33
+(a, 3)
+21
+b
+False
+10
+1 4
+97 380 
+10 12 14 
+Adam,ćma,zebra,żaba
+True
+321
+321
+6000000000
+0
+4
+∞
+False
+1 234,6-00550%1 500 zł
+0nul
+-1
+True
+{x} tak 0015
+1
+6
