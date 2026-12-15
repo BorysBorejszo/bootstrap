@@ -5,8 +5,8 @@ Przeczytaj ten plik przed zmianami w projekcie. Ma pomóc wznowić pracę po utr
 ## Projekt
 
 - Nazwa: **Bootstrap React Lab** (w interfejsie także „Programming Study Studio”).
-- Aplikacja edukacyjna w języku polskim, z kursami Bootstrap, React, Python i WPF (C# / XAML).
-- Technologie: React 19, Vite 7, Bootstrap 5, `@babel/standalone` do kompilowania ćwiczeń JSX w przeglądarce oraz `monaco-editor` (tylko kurs WPF, ładowany dynamicznie).
+- Aplikacja edukacyjna w języku polskim, z kursami Bootstrap, React, Python, WPF (C# / XAML) i Django.
+- Technologie: React 19, Vite 7, Bootstrap 5, `@babel/standalone` do kompilowania ćwiczeń JSX w przeglądarce `monaco-editor` (kursy WPF i Django, ładowany dynamicznie) oraz `pyodide` (Python w WebAssembly, tylko kurs Django).
 - Wymagania lokalne: Node.js i npm.
 - Nie ma osobnej biblioteki routingu; nawigacja URL jest obsługiwana przez History API w `src/App.jsx`.
 
@@ -15,10 +15,10 @@ Przeczytaj ten plik przed zmianami w projekcie. Ma pomóc wznowić pracę po utr
 - `npm install` — instalacja zależności.
 - `npm run dev` — serwer deweloperski Vite.
 - `npm run build` — build produkcyjny.
-- `npm test` — testy Node uruchamiane przez `node --test`.
+- `npm test` — testy Node uruchamiane przez `node --test`. Testy kursu Django trwają około dwóch minut; szybkie sprawdzenie danych: `node --test tests/course-data.test.js`.
 - `npm run preview` — podgląd builda.
 
-Build działa. Znane ostrzeżenie: bundel `@babel/standalone` przekracza limit 500 kB Vite (obecnie około 2,1 MB); podobnie `monacoSetup` (około 3,6 MB), ładowany tylko w kursie WPF. Nie usuwaj ani nie zmieniaj konfiguracji Babel bez sprawdzenia działania edytora React.
+Build działa. Znane ostrzeżenie: bundel `@babel/standalone` przekracza limit 500 kB Vite (obecnie około 2,1 MB); podobnie wspólny kawałek Monaco (około 3,6 MB), ładowany tylko w kursach WPF i Django. Nie usuwaj ani nie zmieniaj konfiguracji Babel bez sprawdzenia działania edytora React.
 
 ## Struktura
 
@@ -30,9 +30,11 @@ Build działa. Znane ostrzeżenie: bundel `@babel/standalone` przekracza limit 5
 - `src/components/TrackWorkspace.jsx` — układ stanowiska kursu i osobny układ PyCharm dla Pythona.
 - `src/features/bootstrap/`, `src/features/react/`, `src/features/python/` — osobne pliki danych i komponenty lekcji/zadań dla każdego języka.
 - `src/features/wpf/` — treść lekcji i zadań WPF, `WpfStudio.jsx` (powłoka środowiska) oraz moduły w `studio/`.
+- `src/features/django/` — treść kursu Django (`tasks.js`, `lessons.js`, `starter.js`), `DjangoStudio.jsx` (powłoka środowiska) oraz moduły w `studio/`.
 - W folderze kursu `tasks.js` przechowuje zadania i kategorie, `lessons.js` lekcje, a `Tasks.jsx`/`Lessons.jsx` widoki kursu.
 - `tests/course-data.test.js` — sprawdzenia kompletności, kategorii i identyfikatorów zadań oraz lekcji.
 - `tests/wpf-studio.test.js` — testy interpretera C#, XAML, debuggera i wtyczki .NET.
+- `tests/django-course.test.js` — uruchamia Django w Pyodide: kod startowy każdego zadania musi nie zaliczać, rozwiązanie musi zaliczać, a każdy projekt ma się uruchamiać.
 - `README.md` — podstawowe informacje i uruchomienie (może być mniej aktualny niż ten plik).
 
 ## Funkcje i zachowania, które trzeba zachować
@@ -52,11 +54,18 @@ Build działa. Znane ostrzeżenie: bundel `@babel/standalone` przekracza limit 5
     - `wpfCore.js` — model kontrolek, style, szablony, wiązania, okna, planista i debugger; `WpfView.jsx` rysuje kontrolki w projektancie i w uruchomionej aplikacji.
     - `analysis.js` (lista błędów), `intellisense.js` i `monacoSetup.js` (podpowiedzi), `controls.js` i `wpfTypes.js` (metadane kontrolek), `Designer.jsx`, `panels.jsx`, `project.js`.
     - `dotnetClient.js` i `tools/vite-plugin-wpf.js` — kompilacja i uruchamianie przez lokalne .NET SDK. Wtyczka uruchamia kod na komputerze użytkownika, więc nie osłabiaj sprawdzania adresu, nagłówków i nazw plików ani nie włączaj jej poza `npm run dev`.
+11. **Django:** osobny kurs `/django` ze środowiskiem w układzie PyCharma (własne ikony, bez logo JetBrains). Działa prawdziwe Django 5.2 w Pyodide, w osobnym wątku.
+    - Zadanie ma `main` (plik zapisywany we wspólnym `drafts`), `code`, `files`, `kind` (zestaw startowy z `starter.js`), `solution` (pliki) i `tests` (kod Pythona; docstring testu jest opisem warunku). Zaliczenie ustawia `markCompleted` po przejściu testów, a nie `checkTask`.
+    - Pozostałe pliki zapisują się jako różnice w localStorage (`django-files-<id>`), układ okien w `django-studio-layout-v1`, a bazy SQLite w IndexedDB `django-studio` — zachowaj te klucze. Po zmianie danych przykładowych lub modeli startowych zwiększ `SEED_VERSION`.
+    - `studio/runtime/studio.py` — cała strona Pythona: polecenia, serwer, konsola, testy, inspekcje i podpowiedzi. `engine.js` łączy ją z JS (wspólnie dla `worker.js` i testów), `client.js` wysyła polecenia do wątku. Program czekający na `input()` jest uruchamiany od nowa z zapamiętanymi odpowiedziami.
+    - `preview.js` i `preview-shim.js` — przeglądarka w ramce `sandbox` bez `allow-same-origin`; nie dodawaj tego uprawnienia, bo kod strony ucznia uzyskałby dostęp do postępu.
+    - W `DjangoStudio.jsx` źródłem prawdy o plikach jest `latest.current.files`, a stan Reacta służy do wyświetlania. Zapis treści edytora na podstawie samego stanu gubi znaki przy szybkim pisaniu.
+    - `studio/runtime/django-5.2.20.zip` tworzy `tools/pack_django.py`; pliki Pyodide podaje `tools/vite-plugin-pyodide.js`.
 
 ## Wskazówki przy zmianach
 
 - Odpowiadaj użytkownikowi po polsku i zachowuj polski język interfejsu.
-- Trzymaj lekcje i zadania danego kursu w jego własnym folderze `src/features/{bootstrap,react,python,wpf}/`; współdzielone elementy UI umieszczaj w `src/components/`.
+- Trzymaj lekcje i zadania danego kursu w jego własnym folderze `src/features/{bootstrap,react,python,wpf,django}/`; współdzielone elementy UI umieszczaj w `src/components/`.
 - Przy dodawaniu kursu, kategorii lub zadań sprawdź konfigurację tras w `src/App.jsx`, funkcje `coursePath()`/`parseCoursePath()`, widoki kursu oraz liczniki progresu na stronie głównej i w sidebarze.
 - Nie zmieniaj slugów istniejących tras bez aktualizacji mapowania zgodności; istniejące linki i zakładki użytkownika powinny dalej działać.
 - Zachowuj niezapisane zmiany użytkownika. Nie przywracaj ani nie czyść `dist/` automatycznie; zawartość tego folderu jest generowana przez build i może być śledzona w Git.

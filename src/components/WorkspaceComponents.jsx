@@ -4,7 +4,7 @@ export function WorkspaceTopbar({ track, item, itemIndex, itemList, settingsRef,
   return <>
     <header className="workspace-bar">
       <button className="sidebar-trigger" onClick={() => setSidebarOpen(true)}><span>☰</span> Kategorie i lekcje</button>
-      <div className="workspace-current"><strong>{track === 'react' ? 'React' : track === 'python' ? 'Python · OOP' : track === 'wpf' ? 'WPF · C# / XAML' : 'Nauka Bootstrapa'}</strong><span> / </span>{item.title}</div>
+      <div className="workspace-current"><strong>{track === 'react' ? 'React' : track === 'python' ? 'Python · OOP' : track === 'wpf' ? 'WPF · C# / XAML' : track === 'django' ? 'Django · Python' : 'Nauka Bootstrapa'}</strong><span> / </span>{item.title}</div>
       <span className="workspace-count">{itemIndex + 1} / {itemList.length}</span>
       <div className="settings-wrap" ref={settingsRef} onPointerDown={(event) => event.stopPropagation()}>
         <button className="settings-trigger" aria-expanded={settingsOpen} aria-controls="editor-settings" onClick={() => setSettingsOpen((open) => !open)}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 8.5a3.5 3.5 0 1 0 0 7 3.5 3.5 0 0 0 0-7Z"/><path d="m19.4 15 .1.1a1.8 1.8 0 1 1-2.5 2.5l-.1-.1a1.8 1.8 0 0 0-3 .9v.2a1.8 1.8 0 1 1-3.6 0v-.2a1.8 1.8 0 0 0-3-.9l-.1.1a1.8 1.8 0 1 1-2.5-2.5l-.1-.1a1.8 1.8 0 0 0-.9-3H3.7a1.8 1.8 0 1 1 0-3.6h.2a1.8 1.8 0 0 0 .9-3l-.1-.1a1.8 1.8 0 1 1 2.5-2.5l.1.1a1.8 1.8 0 0 0 3-.9v-.2a1.8 1.8 0 1 1 3.6 0v.2a1.8 1.8 0 0 0 3 .9l.1-.1a1.8 1.8 0 1 1 2.5 2.5l-.1.1a1.8 1.8 0 0 0 .9 3h.2a1.8 1.8 0 1 1 0 3.6h-.2a1.8 1.8 0 0 0-.9 3Z"/></svg><span>Ustawienia</span></button>
@@ -24,7 +24,7 @@ export function WorkspaceTopbar({ track, item, itemIndex, itemList, settingsRef,
     </header>
     {mode === 'tasks' && <nav className="open-task-tabs" aria-label="Otwarte zadania">
       {itemList.map((entry, index) => <button key={entry.id} className={`open-task-tab ${itemIndex === index ? 'open-task-tab-selected' : ''} ${completed.includes(entry.id) ? 'open-task-tab-done' : ''}`} onClick={() => chooseLesson(index)} aria-current={itemIndex === index ? 'page' : undefined}>
-        <span className="open-task-tab-icon">{completed.includes(entry.id) ? '✓' : track === 'python' ? 'Py' : track === 'wpf' ? 'X' : 'JS'}</span><span className="open-task-tab-name">{entry.title}</span><span className="open-task-tab-close" aria-hidden="true">{itemIndex === index ? '●' : ''}</span>
+        <span className="open-task-tab-icon">{completed.includes(entry.id) ? '✓' : track === 'python' ? 'Py' : track === 'wpf' ? 'X' : track === 'django' ? 'dj' : 'JS'}</span><span className="open-task-tab-name">{entry.title}</span><span className="open-task-tab-close" aria-hidden="true">{itemIndex === index ? '●' : ''}</span>
       </button>)}
       <span className="open-task-tabs-fill" />
     </nav>}
@@ -49,10 +49,10 @@ export function LearningSidebar({ sidebarOpen, setSidebarOpen, track, mode, setM
           {taskCategories.map((category) => <button key={category.id} className={categoryId === category.id ? 'sidebar-selected' : ''} onClick={() => chooseCategory(category.id)}><span>{category.title}</span><small>{tasks.filter((entry) => entry.category === category.id).length}</small></button>)}
         </nav>
       </>}
-      {['python', 'wpf'].includes(track) && mode === 'study' && <>
+      {studyCategories.length > 1 && mode === 'study' && <>
         <div className="sidebar-section-label">KATEGORIE LEKCJI</div>
         <nav className="sidebar-categories" aria-label={`Kategorie lekcji ${track}`}>
-          {studyCategories.map((category) => <button key={category.id} className={pythonStudyCategory === category.id ? 'sidebar-selected' : ''} onClick={() => choosePythonStudyCategory(category.id)}><span>{category.title}</span><small>{track === 'wpf' || category.id === 'unit-tests' ? 1 : 7}</small></button>)}
+          {studyCategories.map((category) => <button key={category.id} className={pythonStudyCategory === category.id ? 'sidebar-selected' : ''} onClick={() => choosePythonStudyCategory(category.id)}><span>{category.title}</span><small>{category.count}</small></button>)}
         </nav>
       </>}
       <div className="sidebar-section-label">{mode === 'tasks' ? 'ZADANIA' : 'LEKCJE'}</div>
