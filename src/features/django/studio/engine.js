@@ -14,7 +14,7 @@ export async function createEngine({ loadPyodide, indexURL, django, source, emit
   const json = (text) => JSON.parse(text)
 
   const api = {
-    open(files, database = null) { studio.open_project(toPython(files), toPython(database)) },
+    open(files, database = null, plain = false) { studio.open_project(toPython(files), toPython(database), plain) },
     write(files) { studio.write_files(toPython(files)) },
     snapshot() { const proxy = studio.snapshot(); const files = proxy.toJs({ dict_converter: Object.fromEntries }); proxy.destroy(); return files },
     database() { const proxy = studio.read_database(); if (!proxy) return null; const bytes = proxy.toJs().slice(); proxy.destroy(); return bytes },

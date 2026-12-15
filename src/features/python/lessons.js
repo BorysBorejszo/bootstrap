@@ -25,7 +25,7 @@ export const pythonLessons = [
     goal: 'Użyj wspólnego interfejsu do pracy z różnymi typami obiektów.',
     explanation: 'Polimorfizm pozwala wywołać tę samą metodę na różnych obiektach, mimo że każdy typ może wykonać ją inaczej. Pętla nie musi sprawdzać klasy obiektu — wystarczy, że obiekty udostępniają oczekiwaną metodę.',
     hint: 'Dodaj metodę moc() do klas potomnych i wywołaj ją w jednej pętli.',
-    code: `class Urzadzenie:\n    def __init__(self, nazwa):\n        self.nazwa = nazwa\n\n    def pobor_mocy(self):\n        raise NotImplementedError\n\n\nclass Czajnik(Urzadzenie):\n    def pobor_mocy(self):\n        return 2000\n\n\nclass Telewizor(Urzadzenie):\n    def pobor_mocy(self):\n        return 120\n\n\nurządzenia = [Czajnik("Czajnik"), Telewizor("TV")]\nfor urzadzenie in urządzenia:\n    print(urzadzenie.nazwa, urzadzenie.pobor_mocy(), "W")`,
+    code: `class Urzadzenie:\n    def __init__(self, nazwa):\n        self.nazwa = nazwa\n\n    def pobor_mocy(self):\n        raise NotImplementedError\n\n\nclass Czajnik(Urzadzenie):\n    def pobor_mocy(self):\n        return 2000\n\n\nclass Telewizor(Urzadzenie):\n    def pobor_mocy(self):\n        return 120\n\n\nurzadzenia = [Czajnik("Czajnik"), Telewizor("TV")]\nfor urzadzenie in urzadzenia:\n    print(urzadzenie.nazwa, urzadzenie.pobor_mocy(), "W")`,
   },
   {
     id: 'python-composition', title: 'Kompozycja obiektów', level: 'ROZWINIĘCIE',
@@ -56,3 +56,7 @@ export const pythonLessons = [
     code: `import unittest\n\ndef dodaj(a, b):\n    return a + b\n\n\nclass TestDodaj(unittest.TestCase):\n    def test_dwie_liczby_dodatnie(self):\n        self.assertEqual(dodaj(2, 3), 5)\n\n    def test_zero(self):\n        self.assertEqual(dodaj(0, 4), 4)\n\n\nif __name__ == "__main__":\n    unittest.main()`,
   },
 ]
+
+// Każda lekcja to osobny projekt z jednym plikiem, który można uruchomić.
+for (const lesson of pythonLessons) Object.assign(lesson, { kind: 'python', main: 'przyklad.py', run: 'file' })
+pythonLessons.find((lesson) => lesson.id === 'python-files').files = { 'wejscie.txt': 'Pierwszy wiersz\nDrugi wiersz\nZażółć gęślą jaźń\n' }

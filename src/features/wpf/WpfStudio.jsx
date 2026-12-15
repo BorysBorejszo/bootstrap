@@ -82,7 +82,7 @@ function MenuBar({ menus }) {
     {open === label && <div className="ws-menu" role="menu">{entries.map((entry, index) => entry === '-' ? <hr key={index} /> : <button type="button" role="menuitem" key={entry.label} disabled={entry.disabled} onClick={() => { setOpen(null); entry.run() }}><span>{entry.checked !== undefined ? (entry.checked ? '✓' : '') : ''}</span>{entry.label}{entry.keys && <kbd>{entry.keys}</kbd>}</button>)}</div>}</div>)}</nav>
 }
 
-export default function WpfStudio({ item, mode, xaml, onXamlChange }) {
+export default function WpfStudio({ item, mode, xaml, onXamlChange, onCodeBehindChange, autocomplete = true }) {
   const [project, setProject] = useState(() => ({ id: item.id, ...loadFiles(item) }))
   const [layout, setLayoutState] = useState(() => ({ ...DEFAULT_LAYOUT, ...read(LAYOUT_KEY, {}) }))
   const [activeId, setActiveId] = useState('main-xaml')
@@ -136,6 +136,8 @@ export default function WpfStudio({ item, mode, xaml, onXamlChange }) {
   const setLayout = (change) => setLayoutState((current) => { const next = { ...current, ...(typeof change === 'function' ? change(current) : change) }; write(LAYOUT_KEY, next); return next })
   const print = useCallback((text) => setOutput((current) => [...current, ...String(text).split('\n')].slice(-1500)), [])
 
+  useEffect(() => { if (editorReady) editor.current?.updateOptions({ quickSuggestions: autocomplete ? { other: true, strings: true, comments: false } : false, suggestOnTriggerCharacters: autocomplete }) }, [editorReady, autocomplete])
+
   // --- zmiana zadania ---
   useEffect(() => {
     if (project.id === item.id) return
@@ -150,14 +152,14 @@ export default function WpfStudio({ item, mode, xaml, onXamlChange }) {
   }, [item.id]) // eslint-disable-line
 
   useEffect(() => {
-    setSaveState('Zapisywanie…')
-    const timer = setTimeout(() => {
+    // Zapis od razu: opóźniony gubił zmiany przy szybkim przejściu do innego zadania.
+    {
       const stored = project.extras.map((file) => ({ ...file, type: file.name.endsWith('.xaml') ? 'xaml' : file.name.endsWith('.cs') ? 'cs' : 'text' }))
       const ok = write(`wpf-studio-files-${project.id}`, stored) && write(`wpf-codebehind-${project.id}`, project.code)
       setSaveState(ok ? 'Zapisano' : 'Nie można zapisać w tej przeglądarce')
-    }, 350)
-    return () => clearTimeout(timer)
+    }
   }, [project])
+  useEffect(() => { onCodeBehindChange?.({ id: project.id, code: project.code }) }, [project.id, project.code, onCodeBehindChange])
   useEffect(() => { write(`wpf-breakpoints-${project.id}`, breakpoints) }, [breakpoints, project.id])
   useEffect(() => { write('wpf-studio-watches', watches) }, [watches])
   useEffect(() => { let live = true; dotnetStatus().then((status) => { if (!live) return; setDotnet(status); if (!status.canRun) setTarget('browser') }); return () => { live = false } }, [])

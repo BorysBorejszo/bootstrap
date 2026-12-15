@@ -9,6 +9,9 @@ import { djangoTasks, djangoTaskCategories } from '../src/features/django/tasks.
 import { studyLessons as bootstrapLessons } from '../src/features/bootstrap/lessons.js'
 import { reactLessons } from '../src/features/react/lessons.js'
 import { pythonLessons } from '../src/features/python/lessons.js'
+import { reactChecks } from '../src/features/react/checks.js'
+import { bootstrapRequirements, bootstrapSolution } from '../src/components/jsx/bootstrapChecks.js'
+import { courses, parsePath, pathOf, sequenceOf } from '../src/courses.js'
 import { wpfLessons } from '../src/features/wpf/lessons.js'
 import { djangoLessons, djangoStudyCategories } from '../src/features/django/lessons.js'
 
@@ -31,8 +34,7 @@ test('każde zadanie ma komplet treści i unikalny identyfikator', () => {
       assert.ok(task.task, `${language}/${task.id}: brak treści zadania`)
       assert.ok(task.hint, `${language}/${task.id}: brak podpowiedzi`)
       assert.ok(task.code, `${language}/${task.id}: brak kodu startowego`)
-      assert.ok(task.checks === undefined || Array.isArray(task.checks), `${language}/${task.id}: checks powinno być tablicą`)
-      assert.ok(task.validate || task.tests || (task.checks?.length ?? 0) > 0, `${language}/${task.id}: brak kryteriów zaliczenia`)
+      assert.ok(task.requirements || task.tests || reactChecks[task.id] || (task.checks?.length ?? 0) > 0, `${language}/${task.id}: brak kryteriów zaliczenia`)
       for (const [target] of task.checks ?? []) {
         assert.ok(task.code.includes(`data-lab-id="${target}"`), `${language}/${task.id}: brak elementu kontrolnego ${target}`)
       }
@@ -56,17 +58,33 @@ test('zadania są przypisane do niepustych kategorii tematycznych', () => {
   }
 })
 
-test('kod startowy nie zalicza zadań wymagających uzupełnienia', () => {
-  for (const [, tasks] of taskGroups) {
-    for (const task of tasks) {
-      if (task.validate) assert.equal(task.validate(task.code), false, `${task.id}: kod startowy zalicza zadanie`)
-    }
+test('zadania Bootstrap: kod startowy nie zalicza, a rozwiązanie zalicza', () => {
+  for (const task of bootstrapTasks) {
+    assert.ok(bootstrapRequirements(task, task.code).some((entry) => !entry.ok), `${task.id}: kod startowy zalicza zadanie`)
+    assert.deepEqual(bootstrapRequirements(task, bootstrapSolution(task)).filter((entry) => !entry.ok), [], task.id)
   }
+})
+
+test('każda pozycja kursu ma własny adres URL', () => {
+  const seen = new Set()
+  for (const track of Object.keys(courses)) for (const mode of ['tasks', 'study']) for (const item of sequenceOf(track, mode)) {
+    const path = pathOf({ track, mode, id: item.id })
+    assert.ok(!seen.has(path), path)
+    seen.add(path)
+    assert.ok(item.title && item.hint, `${item.id}: brak tytułu lub podpowiedzi`)
+    assert.deepEqual(parsePath(path), { track, mode, id: item.id, exact: true })
+  }
+  assert.equal(pathOf({ track: 'react', mode: 'tasks', id: 'react-task-jsx' }), '/react/usestate/zad1')
+  assert.equal(pathOf({ track: 'bootstrap', mode: 'tasks', id: 'grid' }), '/bootstrap/uklad-strony/zad2')
+  assert.equal(parsePath('/bootstrap/uk-ad-strony/zad2').id, 'grid', 'stary adres powinien dalej działać')
+  assert.equal(parsePath('/nieznany'), null)
+  assert.equal(parsePath('/react/nie-ma/zad99').track, 'react')
 })
 
 test('każde zadanie React ma gotowe rozwiązanie', () => {
   for (const task of reactTasks) {
     assert.ok(reactSolutions[task.id], `${task.id}: brakuje rozwiązania`)
+    assert.ok(reactChecks[task.id]?.length >= 2, `${task.id}: brakuje wymagań`)
   }
 })
 

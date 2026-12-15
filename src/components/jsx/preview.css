@@ -1,0 +1,12 @@
+/* Style strony w podglądzie. Trafiają do ramki, więc nie mieszają się z wyglądem aplikacji. */
+:root{color-scheme:light}
+body{min-height:100vh;margin:0;background:#fff;color:#212529}
+.lab-page{padding:22px 24px}
+.lab-page-full{padding:0}
+.lesson-example{max-width:760px}
+.demo-block{padding:11px 15px;border:1px solid #dfdcfc;border-radius:5px;background:#f0efff;color:#5147b8;font-size:13px;font-weight:600;white-space:nowrap}
+.grid-card{display:grid;height:130px;place-items:center;border:1px solid #d9dce2;border-radius:6px;background:#fafafa;color:#555;font-size:18px;font-weight:600}
+.nav-links,.page-nav-links{color:var(--bs-navbar-color,currentColor);font-size:14px}
+.bg-primary>.page-nav-links{color:#fff}
+/* Obszar, w którym uczeń środkuje blok, musi mieć widoczną wysokość. */
+[data-lab-id="stage"]{min-height:260px;padding:12px;border:1px dashed #c9cdd5;border-radius:6px;background:#fbfbfc radial-gradient(#d5d8df .7px,transparent .7px) 0 0/15px 15px}

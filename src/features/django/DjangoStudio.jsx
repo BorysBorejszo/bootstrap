@@ -8,11 +8,11 @@ import { DjangoSite, HOST } from './studio/preview.js'
 import { loadChanges, loadDatabase, readSetting, saveChanges, saveDatabase, writeSetting } from './studio/storage.js'
 import { SEED_VERSION, starterFiles, starterSeed } from './starter.js'
 import { download, makeZip } from '../wpf/studio/project.js'
+import { pythonSources } from '../python/tasks.js'
 
 const LAYOUT_KEY = 'django-studio-layout-v1'
 const DEFAULT_LAYOUT = { left: 'project', top: 'task', side: 'browser', bottom: 'terminal', leftSize: 230, rightSize: 440, bottomSize: 190, split: 52, refresh: true }
 const CONFIGS = [['server', 'Serwer Django'], ['tests', 'Testy Django'], ['file', 'Bieżący plik']]
-const PROMPT = '(.venv) PS C:\\mysite> '
 const clean = (text) => String(text ?? '').replace(/\r\n?/g, '\n')
 const FAILURES = { 'missing-pyodide': 'Brakuje pakietu Pyodide. Zatrzymaj serwer Vite, uruchom „npm install”, a potem „npm run dev”.' }
 
@@ -75,17 +75,21 @@ function SearchEverywhere({ entries, close }) {
   </div></div>
 }
 
-export default function DjangoStudio({ item, mode, itemIndex, itemList, categoryTitle, code, updateCode, passed, markCompleted, autocompleteEnabled = true, syntaxEnabled = true }) {
+export default function DjangoStudio({ track, item, mode, itemIndex, itemList, categoryTitle, code, updateCode, passed, markCompleted, report, autocompleteEnabled = true, syntaxEnabled = true }) {
+  // Kurs Python to to samo środowisko bez serwera, przeglądarki i bazy danych.
+  const plain = item.kind === 'python'
+  const projectName = plain ? 'projekt' : 'mysite'
+  const PROMPT = `(.venv) PS C:\\${projectName}> `
   const starter = useMemo(() => starterFiles(item), [item])
   const source = clean(code)
   const [changes, setChanges] = useState(() => loadChanges(item.id))
-  const [layout, setLayoutState] = useState(() => { const saved = { ...DEFAULT_LAYOUT, ...readSetting(LAYOUT_KEY, {}) }; return { ...saved, ...(item.panel === 'database' ? { side: 'database' } : item.panel === 'console' ? { bottom: 'console', side: null } : !item.open ? { side: null } : item.open && saved.side === 'database' ? { side: 'browser' } : {}) } })
+  const [layout, setLayoutState] = useState(() => { const saved = { ...DEFAULT_LAYOUT, ...readSetting(LAYOUT_KEY, {}) }; return { ...saved, ...(plain ? { top: 'task', side: null, bottom: 'run' } : item.panel === 'database' ? { side: 'database' } : item.panel === 'console' ? { bottom: 'console', side: null } : !item.open ? { side: null } : item.open && saved.side === 'database' ? { side: 'browser' } : {}) } })
   const [tabs, setTabs] = useState([item.main])
   const [active, setActive] = useState(item.main)
   const [python, setPython] = useState({ status: 'loading', message: 'Uruchamianie Pythona…' })
   const [busy, setBusy] = useState(null)
   const [server, setServer] = useState('stopped')
-  const [outputs, setOutputs] = useState({ terminal: [], run: [], console: [{ stream: 'dim', text: 'Python 3.14 z projektem Django. Wpisz na przykład: from django.contrib.auth.models import User\n' }] })
+  const [outputs, setOutputs] = useState({ terminal: [], run: plain ? [{ stream: 'dim', text: 'Naciśnij ▶ (Shift+F10), aby uruchomić program.\n' }] : [], console: [{ stream: 'dim', text: plain ? 'Python 3.14. Wpisz na przykład: 2 ** 10\n' : 'Python 3.14 z projektem Django. Wpisz na przykład: from django.contrib.auth.models import User\n' }] })
   const [question, setQuestion] = useState(null)
   const [histories, setHistories] = useState({ terminal: [], console: [] })
   const [consoleMore, setConsoleMore] = useState(false)
@@ -140,8 +144,21 @@ export default function DjangoStudio({ item, mode, itemIndex, itemList, category
   if (!latest.current.files) Object.assign(latest.current, { files, changes })
   Object.assign(latest.current, { active, updateCode, layout, config, busy, python })
   const setLayout = useCallback((change) => setLayoutState((current) => { const next = { ...current, ...(typeof change === 'function' ? change(current) : change) }; writeSetting(LAYOUT_KEY, next); return next }), [])
-  const print = useCallback((channel, text, stream = 'stdout') => setOutputs((current) => ({ ...current, [channel]: [...current[channel], { stream, text }].slice(-3000) })), [])
-  const clearOutput = useCallback((channel) => setOutputs((current) => ({ ...current, [channel]: [] })), [])
+  // Wydruk programu i komunikaty środowiska idą przez jedną kolejkę, żeby zachować kolejność.
+  const pendingOutput = useRef({ list: [], timer: 0 })
+  const print = useCallback((channel, text, stream = 'stdout') => {
+    const pending = pendingOutput.current
+    pending.list.push({ channel, stream, text })
+    pending.timer ||= setTimeout(() => {
+      pending.timer = 0
+      const batch = pending.list.splice(0)
+      setOutputs((current) => { const next = { ...current }; for (const entry of batch) next[entry.channel] = [...(next[entry.channel] || []), { stream: entry.stream, text: entry.text }]; for (const name of Object.keys(next)) next[name] = next[name].slice(-3000); return next })
+    }, 16)
+  }, [])
+  const clearOutput = useCallback((channel) => {
+    pendingOutput.current.list = pendingOutput.current.list.filter((entry) => entry.channel !== channel)
+    setOutputs((current) => ({ ...current, [channel]: [] }))
+  }, [])
   const problemCount = { error: problems.filter((entry) => entry.severity === 'error').length, warning: problems.filter((entry) => entry.severity === 'warning').length, weak: problems.filter((entry) => entry.severity === 'weak').length }
 
   // --- pliki ---
@@ -182,6 +199,7 @@ export default function DjangoStudio({ item, mode, itemIndex, itemList, category
   }, [])
 
   const persist = useCallback(() => {
+    if (plain) return
     clearTimeout(timers.current.database)
     timers.current.database = setTimeout(async () => {
       timers.current.database = 0
@@ -194,7 +212,7 @@ export default function DjangoStudio({ item, mode, itemIndex, itemList, category
         if (alive.current) setTables(list)
       } catch { /* Python mógł zostać zatrzymany. */ }
     }, 350)
-  }, [item.id])
+  }, [item.id, plain])
 
   const inspect = useCallback(async (paths) => {
     const found = {}
@@ -220,7 +238,7 @@ export default function DjangoStudio({ item, mode, itemIndex, itemList, category
     try {
       await startPython()
       if (!current()) return
-      setPython({ status: 'loading', message: 'Otwieranie projektu Django…' })
+      setPython({ status: 'loading', message: 'Otwieranie projektu…' })
       databaseBytes.current ||= await loadDatabase(item.id)
       if (!current()) return
       const seed = starterSeed(item)
@@ -243,7 +261,7 @@ export default function DjangoStudio({ item, mode, itemIndex, itemList, category
       }
       if (!current()) return
       const now = { ...latest.current.files }
-      await call('open', [now, databaseBytes.current])
+      await call('open', [now, databaseBytes.current, plain])
       if (!current()) return
       written.current = now
       seen.current = now
@@ -259,26 +277,16 @@ export default function DjangoStudio({ item, mode, itemIndex, itemList, category
     } catch (error) {
       if (current() && !(error instanceof Interrupted)) setPython({ status: 'failed', message: FAILURES[error.message] || error.message })
     }
-  }, [item, starter, inspect, refreshInfo])
+  }, [item, starter, plain, inspect, refreshInfo])
 
   useEffect(() => {
     alive.current = true
-    const buffer = []
-    let frameId = 0
-    onOutput(({ stream, text, channel }) => {
-      buffer.push({ stream, text, channel })
-      if (frameId) return
-      frameId = setTimeout(() => {
-        frameId = 0
-        const batch = buffer.splice(0)
-        setOutputs((current) => { const next = { ...current }; for (const entry of batch) next[entry.channel] = [...(next[entry.channel] || []), { stream: entry.stream, text: entry.text }].slice(-3000); return next })
-      }, 16)
-    })
+    onOutput(({ stream, text, channel }) => print(channel, text, stream))
     openProject()
     return () => {
       // Niezapisana jeszcze baza: odczyt trafia do kolejki przed otwarciem następnego projektu.
       if (timers.current.database) call('database').then((bytes) => bytes && saveDatabase(item.id, bytes), () => {})
-      alive.current = false; opening.current += 1; clearTimeout(frameId); Object.values(timers.current).forEach(clearTimeout); answerRef.current?.(null); if (latest.current.busy) stopPython()
+      alive.current = false; opening.current += 1; clearTimeout(pendingOutput.current.timer); pendingOutput.current.timer = 0; Object.values(timers.current).forEach(clearTimeout); answerRef.current?.(null); if (latest.current.busy) stopPython()
     }
   }, []) // eslint-disable-line react-hooks/exhaustive-deps -- komponent jest tworzony od nowa dla każdego zadania (key).
 
@@ -448,7 +456,7 @@ export default function DjangoStudio({ item, mode, itemIndex, itemList, category
   const terminalCommand = async (line) => {
     const [command = '', ...rest] = splitArguments(line)
     const out = (text, stream) => print('terminal', `${text}\n`, stream)
-    const locate = (name = '') => name.replace(/\\/g, '/').replace(/^(\.\/|C:\/mysite\/?|\/mysite\/?)/i, '').replace(/^\.$/, '').replace(/\/$/, '')
+    const locate = (name = '') => name.replace(/\\/g, '/').replace(/^(\.\/|C:\/(?:mysite|projekt)\/?|\/(?:mysite|projekt)\/?)/i, '').replace(/^\.$/, '').replace(/\/$/, '')
     const now = latest.current.files
     const name = command.toLowerCase().replace(/\.exe$/, '')
     if (name === '') return false
@@ -457,6 +465,7 @@ export default function DjangoStudio({ item, mode, itemIndex, itemList, category
       if (/^(-V|--version)$/.test(argv[0])) { out('Python 3.14'); return false }
       if (!argv.length || (/manage\.py$/.test(argv[0]) && argv[1] === 'shell' && argv.length === 2)) { showBottom('console'); return false }
       argv[0] = argv[0].startsWith('-') ? argv[0] : locate(argv[0])
+      if (plain && /^manage\.py$/.test(argv[0] || '')) { out('To zwykły projekt Pythona, bez Django. Wpisz: python zadanie.py'.replace('zadanie.py', item.main), 'stderr'); return true }
       if (argv[0] === 'manage.py' && argv[1] === 'runserver') { if (serverRef.current.status !== 'stopped') { out('Error: That port is already in use.', 'stderr'); return true } await startServer('terminal'); return false }
       if (argv[0] === 'manage.py' && argv[1] === 'dbshell') { out('Zapytania SQL wykonasz w oknie „Baza danych”.'); setLayout({ side: 'database' }); return false }
       if (argv[0] === '-m' && argv[1] === 'pip') return terminalCommand(`pip ${argv.slice(2).join(' ')}`)
@@ -471,8 +480,8 @@ export default function DjangoStudio({ item, mode, itemIndex, itemList, category
       out([...new Set([...inside.map((path) => path.includes('/') ? `${path.split('/')[0]}/` : path), ...(!folder && databaseBytes.current ? ['db.sqlite3'] : [])])].sort().join('\n')); return false
     }
     if (['cat', 'type', 'more'].includes(name)) { const path = locate(rest[0]); if (now[path] === undefined) { out(`Nie ma takiego pliku: ${rest[0] || ''}`, 'stderr'); return true } out(now[path].replace(/\n$/, '')); return false }
-    if (name === 'pwd') { out('C:\\mysite'); return false }
-    if (name === 'cd') { out(locate(rest[0]) ? 'Terminal działa zawsze w katalogu projektu: C:\\mysite. Podawaj ścieżki od tego miejsca.' : 'C:\\mysite'); return false }
+    if (name === 'pwd') { out(`C:\\${projectName}`); return false }
+    if (name === 'cd') { out(locate(rest[0]) ? `Terminal działa zawsze w katalogu projektu: C:\\${projectName}. Podawaj ścieżki od tego miejsca.` : `C:\\${projectName}`); return false }
     if (name === 'echo') { out(rest.join(' ')); return false }
     if (name === 'touch' || name === 'ni') { const path = locate(rest[0]); if (!path || now[path] !== undefined) return false; setFile(path, ''); openFile(path); return false }
     if (['rm', 'del', 'erase'].includes(name)) {
@@ -483,14 +492,14 @@ export default function DjangoStudio({ item, mode, itemIndex, itemList, category
       removeFile(path); return false
     }
     if (name === 'exit') { setLayout({ bottom: null }); return false }
-    if (name === 'help') { out('Dostępne polecenia: python, django-admin, pip list, ls, cat, touch, rm, echo, clear.\nPrzykłady: python manage.py migrate, python manage.py test, python manage.py runserver'); return false }
+    if (name === 'help') { out('Dostępne polecenia: python, django-admin, pip list, ls, cat, touch, rm, echo, clear.\nPrzykłady: ' + (plain ? `python ${item.main}, python -m unittest ${item.main}` : 'python manage.py migrate, python manage.py test, python manage.py runserver')); return false }
     out(`${command} : The term '${command}' is not recognized as the name of a cmdlet, function, script file, or operable program.`, 'stderr')
     return true
   }
   const completeTerminal = (value) => {
     const words = value.split(' ')
     const last = words.at(-1)
-    const options = words.length === 1 ? ['python', 'python manage.py ', 'django-admin', 'clear', 'ls', 'cat', 'pip list'] : /manage\.py$/.test(words.at(-2)) ? ['runserver', 'migrate', 'makemigrations', 'test', 'shell', 'createsuperuser', 'check', 'showmigrations', 'sqlmigrate', 'changepassword', 'dumpdata', 'loaddata', 'flush', 'startapp', 'inspectdb', 'diffsettings', 'collectstatic'] : Object.keys(files)
+    const options = words.length === 1 ? ['python', ...(plain ? [`python ${item.main}`] : ['python manage.py ', 'django-admin']), 'clear', 'ls', 'cat', 'pip list'] : /manage\.py$/.test(words.at(-2)) ? ['runserver', 'migrate', 'makemigrations', 'test', 'shell', 'createsuperuser', 'check', 'showmigrations', 'sqlmigrate', 'changepassword', 'dumpdata', 'loaddata', 'flush', 'startapp', 'inspectdb', 'diffsettings', 'collectstatic'] : Object.keys(files)
     const found = options.filter((entry) => entry.startsWith(last))
     if (!found.length) return value
     let shared = found[0]
@@ -522,7 +531,7 @@ export default function DjangoStudio({ item, mode, itemIndex, itemList, category
     if (which === 'file' && !path.endsWith('.py')) { print('run', 'Otwórz plik .py, aby go uruchomić.\n', 'stderr'); return }
     const argv = which === 'tests' ? ['manage.py', 'test'] : [path]
     if (serverRef.current.channel !== 'run' || serverRef.current.status === 'stopped') clearOutput('run')
-    print('run', `C:\\mysite\\.venv\\Scripts\\python.exe C:\\mysite\\${argv.join(' ').replace(/\//g, '\\')}\n`, 'dim')
+    print('run', `C:\\${projectName}\\.venv\\Scripts\\python.exe C:\\${projectName}\\${argv.join(' ').replace(/\//g, '\\')}\n`, 'dim')
     const result = await execute(argv, 'run')
     if (alive.current) print('run', `\nProcess finished with exit code ${result.code}\n`, 'dim')
   }, [clearOutput, execute, print, setLayout, startServer, stopServer])
@@ -541,10 +550,11 @@ export default function DjangoStudio({ item, mode, itemIndex, itemList, category
       const outcome = await call('check', [item.tests], 'run')
       if (!alive.current) return
       setResults(outcome)
+      report?.(item.id, outcome.error ? [] : outcome.results)
       if (!outcome.error && outcome.results.length && outcome.results.every((entry) => entry.ok)) markCompleted?.(item.id)
     } catch (error) { if (alive.current) setResults(error instanceof Interrupted ? null : { error: error.message, results: [] }) }
     finally { latest.current.busy = null; if (alive.current) setBusy(null) }
-  }, [flush, item, markCompleted, setLayout])
+  }, [flush, item, markCompleted, report, setLayout])
   useEffect(() => { setResults((current) => current && !current.pending ? { ...current, stale: true } : current) }, [files])
 
   useEffect(() => { if (results && !results.pending && !results.stale) resultsRef.current?.scrollIntoView({ block: 'nearest' }) }, [results])
@@ -571,7 +581,7 @@ export default function DjangoStudio({ item, mode, itemIndex, itemList, category
 
   // --- operacje na plikach ---
   const validName = (path) => !/^[\w.-]+(\/[\w.-]+)*$/.test(path) ? 'Użyj liter bez polskich znaków, cyfr, „_”, „-”, „.” i „/”.' : !/\.(py|html|css|js|json|txt|md|csv|svg|sql)$/.test(path) ? 'Dodaj rozszerzenie, np. .py, .html lub .css.' : ''
-  const createFile = (folder = 'biblioteka') => setDialog({ title: 'Nowy plik', text: 'Ścieżka od katalogu projektu. Brakujące katalogi powstaną same.', value: `${folder ? `${folder}/` : ''}nowy.py`, action: 'Utwórz', accept: (path) => { const error = validName(path) || (files[path] !== undefined ? 'Taki plik już istnieje.' : ''); if (error) return error; setFile(path, path.endsWith('.html') ? '<!DOCTYPE html>\n<html lang="pl">\n<head>\n    <meta charset="utf-8">\n    <title>Biblioteka</title>\n</head>\n<body>\n    \n</body>\n</html>\n' : ''); openFile(path); return '' } })
+  const createFile = (folder = plain ? '' : 'biblioteka') => setDialog({ title: 'Nowy plik', text: 'Ścieżka od katalogu projektu. Brakujące katalogi powstaną same.', value: `${folder ? `${folder}/` : ''}nowy.py`, action: 'Utwórz', accept: (path) => { const error = validName(path) || (files[path] !== undefined ? 'Taki plik już istnieje.' : ''); if (error) return error; setFile(path, path.endsWith('.html') ? '<!DOCTYPE html>\n<html lang="pl">\n<head>\n    <meta charset="utf-8">\n    <title>Biblioteka</title>\n</head>\n<body>\n    \n</body>\n</html>\n' : ''); openFile(path); return '' } })
   const renameFile = (path) => setDialog({ title: 'Zmień nazwę', text: 'Importy i nazwy szablonów popraw samodzielnie.', value: path, action: 'Zmień', accept: (next) => { if (next === path) return ''; const error = validName(next) || (files[next] !== undefined ? 'Taki plik już istnieje.' : ''); if (error) return error; const text = files[path]; setFile(next, text); setFile(path, null); setTabs((current) => current.map((entry) => entry === path ? next : entry)); if (active === path) setActive(next); return '' } })
   const removeFile = (path) => { setFile(path, null); setTabs((current) => { const next = current.filter((entry) => entry !== path); if (latest.current.active === path) setActive(next[0] || ''); return next }) }
   const treeMenu = (event, { file, folder }) => {
@@ -689,7 +699,7 @@ export default function DjangoStudio({ item, mode, itemIndex, itemList, category
   const toggle = (slot, name) => setLayout((current) => ({ [slot]: current[slot] === name ? null : name }))
   const actions = [
     { label: 'Nowy plik…', run: () => createFile() },
-    { label: 'Pobierz projekt (ZIP)', run: () => download(`${item.id}.zip`, makeZip(Object.entries(files).map(([path, text]) => [`mysite/${path}`, text])), 'application/zip') },
+    { label: 'Pobierz projekt (ZIP)', run: () => download(`${item.id}.zip`, makeZip(Object.entries(files).map(([path, text]) => [`${projectName}/${path}`, text])), 'application/zip') },
     { label: 'Przywróć projekt…', disabled: Boolean(busy) || python.status === 'loading', run: resetProject }, '-',
     { label: 'Znajdź', keys: 'Ctrl+F', run: () => command('actions.find') },
     { label: 'Zamień', keys: 'Ctrl+H', run: () => command('editor.action.startFindReplaceAction') },
@@ -697,12 +707,13 @@ export default function DjangoStudio({ item, mode, itemIndex, itemList, category
     { label: 'Komentarz', keys: 'Ctrl+/', run: () => command('editor.action.commentLine') },
     { label: 'Idź do definicji', keys: 'Ctrl+B', run: () => command('editor.action.revealDefinition') },
     { label: 'Szukaj wszędzie', keys: 'Shift Shift', run: () => setSearching(true) }, '-',
+    ...(plain ? [] : [
     { label: 'manage.py makemigrations', disabled: !ready || Boolean(busy), run: () => manage('makemigrations') },
     { label: 'manage.py migrate', disabled: !ready || Boolean(busy), run: () => manage('migrate') },
     { label: 'manage.py createsuperuser', disabled: !ready || Boolean(busy), run: () => manage('createsuperuser') },
     { label: 'manage.py check', disabled: !ready || Boolean(busy), run: () => manage('check') }, '-',
-    { label: layout.refresh ? 'Wyłącz odświeżanie strony po zmianie' : 'Włącz odświeżanie strony po zmianie', run: () => setLayout({ refresh: !layout.refresh }) },
-    { label: 'Domyślny układ okien', run: () => setLayout(DEFAULT_LAYOUT) },
+    { label: layout.refresh ? 'Wyłącz odświeżanie strony po zmianie' : 'Włącz odświeżanie strony po zmianie', run: () => setLayout({ refresh: !layout.refresh }) }]),
+    { label: 'Domyślny układ okien', run: () => setLayout(plain ? { ...DEFAULT_LAYOUT, side: null, bottom: 'run' } : DEFAULT_LAYOUT) },
     { label: fullscreen ? 'Zamknij pełny ekran' : 'Pełny ekran', run: () => setFullscreen(!fullscreen) },
   ]
   const searchEntries = searching ? [
@@ -714,14 +725,14 @@ export default function DjangoStudio({ item, mode, itemIndex, itemList, category
   const stripe = (slot, name, icon, label, extra) => <button type="button" className={layout[slot] === name ? 'ds-stripe-active' : ''} aria-pressed={layout[slot] === name} aria-label={label} title={label} onClick={() => { if ((name === 'terminal' || name === 'console') && layout[slot] !== name) showBottom(name); else toggle(slot, name) }}><Icon name={icon} size={18} />{extra}</button>
   const consoleProps = { openFile, openUrl: browse }
 
-  return <section className={`ds ${fullscreen ? 'ds-fullscreen' : ''}`} ref={shell} aria-label="Środowisko Django" data-python={python.status} data-server={server} data-busy={busy ? 'true' : 'false'}>
+  return <section className={`ds ${fullscreen ? 'ds-fullscreen' : ''}`} ref={shell} aria-label={plain ? 'Środowisko Python' : 'Środowisko Django'} data-python={python.status} data-server={server} data-busy={busy ? 'true' : 'false'}>
     <header className="ds-toolbar">
       <div className="ds-anchor"><button type="button" className="ds-tool" aria-label="Menu główne" title="Menu główne" aria-expanded={popup?.name === 'menu'} onPointerDown={(event) => event.stopPropagation()} onClick={() => setPopup(popup?.name === 'menu' ? null : { name: 'menu' })}><Icon name="menu" /></button>
         {popup?.name === 'menu' && <Popup close={closePopup} label="Menu główne"><MenuItems entries={actions} close={closePopup} /></Popup>}</div>
-      <span className="ds-project"><b>M</b>mysite</span>
+      <span className="ds-project"><b>{projectName[0].toUpperCase()}</b>{projectName}</span>
       <span className="ds-toolbar-gap" />
       <div className="ds-anchor"><button type="button" className="ds-config" aria-label="Konfiguracja uruchomienia" aria-expanded={popup?.name === 'config'} onPointerDown={(event) => event.stopPropagation()} onClick={() => setPopup(popup?.name === 'config' ? null : { name: 'config' })}><i className={`ds-config-icon ds-config-${config}`}>{config === 'server' ? 'dj' : config === 'tests' ? '✓' : 'Py'}</i>{CONFIGS.find(([id]) => id === config)[1]}<Icon name="down" /></button>
-        {popup?.name === 'config' && <Popup close={closePopup} className="ds-popup-right" label="Konfiguracje"><MenuItems close={closePopup} entries={CONFIGS.map(([id, label]) => ({ label, keys: { server: 'runserver', tests: 'test', file: active.split('/').at(-1) }[id], run: () => setConfig(id) }))} /></Popup>}</div>
+        {popup?.name === 'config' && <Popup close={closePopup} className="ds-popup-right" label="Konfiguracje"><MenuItems close={closePopup} entries={CONFIGS.filter(([id]) => !plain || id === 'file').map(([id, label]) => ({ label, keys: { server: 'runserver', tests: 'test', file: active.split('/').at(-1) }[id], run: () => setConfig(id) }))} /></Popup>}</div>
       <button type="button" className={`ds-tool ds-run ${server === 'running' && config === 'server' ? 'ds-run-on' : ''}`} disabled={!ready || Boolean(busy)} onClick={() => run()} aria-label={server !== 'stopped' && config === 'server' ? 'Uruchom serwer ponownie' : 'Uruchom'} title="Uruchom (Shift+F10)"><Icon name={server !== 'stopped' && config === 'server' ? 'refresh' : 'run'} /></button>
       <button type="button" className="ds-tool ds-stop" disabled={!running} onClick={stop} aria-label="Zatrzymaj" title="Zatrzymaj (Ctrl+F2)"><Icon name="stop" /></button>
       <span className="ds-toolbar-line" />
@@ -739,7 +750,7 @@ export default function DjangoStudio({ item, mode, itemIndex, itemList, category
       <div className="ds-work">
         <div className="ds-columns">
           {layout.left && <><div className="ds-left" style={{ width: layout.leftSize }}>
-            {layout.left === 'project' ? <ProjectTree files={Object.keys(files)} active={active} changed={changed} problems={problems} mainPath={item.main} open={openFile} menu={treeMenu} hasDatabase={tables.length > 0} openDatabase={() => setLayout({ side: 'database' })} create={() => createFile()} close={() => setLayout({ left: null })} />
+            {layout.left === 'project' ? <ProjectTree name={projectName} libraries={plain ? ['Python 3.14'] : ['Python 3.14', 'Django 5.2.20', 'asgiref', 'sqlparse', 'tzdata']} files={Object.keys(files)} active={active} changed={changed} problems={problems} mainPath={item.main} open={openFile} menu={treeMenu} hasDatabase={tables.length > 0} openDatabase={() => setLayout({ side: 'database' })} create={() => createFile()} close={() => setLayout({ left: null })} />
               : <Structure entries={symbols} line={caret.line} go={(line) => openFile(active, line)} close={() => setLayout({ left: null })} />}
           </div><Splitter direction="x" label="Szerokość okna projektu" onDrag={(delta) => setLayout((current) => ({ leftSize: Math.max(150, Math.min(460, current.leftSize + delta)) }))} /></>}
 
@@ -763,8 +774,9 @@ export default function DjangoStudio({ item, mode, itemIndex, itemList, category
                     <small className="ds-task-kicker">{mode === 'tasks' ? categoryTitle : item.level}{passed && <b>Zaliczone</b>}</small>
                     <h1>{item.title}</h1>
                     <p>{mode === 'tasks' ? item.task : item.goal}</p>
-                    {mode === 'study' && <><p>{item.explanation}</p><h2>Wypróbuj</h2><ol>{item.steps.map((step) => <li key={step}>{step}</li>)}</ol><p className="ds-task-tip">{item.hint}</p></>}
-                    {item.kind && <p className="ds-task-tip">Konta w bazie: <code>admin</code> / <code>admin</code> oraz <code>ola</code> / <code>ola</code>.</p>}
+                    {mode === 'study' && <><p>{item.explanation}</p>{item.steps && <><h2>Wypróbuj</h2><ol>{item.steps.map((step) => <li key={step}>{step}</li>)}</ol></>}<p className="ds-task-tip">{item.hint}</p></>}
+                    {!plain && item.kind && <p className="ds-task-tip">Konta w bazie: <code>admin</code> / <code>admin</code> oraz <code>ola</code> / <code>ola</code>.</p>}
+                    {track === 'python' && mode === 'tasks' && <p className="ds-task-tip">Materiały: {pythonSources.map(([label, url], index) => <React.Fragment key={url}>{index > 0 && ', '}<a href={url} target="_blank" rel="noreferrer">{label}</a></React.Fragment>)}.</p>}
                     {mode === 'tasks' && <><div className="ds-task-actions"><button type="button" className="ds-primary" onClick={check} disabled={!ready || Boolean(busy)}>{results?.pending ? 'Sprawdzam…' : 'Sprawdź'}</button><button type="button" onClick={() => setSolution(!solution)} aria-expanded={solution}>{solution ? 'Ukryj rozwiązanie' : 'Pokaż rozwiązanie'}</button><button type="button" className="ds-tool" onClick={resetProject} disabled={Boolean(busy) || python.status === 'loading'} title="Przywróć projekt" aria-label="Przywróć projekt"><Icon name="reset" /></button></div>
                       <div aria-live="polite">{results && !results.pending && <div ref={resultsRef} className={`ds-results ${results.stale ? 'ds-results-stale' : ''}`}>
                         <strong className={results.error || results.results.some((entry) => !entry.ok) ? 'ds-fail' : 'ds-ok'}>{results.error ? 'Projekt nie uruchamia się' : results.results.every((entry) => entry.ok) ? 'Zadanie zaliczone!' : `Spełnione warunki: ${results.results.filter((entry) => entry.ok).length} z ${results.results.length}`}</strong>
@@ -795,12 +807,12 @@ export default function DjangoStudio({ item, mode, itemIndex, itemList, category
       </div>
 
       <nav className="ds-stripe ds-stripe-right" aria-label="Okna narzędzi po prawej">
-        {stripe('top', 'task', 'task', mode === 'tasks' ? 'Zadanie' : 'Lekcja')}{stripe('side', 'browser', 'browser', 'Przeglądarka')}{stripe('side', 'database', 'database', 'Baza danych')}
+        {stripe('top', 'task', 'task', mode === 'tasks' ? 'Zadanie' : 'Lekcja')}{!plain && stripe('side', 'browser', 'browser', 'Przeglądarka')}{!plain && stripe('side', 'database', 'database', 'Baza danych')}
       </nav>
     </div>
 
     <footer className="ds-status">
-      <span className="ds-breadcrumbs">mysite{active.split('/').filter(Boolean).map((part, index) => <React.Fragment key={index}><i>›</i>{part}</React.Fragment>)}{trail.map((entry) => <React.Fragment key={entry.line}><i>›</i><button type="button" onClick={() => openFile(active, entry.line)}>{entry.short}</button></React.Fragment>)}</span>
+      <span className="ds-breadcrumbs">{projectName}{active.split('/').filter(Boolean).map((part, index) => <React.Fragment key={index}><i>›</i>{part}</React.Fragment>)}{trail.map((entry) => <React.Fragment key={entry.line}><i>›</i><button type="button" onClick={() => openFile(active, entry.line)}>{entry.short}</button></React.Fragment>)}</span>
       {python.status === 'loading' && <span className="ds-progress" role="status"><i />{python.message}</span>}
       {python.status === 'failed' && <span className="ds-status-failed" role="alert">Python nie działa</span>}
       {active && <><span>{caret.line}:{caret.column}{caret.selected ? ` (${caret.selected} zn.)` : ''}</span><span>LF</span><span>UTF-8</span><span>4 spacje</span></>}
@@ -830,5 +842,5 @@ function trailOf(symbols, source, line) {
 }
 
 function ErrorText({ text, openFile }) {
-  return text.split(/(File "\/mysite\/[^"]+", line \d+)/).map((part, index) => { const match = /^File "\/mysite\/([^"]+)", line (\d+)$/.exec(part); return match ? <button type="button" className="ds-console-link" key={index} onClick={() => openFile(match[1], Number(match[2]))}>{part}</button> : part })
+  return text.split(/(File "\/(?:mysite|projekt)\/[^"]+", line \d+)/).map((part, index) => { const match = /^File "\/(?:mysite|projekt)\/([^"]+)", line (\d+)$/.exec(part); return match ? <button type="button" className="ds-console-link" key={index} onClick={() => openFile(match[1], Number(match[2]))}>{part}</button> : part })
 }

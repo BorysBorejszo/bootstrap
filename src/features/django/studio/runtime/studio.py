@@ -151,7 +151,24 @@ def snapshot():
     return files
 
 
-def open_project(files, database=None):
+def configure(plain):
+    """Zwykły projekt Pythona (bez Django) działa w katalogu /projekt."""
+    global ROOT, DB
+    root = "/projekt" if plain else "/mysite"
+    state["plain"] = plain
+    if ROOT != root:
+        close_database()
+        purge()
+        if ROOT in sys.path:
+            sys.path.remove(ROOT)
+        ROOT = root
+        DB = f"{ROOT}/db.sqlite3"
+        sys.path.insert(0, ROOT)
+
+
+def open_project(files, database=None, plain=False):
+    configure(plain)
+    console["interpreter"] = None
     close_database()
     purge()
     os.chdir("/")
@@ -191,7 +208,7 @@ def read_database():
 
 
 # --- ładowanie Django ---
-state = {"dirty": True, "ready": False, "error": None, "good": {}}
+state = {"dirty": True, "ready": False, "error": None, "good": {}, "plain": False}
 
 
 def close_database():
@@ -224,6 +241,8 @@ def purge():
 
 def prepare():
     """Poprawki potrzebne w przeglądarce, wykonywane przed django.setup()."""
+    if state["plain"]:
+        return
     from django.contrib.auth import hashers
 
     # Bez OpenSSL pełna liczba iteracji trwałaby minuty. To tylko środowisko do nauki.
@@ -236,6 +255,9 @@ def boot():
         return True
     purge()
     state["dirty"] = False
+    if state["plain"]:
+        state["ready"] = True
+        return True
     try:
         import django
 
@@ -395,9 +417,9 @@ def console_push(line):
     if not boot():
         sys.stderr.write(state["error"])
         return json.dumps({"more": False})
-    if console["interpreter"] is None or console["module"] is not sys.modules["django"]:
+    if console["interpreter"] is None or console["module"] is not sys.modules.get("django"):
         console["interpreter"] = code_module.InteractiveConsole({"__name__": "__console__"})
-        console["module"] = sys.modules["django"]
+        console["module"] = sys.modules.get("django")
     Stream.skip = 0
     try:
         more = console["interpreter"].push(line)
@@ -412,6 +434,51 @@ def console_push(line):
 
 
 # --- sprawdzanie zadań prawdziwymi testami ---
+class Program:
+    """Jedno uruchomienie pliku ucznia: program.wydruk oraz program["nazwa"] z jego zmiennymi."""
+
+    def __init__(self, answers_given=(), main="zadanie.py"):
+        global answers
+        answers = [str(answer) for answer in answers_given]
+        output = io.StringIO()
+        saved = sys.stdout
+        sys.stdout = output
+        self.nazwy = {"__name__": "zadanie", "__file__": f"{ROOT}/{main}"}
+        try:
+            with open(f"{ROOT}/{main}", encoding="utf-8") as handle:
+                source = handle.read()
+            self.kod = source
+            exec(compile(source, f"{ROOT}/{main}", "exec"), self.nazwy)
+        except NeedInput:
+            raise AssertionError("Program pyta o dane więcej razy, niż przewiduje zadanie.") from None
+        except SystemExit:
+            pass
+        finally:
+            sys.stdout = saved
+            answers = []
+        self.wydruk = output.getvalue()
+
+    def __getitem__(self, name):
+        if name not in self.nazwy:
+            raise AssertionError(f"W programie nie ma nazwy „{name}”.")
+        return self.nazwy[name]
+
+    def testy(self, **zamiany):
+        """Uruchamia testy napisane przez ucznia, opcjonalnie na podmienionych definicjach."""
+        import unittest
+
+        saved = {name: self.nazwy.get(name) for name in zamiany}
+        self.nazwy.update(zamiany)
+        result = unittest.TestResult()
+        try:
+            for value in list(self.nazwy.values()):
+                if isinstance(value, type) and issubclass(value, unittest.TestCase) and value.__module__ == "zadanie":
+                    unittest.defaultTestLoader.loadTestsFromTestCase(value).run(result)
+        finally:
+            self.nazwy.update(saved)
+        return result
+
+
 def check_task(source):
     """Uruchamia ukryte testy zadania na bazie w pamięci. Opis kryterium to docstring testu."""
     import unittest
@@ -419,8 +486,10 @@ def check_task(source):
     state["dirty"] = True
     if not boot():
         return json.dumps({"error": state["error"], "results": []})
-    from django.conf import settings
-    from django.test.runner import DiscoverRunner
+    plain = state["plain"]
+    if not plain:
+        from django.conf import settings
+        from django.test.runner import DiscoverRunner
 
     output = io.StringIO()
     saved = sys.stdout, sys.stderr
@@ -429,13 +498,19 @@ def check_task(source):
     runner = None
     old_config = None
     try:
-        # Tabele powstają wprost z modeli, więc kryteria nie zależą od tego, czy plik migracji jest już gotowy.
-        apps = sys.modules["django.apps"].apps
-        settings.MIGRATION_MODULES = {config.label: None for config in apps.get_app_configs() if config.path.startswith(ROOT)}
-        runner = DiscoverRunner(verbosity=0, interactive=False)
-        runner.setup_test_environment(debug=False)
-        old_config = runner.setup_databases()
-        namespace = {"__name__": "zadanie_testy", "ROOT": ROOT}
+        if plain:
+            # Pliki zapisywane przez program trafiają do katalogu tymczasowego, a nie do projektu ucznia.
+            shutil.rmtree("/sprawdzanie", ignore_errors=True)
+            shutil.copytree(ROOT, "/sprawdzanie")
+            os.chdir("/sprawdzanie")
+        else:
+            # Tabele powstają wprost z modeli, więc kryteria nie zależą od tego, czy plik migracji jest już gotowy.
+            apps = sys.modules["django.apps"].apps
+            settings.MIGRATION_MODULES = {config.label: None for config in apps.get_app_configs() if config.path.startswith(ROOT)}
+            runner = DiscoverRunner(verbosity=0, interactive=False)
+            runner.setup_test_environment(debug=False)
+            old_config = runner.setup_databases()
+        namespace = {"__name__": "zadanie_testy", "ROOT": ROOT, "Program": Program}
         exec(compile(source, "<testy zadania>", "exec"), namespace)
         cases = [value for value in namespace.values() if isinstance(value, type) and issubclass(value, unittest.TestCase) and value.__module__ == "zadanie_testy"]
         suite = unittest.TestSuite(unittest.defaultTestLoader.loadTestsFromTestCase(case) for case in cases)
@@ -444,7 +519,10 @@ def check_task(source):
         original = outcome.startTest
         outcome.startTest = lambda test: (order.append(test), original(test))[1]
         suite.run(outcome)
-        failures = {test.id(): (test, text) for test, text in outcome.failures + outcome.errors}
+        failures = {}
+        for test, text in outcome.failures + outcome.errors:
+            test = getattr(test, "test_case", test)  # subTest zgłasza błąd osobnym obiektem
+            failures.setdefault(test.id(), (test, text))
         for test in order:
             entry = failures.pop(test.id(), None)
             results.append({"label": (test._testMethodDoc or test._testMethodName).strip(), "ok": entry is None, "message": explain(entry[1]) if entry else "", "line": source_line(test)})
@@ -462,6 +540,7 @@ def check_task(source):
         except Exception:
             pass
         sys.stdout, sys.stderr = saved
+        os.chdir(ROOT)
         state["dirty"] = True
     return json.dumps({"results": results, "error": None})
 
@@ -473,8 +552,15 @@ def source_line(test):
 def explain(text):
     """Z raportu testu zostawia to, co pomaga uczniowi."""
     lines = text.strip().splitlines()
-    start = max((index for index, line in enumerate(lines) if re.match(r"^[\w.]+(Error|Exception|DoesNotExist|Match|Http404|\w*)\b(:|$)", line) and not line.startswith(" ")), default=len(lines) - 1)
+    start = max((index for index, line in enumerate(lines) if re.match(r"^[A-Za-z_][\w.]*(:|$)", line) and not line.startswith(" ")), default=len(lines) - 1)
     message = "\n".join(lines[start:])
+    if state["plain"] and not message.startswith("AssertionError"):
+        places = re.findall(r'File "/projekt/[^"]+", line (\d+)', text)
+        message = f"Błąd w programie{f' w wierszu {places[-1]}' if places else ''}: {message}"
+        for english, polish in SYNTAX:
+            if english in message:
+                return f"{message}\n{polish}."
+        return message[:600]
     if message.startswith("AssertionError: "):
         message = message[16:]
         # Własny komunikat testu jest po dwukropku na końcu.
@@ -666,8 +752,15 @@ def scope(source, line, path):
         except Exception:
             continue
     for node in tree.body:
-        if isinstance(node, (ast.ClassDef, ast.FunctionDef)) and module is not None and hasattr(module, node.name):
-            names[node.name] = getattr(module, node.name)
+        if isinstance(node, (ast.ClassDef, ast.FunctionDef)):
+            if module is not None and hasattr(module, node.name):
+                names[node.name] = getattr(module, node.name)
+            elif state["plain"]:
+                define(node, names)
+        elif state["plain"] and isinstance(node, ast.Assign) and len(node.targets) == 1 and isinstance(node.targets[0], ast.Name) and node.lineno < line:
+            value = evaluate(node.value, names)
+            if value is not None:
+                names[node.targets[0].id] = value
     inner = None
     for node in ast.walk(tree):
         if isinstance(node, (ast.ClassDef, ast.FunctionDef)) and node.lineno <= line <= (node.end_lineno or line) + 1:
@@ -675,7 +768,7 @@ def scope(source, line, path):
                 inner = names.get(node.name)
             else:
                 for argument in node.args.args:
-                    if argument.arg == "request":
+                    if argument.arg == "request" and not state["plain"]:
                         names["request"] = instance_of(load("django.http").HttpRequest)
                     if argument.arg == "self" and inner is not None:
                         names["self"] = instance_of(inner)
@@ -689,6 +782,20 @@ def scope(source, line, path):
                         if model_of(value):
                             names[statement.target.id] = instance_of(model_of(value))
     return names, module, inner
+
+
+def define(node, names):
+    """Definicje z edytowanego pliku bez uruchamiania całego programu."""
+    try:
+        space = dict(names)
+        exec(compile(ast.Module([node], []), "<definicja>", "exec"), space)
+        value = space[node.name]
+        if isinstance(node, ast.ClassDef):
+            fields = [target.attr for part in ast.walk(node) if isinstance(part, (ast.Assign, ast.AnnAssign)) for target in (part.targets if isinstance(part, ast.Assign) else [part.target]) if isinstance(target, ast.Attribute) and isinstance(target.value, ast.Name) and target.value.id == "self"]
+            value._pola = {**getattr(value, "_pola", {}), **dict.fromkeys(fields)}
+        names[node.name] = value
+    except Exception:
+        pass
 
 
 class Instance:
@@ -734,7 +841,7 @@ def evaluate(node, names):
                         return instance_of(field.related_model)
                     if field is not None:
                         return instance_of({"CharField": str, "TextField": str, "IntegerField": int, "BooleanField": bool}.get(field.get_internal_type(), object))
-                if issubclass(owner.cls, load("django.http").HttpRequest):
+                if not state["plain"] and issubclass(owner.cls, load("django.http").HttpRequest):
                     if node.attr in {"GET", "POST", "FILES"}:
                         return instance_of(load("django.http").QueryDict)
                     if node.attr == "user":
@@ -795,6 +902,8 @@ def members(value):
                 result.append({"label": name, "kind": "field", "detail": type(field).__name__, "first": True})
                 if getattr(field, "choices", None):
                     result.append({"label": f"get_{name}_display", "kind": "function", "detail": "()", "first": True})
+    if isinstance(value, Instance):
+        result += [{"label": name, "kind": "field", "detail": "atrybut", "first": True} for name in getattr(cls, "_pola", {})]
     if isinstance(value, Instance) and cls.__name__ == "HttpRequest":
         for name, detail in {"GET": "QueryDict", "POST": "QueryDict", "FILES": "MultiValueDict", "user": "User", "session": "SessionStore", "method": "str", "path": "str", "headers": "HttpHeaders", "COOKIES": "dict", "META": "dict"}.items():
             result.append({"label": name, "kind": "field", "detail": detail, "first": True})

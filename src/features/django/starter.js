@@ -456,8 +456,9 @@ const SETUP = 'import django\ndjango.setup()\n'
 // Zwiększ po zmianie danych przykładowych lub modeli startowych.
 export const SEED_VERSION = 1
 
-// kind: 'plain' (same konta), 'books' (modele i dane), 'loans' (także wypożyczenia).
+// kind: 'python' (zwykły program bez Django), 'plain' (same konta), 'books' (modele i dane), 'loans' (także wypożyczenia).
 const KINDS = {
+  python: { files: {}, seed: '' },
   plain: { files: PROJECT, seed: SETUP + SEED_USERS },
   books: { files: { ...PROJECT, ...BOOKS }, seed: SETUP + SEED_USERS + SEED_BOOKS },
   loans: { files: { ...PROJECT, ...LOANS }, seed: SETUP + SEED_USERS + SEED_BOOKS + SEED_LOANS },

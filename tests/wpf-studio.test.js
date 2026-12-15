@@ -66,10 +66,19 @@ test('kod startowy zadań i lekcji WPF nie ma błędów składni', () => {
   }
 })
 
+test('wymagania zadań WPF: kod startowy nie zalicza, a rozwiązanie zalicza i nie ma błędów', () => {
+  for (const task of wpfTasks) {
+    const csharp = task.solutionCode || task.codeBehind
+    assert.ok(task.requirements(task.code, task.codeBehind).some(([, ok]) => !ok), `${task.id}: kod startowy zalicza zadanie`)
+    assert.deepEqual(task.requirements(task.solution, csharp).filter(([, ok]) => !ok), [], task.id)
+    assert.deepEqual(codes(project(task.solution, csharp)), [], task.id)
+  }
+})
+
 test('zadanie StackPanel można zaliczyć bez Spacing, którego WPF nie ma', () => {
   const task = wpfTasks.find((entry) => entry.id === 'wpf-stackpanel')
   const solved = task.code.replace('<TextBlock Text="Twoje imię" />', '<TextBlock Text="Twoje imię" Margin="0,0,0,8" />').replace('<TextBox />', '<TextBox Width="240" />')
-  assert.equal(task.validate(solved), true)
+  assert.ok(task.requirements(solved, '').every(([, ok]) => ok))
   assert.deepEqual(codes(project(solved, task.codeBehind)), [])
 })
 

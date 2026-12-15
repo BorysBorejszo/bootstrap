@@ -2,8 +2,13 @@
 import { parseCSharp, positionAt, PREDEFINED } from './csharpParser.js'
 import { STATIC_TYPES } from './csharpLibrary.js'
 import { attr, contentChildren, isPropertyElement, nameOf, parseMarkup, parseXaml, walk } from './xaml.js'
-import { ATTACHED, BRUSHES, CONTROL_NAMES, ENUMS, isVisual, typeInfo } from './controls.js'
-import { HOST_TYPES, namespaceOf } from './wpfTypes.js'
+import { ATTACHED, BRUSHES, CONTROL_NAMES, ENUMS, isVisual, typeInfo, withTypes } from './controls.js'
+import { HOST_TYPES as WPF_TYPES, namespaceOf as wpfNamespace } from './wpfTypes.js'
+
+// Opis innego zestawu kontrolek: { name, hostTypes, namespaceOf, members }. Puste oznacza WPF.
+let dialect = null
+const HOST_TYPES = { has: (name) => (dialect?.hostTypes || WPF_TYPES).has(name) }
+const namespaceOf = (name) => dialect ? dialect.namespaceOf(name) : wpfNamespace(name)
 
 const colorPattern = /^#(?:[\da-f]{3}|[\da-f]{4}|[\da-f]{6}|[\da-f]{8})$/i
 
@@ -12,7 +17,7 @@ function valueProblem(type, value) {
   if (type === 'double' && !/^(?:Auto|NaN|[+-]?(?:\d+\.?\d*|\.\d+)(?:px|in|cm|pt)?)$/.test(value.trim())) return `Wartość „${value}” nie jest liczbą${value.includes(',') ? ' — w XAML używaj kropki' : ''}.`
   if (type === 'int' && !/^-?\d+$/.test(value.trim())) return `Wartość „${value}” nie jest liczbą całkowitą.`
   if (type === 'bool' && !/^(true|false)$/i.test(value.trim())) return `Wartość „${value}” musi być True albo False.`
-  if (type === 'Brush' && !colorPattern.test(value) && !Object.keys(BRUSHES).some((name) => name.toLowerCase() === value.toLowerCase())) return `„${value}” nie jest prawidłowym kolorem. Użyj nazwy, np. Red, albo #RRGGBB.`
+  if ((type === 'Brush' || (dialect && type === 'Color')) && !colorPattern.test(value) && !Object.keys(BRUSHES).some((name) => name.toLowerCase() === value.toLowerCase())) return `„${value}” nie jest prawidłowym kolorem. Użyj nazwy, np. Red, albo #RRGGBB.`
   if (type === 'Thickness' && !/^\s*-?[\d.]+(?:\s*[, ]\s*-?[\d.]+){0,3}\s*$/.test(value)) return `„${value}” nie jest prawidłowym odstępem. Użyj np. „10” lub „10,5,10,5”.`
   if (type === 'Thickness' && value.trim().split(/[\s,]+/).length === 3) return 'Odstęp może mieć 1, 2 albo 4 liczby.'
   if (type === 'GridLength' && !/^\s*(?:Auto|[\d.]*\*|[\d.]+(?:px)?)\s*$/i.test(value)) return `„${value}” nie jest prawidłowym rozmiarem. Użyj Auto, * albo liczby.`
@@ -32,7 +37,7 @@ export function analyzeXaml(parsed, { handlers = null, classNames = new Set(), a
   walk(root, (node) => {
     if (isPropertyElement(node)) return
     const info = node.prefix ? null : typeInfo(node.local)
-    if (!node.prefix && !info && !HOST_TYPES.has(node.local)) add('error', 'MC3074', `Znacznik „${node.local}” nie istnieje w przestrzeni nazw WPF.`, node.nameStart, node.nameEnd)
+    if (!node.prefix && !info && !HOST_TYPES.has(node.local)) add('error', 'MC3074', `Znacznik „${node.local}” nie istnieje w ${dialect ? `zestawie ${dialect.name}` : 'przestrzeni nazw WPF'}.`, node.nameStart, node.nameEnd)
     if (node.prefix && !prefixes.has(node.prefix)) add('error', 'MC3000', `Nie zadeklarowano prefiksu „${node.prefix}”. Dodaj xmlns:${node.prefix}="…”.`, node.nameStart, node.nameEnd)
     if (node.prefix === 'local' && classNames.size && !classNames.has(node.local)) add('error', 'MC3074', `Nie znaleziono klasy „${node.local}” w projekcie.`, node.nameStart, node.nameEnd)
     for (const entry of node.attrs) {
@@ -64,11 +69,11 @@ export function analyzeXaml(parsed, { handlers = null, classNames = new Set(), a
         continue
       }
       const type = info.props[entry.name]
-      if (!type) { add('error', 'MC3072', `Właściwość „${entry.name}” nie istnieje w typie ${node.local}.${entry.name === 'Spacing' ? ' WPF nie ma Spacing — użyj Margin.' : ''}`, entry.start, entry.start + entry.name.length); continue }
+      if (!type) { add('error', 'MC3072', `Właściwość „${entry.name}” nie istnieje w typie ${node.local}.${entry.name === 'Spacing' && !dialect ? ' WPF nie ma Spacing — użyj Margin.' : ''}`, entry.start, entry.start + entry.name.length); continue }
       const problem = valueProblem(type, entry.value)
       if (problem) add('error', 'MC3029', problem, entry.valueStart, entry.valueEnd)
     }
-    if (info && ['Border', 'Window', 'Button', 'ScrollViewer', 'Viewbox', 'GroupBox', 'UserControl', 'TabItem', 'Expander', 'Label'].includes(node.local)) {
+    if (info && !info.panel && ['Border', 'ContentPage', 'ViewCell', 'Window', 'Button', 'ScrollViewer', 'Viewbox', 'GroupBox', 'UserControl', 'TabItem', 'Expander', 'Label'].includes(node.local)) {
       const items = contentChildren(node)
       if (items.length > 1) add('error', 'MC3089', `${node.local} może mieć tylko jeden element potomny. Umieść kontrolki w panelu, np. Grid lub StackPanel.`, items[1].start, items[1].openEnd)
     }
@@ -85,7 +90,7 @@ export function namedElements(parsed) {
 }
 
 const IMPLICIT_USINGS = ['System', 'System.Collections.Generic', 'System.Linq', 'System.Threading', 'System.Threading.Tasks']
-const WINDOW_MEMBERS = new Set('InitializeComponent Show ShowDialog Close Hide Activate DragMove FindName FindResource TryFindResource Dispatcher GetType ToString Equals GetHashCode MemberwiseClone Focus SetValue GetValue SetBinding UpdateLayout BeginAnimation RaiseEvent AddHandler InvalidateVisual OnClosed OnClosing OnContentRendered OnInitialized OnActivated OnKeyDown OnStartup OnExit Shutdown Windows Run OwnedWindows RestoreBounds CaptureMouse ReleaseMouseCapture'.split(' '))
+const WPF_MEMBERS = new Set('InitializeComponent Show ShowDialog Close Hide Activate DragMove FindName FindResource TryFindResource Dispatcher GetType ToString Equals GetHashCode MemberwiseClone Focus SetValue GetValue SetBinding UpdateLayout BeginAnimation RaiseEvent AddHandler InvalidateVisual OnClosed OnClosing OnContentRendered OnInitialized OnActivated OnKeyDown OnStartup OnExit Shutdown Windows Run OwnedWindows RestoreBounds CaptureMouse ReleaseMouseCapture'.split(' '))
 const CONTEXTUAL = new Set('var dynamic nameof _ value field'.split(' '))
 export const KNOWN_TYPES = new Set('Exception ArgumentException ArgumentNullException ArgumentOutOfRangeException InvalidOperationException FormatException OverflowException DivideByZeroException NullReferenceException IndexOutOfRangeException InvalidCastException NotImplementedException NotSupportedException KeyNotFoundException IOException FileNotFoundException ApplicationException SystemException ArithmeticException TimeoutException UnauthorizedAccessException OperationCanceledException EventArgs RoutedEventArgs CancelEventArgs PropertyChangedEventArgs INotifyPropertyChanged ICommand IValueConverter IDisposable IComparable IEquatable IEnumerator ICloneable Attribute Delegate Object String Lazy Uri Version BigInteger HttpClient StreamReader StreamWriter FileStream JsonSerializer JsonSerializerOptions Encoding Process ProcessStartInfo FileInfo DirectoryInfo CancellationTokenSource SemaphoreSlim Timer PropertyChangedCallback Nullable Half Int16 Int64 UInt32 Single Byte SByte UInt64 UInt16 IReadOnlyList IReadOnlyCollection IReadOnlyDictionary IDictionary ISet IGrouping IOrderedEnumerable IQueryable SortedSet SortedList SqlConnection SqlCommand SQLiteConnection ConcurrentDictionary Range Index Span Memory ValueTuple Progress IProgress'.split(' '))
 
@@ -107,7 +112,7 @@ export function analyzeCSharp(file, unit, project) {
       const cls = classOf(name)
       if (!cls) {
         const type = typeInfo(name)
-        if (type) { Object.keys(type.props).forEach((entry) => result.names.add(entry)); type.events.forEach((entry) => result.names.add(entry)); WINDOW_MEMBERS.forEach((entry) => result.names.add(entry)) } else if (!/^I[A-Z]/.test(name)) result.open = true
+        if (type) { Object.keys(type.props).forEach((entry) => result.names.add(entry)); type.events.forEach((entry) => result.names.add(entry)); (dialect?.members || WPF_MEMBERS).forEach((entry) => result.names.add(entry)) } else if (!/^I[A-Z]/.test(name)) result.open = true
         return
       }
       for (const part of cls.parts) {
@@ -274,7 +279,7 @@ export function analyzeCSharp(file, unit, project) {
         const type = left ? null : inferType(node.left, scope, context)
         if (type) {
           const cls = classOf(type.name)
-          if (cls?.decl.k === 'class') { const members = membersOf(cls); if (!members.open && !members.names.has(node.name) && !['ToString', 'GetType', 'Equals', 'GetHashCode'].includes(node.name) && !project.extensions.has(node.name)) add('error', 'CS1061', `Typ „${type.name}” nie zawiera składowej „${node.name}”.${suggestion(node.name, [...members.names])}`, node.ns, node.ns + node.name.length) } else if (!cls && isVisual(type.name)) { const info = typeInfo(type.name); const known = [...Object.keys(info.props), ...info.events, ...WINDOW_MEMBERS]; const near = suggestion(node.name, known); if (!known.includes(node.name) && (near || info.name === 'TextBlock' || info.name === 'Label') && !project.extensions.has(node.name)) add('error', 'CS1061', `Typ „${type.name}” nie zawiera składowej „${node.name}”.${near || (node.name === 'Text' ? ' Label używa właściwości Content.' : node.name === 'Content' ? ' TextBlock używa właściwości Text.' : '')}`, node.ns, node.ns + node.name.length) } else if (type.name === 'string' && suggestion(node.name, ['Length', 'ToUpper', 'ToLower', 'Trim', 'Substring', 'Replace', 'Contains', 'Split', 'StartsWith', 'EndsWith', 'IndexOf']) && !project.extensions.has(node.name)) { if (!['Length', 'ToUpper', 'ToLower', 'Trim', 'Substring', 'Replace', 'Contains', 'Split', 'StartsWith', 'EndsWith', 'IndexOf', 'Insert', 'Remove', 'Concat', 'Count', 'Any', 'All', 'Last', 'First', 'Select', 'Where', 'Reverse', 'ToCharArray', 'TrimEnd', 'TrimStart', 'LastIndexOf', 'Equals', 'ToList'].includes(node.name)) add('error', 'CS1061', `Typ „string” nie zawiera składowej „${node.name}”.${suggestion(node.name, ['Length', 'ToUpper', 'ToLower', 'Trim', 'Substring', 'Replace', 'Contains', 'Split', 'StartsWith', 'EndsWith', 'IndexOf'])}`, node.ns, node.ns + node.name.length) }
+          if (cls?.decl.k === 'class') { const members = membersOf(cls); if (!members.open && !members.names.has(node.name) && !['ToString', 'GetType', 'Equals', 'GetHashCode'].includes(node.name) && !project.extensions.has(node.name)) add('error', 'CS1061', `Typ „${type.name}” nie zawiera składowej „${node.name}”.${suggestion(node.name, [...members.names])}`, node.ns, node.ns + node.name.length) } else if (!cls && isVisual(type.name)) { const info = typeInfo(type.name); const known = [...Object.keys(info.props), ...info.events, ...(dialect?.members || WPF_MEMBERS)]; const near = suggestion(node.name, known); if (!known.includes(node.name) && (near || dialect || info.name === 'TextBlock' || info.name === 'Label') && !project.extensions.has(node.name)) add('error', 'CS1061', `Typ „${type.name}” nie zawiera składowej „${node.name}”.${near || (dialect ? '' : node.name === 'Text' ? ' Label używa właściwości Content.' : node.name === 'Content' ? ' TextBlock używa właściwości Text.' : '')}`, node.ns, node.ns + node.name.length) } else if (type.name === 'string' && suggestion(node.name, ['Length', 'ToUpper', 'ToLower', 'Trim', 'Substring', 'Replace', 'Contains', 'Split', 'StartsWith', 'EndsWith', 'IndexOf']) && !project.extensions.has(node.name)) { if (!['Length', 'ToUpper', 'ToLower', 'Trim', 'Substring', 'Replace', 'Contains', 'Split', 'StartsWith', 'EndsWith', 'IndexOf', 'Insert', 'Remove', 'Concat', 'Count', 'Any', 'All', 'Last', 'First', 'Select', 'Where', 'Reverse', 'ToCharArray', 'TrimEnd', 'TrimStart', 'LastIndexOf', 'Equals', 'ToList'].includes(node.name)) add('error', 'CS1061', `Typ „string” nie zawiera składowej „${node.name}”.${suggestion(node.name, ['Length', 'ToUpper', 'ToLower', 'Trim', 'Substring', 'Replace', 'Contains', 'Split', 'StartsWith', 'EndsWith', 'IndexOf'])}`, node.ns, node.ns + node.name.length) }
         }
         break
       }
@@ -458,7 +463,13 @@ export function buildProject(files) {
 
 export function classNameFor(fileName, parsed) { const declared = parsed?.root && attr(parsed.root, 'x:Class'); return declared ? declared.split('.').at(-1) : fileName.replace(/\.xaml$/, '') }
 
-export function analyzeProject(files) {
+export function analyzeProject(files, set = null) {
+  if (!set || dialect === set) return analyzeFiles(files)
+  dialect = set
+  try { return withTypes(set.prefix, () => analyzeFiles(files)) } finally { dialect = null }
+}
+
+function analyzeFiles(files) {
   const project = buildProject(files)
   const problems = []
   const app = project.xaml.get('App.xaml')

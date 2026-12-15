@@ -1,0 +1,125 @@
+// Ścieżka INF.04: każde zadanie musi nie zaliczać kodu startowego i zaliczać rozwiązanie. Zadania React sprawdza przeglądarka.
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import { readFileSync } from 'node:fs'
+
+import { categoriesOf, courses, isExamCategory, itemsOf } from '../src/courses.js'
+import { consolePython, docsPython, examPython } from '../src/features/inf04/console.js'
+import { consoleCs, docsCs, examCs } from '../src/features/inf04/consoleCs.js'
+import { desktopTasks, examDesktop } from '../src/features/inf04/desktop.js'
+import { examMobile, mobileTasks } from '../src/features/inf04/mobile.js'
+import { examWeb, webTasks } from '../src/features/inf04/web.js'
+import { EXAM, questionBank, questionSets } from '../src/features/inf04/theory.js'
+import { documentationChecks, examScore } from '../src/features/inf04/exam.js'
+import { inf04Lessons } from '../src/features/inf04/lessons.js'
+import { checkApp, checkConsole, ConsoleProgram, launch } from '../src/features/maui/harness.js'
+import { mauiDialect } from '../src/features/maui/types.js'
+import { analyzeProject } from '../src/features/wpf/studio/analysis.js'
+import { starterFiles } from '../src/features/django/starter.js'
+import { createEngine } from '../src/features/django/studio/engine.js'
+
+const NAMES = { wpf: 'MainWindow', maui: 'MainPage' }
+const filesOf = (task, code, codeBehind) => task.workspace === 'csharp' ? [{ name: 'Program.cs', content: code }, ...(task.support || [])] : [{ name: `${NAMES[task.workspace]}.xaml`, content: code }, { name: `${NAMES[task.workspace]}.xaml.cs`, content: codeBehind }]
+const check = (task, code, codeBehind) => task.workspace === 'csharp' ? checkConsole(filesOf(task, code), task.appChecks) : checkApp(filesOf(task, code, codeBehind), task.appChecks, task.workspace)
+
+test('każdy kurs zawiera całą ścieżkę INF.04', () => {
+  for (const [track, course] of Object.entries(courses)) {
+    const categories = categoriesOf(track, 'tasks').filter((entry) => isExamCategory(entry.id))
+    assert.equal(categories.length, 7, track)
+    for (const category of categories) assert.ok(itemsOf(track, 'tasks', category.id).length >= 2, `${track}/${category.id}`)
+    const kinds = new Set(course.tasks.map((task) => task.workspace))
+    for (const kind of ['react', 'wpf', 'maui', 'quiz', 'exam', track === 'wpf' ? 'csharp' : 'python']) assert.ok(kinds.has(kind), `${track}: brak zadań ${kind}`)
+    assert.ok(itemsOf(track, 'study', 'inf04-lessons').length >= 10)
+    for (const items of [course.tasks, course.lessons]) assert.equal(new Set(items.map((item) => item.id)).size, items.length, `${track}: powtórzone id`)
+  }
+})
+
+for (const task of [...consoleCs, ...docsCs, ...Object.values(examCs), ...desktopTasks, examDesktop, ...mobileTasks, examMobile]) {
+  test(`${task.id}: kod startowy nie zalicza, a rozwiązanie zalicza`, () => {
+    assert.ok(check(task, task.code, task.codeBehind).some((entry) => !entry.ok), 'kod startowy zalicza zadanie')
+    assert.deepEqual(check(task, task.solution, task.solutionCode).filter((entry) => !entry.ok), [])
+    assert.ok(task.task && task.hint && task.strongHint)
+    const problems = analyzeProject(filesOf(task, task.solution, task.solutionCode), task.workspace === 'maui' ? mauiDialect : null).problems
+    assert.deepEqual(problems.filter((entry) => entry.severity === 'error'), [])
+  })
+}
+
+test('zadania webowe mają rozwiązania i warunki', () => {
+  for (const task of [...webTasks, examWeb]) { assert.ok(task.reactChecks.length >= 4, task.id); assert.match(task.solution, /export default/); assert.notEqual(task.solution, task.code) }
+})
+
+test('teoria: cztery różne odpowiedzi i pula wystarczająca na egzamin', () => {
+  assert.equal(new Set(questionBank.map((entry) => entry.id)).size, questionBank.length)
+  for (const entry of questionBank) { assert.equal(new Set(entry.answers).size, 4, entry.question); assert.ok(entry.why, entry.question) }
+  assert.equal(EXAM.count % questionSets.length, 0)
+  for (const set of questionSets) assert.ok(set.questions.length >= EXAM.count / questionSets.length)
+})
+
+test('próbny egzamin liczy punkty i sprawdza komentarz nagłówkowy', () => {
+  const exam = courses.react.tasks.find((task) => task.id === 'inf04-egzamin-webowy')
+  const all = (count) => Array.from({ length: count }, (_, index) => ({ label: String(index), ok: true }))
+  assert.equal(examScore(exam, {}).percent, 0)
+  const [first, second] = examScore(exam, {}).parts
+  const full = examScore(exam, { [first.id]: all(first.total), [second.id]: all(second.total), documentation: all(3) })
+  assert.equal(full.percent, 100)
+  assert.equal(first.total, 6)
+  assert.deepEqual(documentationChecks('print(1)').map((entry) => entry.ok), [false, false, false])
+  assert.deepEqual(documentationChecks('# nazwa funkcji: suma\n# opis funkcji: dodaje\n# parametry: a - liczba\n# autor: 00000000000\ndef suma(a): pass').map((entry) => entry.ok), [true, true, true])
+  assert.deepEqual(documentationChecks('/*\r\n nazwa klasy: Film\r\n pola: tytul\r\n informacje: opis filmu\r\n autor: Jan\r\n*/').map((entry) => entry.ok), [true, true, false])
+  assert.deepEqual(documentationChecks('# nazwa funkcji:\n# opis funkcji:\n# parametry:\n# autor:').map((entry) => entry.ok), [false, false, false])
+})
+
+test('lekcje C#, WPF i MAUI uruchamiają się bez błędów', () => {
+  const lessons = [...new Map([...inf04Lessons('python'), ...inf04Lessons('csharp')].map((item) => [item.id, item])).values()]
+  for (const lesson of lessons) {
+    assert.ok(lesson.title && lesson.goal && lesson.explanation && lesson.hint && lesson.code, lesson.id)
+    if (lesson.workspace === 'article') assert.ok(lesson.sections.length >= 3, lesson.id)
+    if (!['maui', 'wpf', 'csharp'].includes(lesson.workspace)) continue
+    const files = filesOf(lesson, lesson.code, lesson.codeBehind)
+    assert.deepEqual(analyzeProject(files, lesson.workspace === 'maui' ? mauiDialect : null).problems.filter((entry) => entry.severity === 'error'), [], lesson.id)
+    if (lesson.workspace === 'csharp') { let failed = 'nie zakończono'; const program = new ConsoleProgram(files, { input: ['x', '1', '2', '3'] }); program.start((error) => { failed = error }); assert.equal(failed, null, lesson.id); assert.ok(program.text.trim()) } else launch(files, lesson.workspace).rt.exit()
+  }
+})
+
+test('MAUI: błędy wskazują plik i właściwość z WPF jest odrzucana', () => {
+  const [task] = mobileTasks
+  const broken = filesOf(task, task.solution.replace('Text="Zatwierdź" Clicked', 'Content="Zatwierdź" Click'), task.solutionCode.replace('NumerPrania.Text', 'NumerPrania.Content'))
+  const messages = analyzeProject(broken, mauiDialect).problems.map((entry) => `${entry.file}: ${entry.message}`).join('\n')
+  assert.match(messages, /MainPage\.xaml: Właściwość „Content” nie istnieje w typie Button/)
+  assert.match(messages, /MainPage\.xaml: Właściwość „Click” nie istnieje/)
+  assert.match(messages, /MainPage\.xaml\.cs: Typ „Label” nie zawiera składowej „Content”/)
+  // Analiza MAUI nie może zmienić działania kursu WPF.
+  assert.deepEqual(analyzeProject(filesOf(desktopTasks[0], desktopTasks[0].solution, desktopTasks[0].solutionCode)).problems.filter((entry) => entry.severity === 'error'), [])
+})
+
+test('nieskończona pętla nie zawiesza sprawdzania', () => {
+  const loop = [{ name: 'Program.cs', content: 'class Program { static void Main() { while (true) { } } }' }]
+  const [first, second] = checkConsole(loop, [['a', (c) => Boolean(c.run())], ['b', (c) => Boolean(c.run())]])
+  assert.match(first.message, /zbyt długo/)
+  assert.match(second.message, /zbyt długo/)
+})
+
+const runtime = new URL('../src/features/django/studio/runtime/', import.meta.url)
+let output = ''
+const { loadPyodide } = await import('pyodide')
+const { api } = await createEngine({ loadPyodide, django: new Uint8Array(readFileSync(new URL('django-5.2.20.zip', runtime))), source: readFileSync(new URL('studio.py', runtime), 'utf8'), emit: (_, text) => { output += text } })
+for (const task of [...consolePython, ...docsPython, ...Object.values(examPython)]) {
+  test(`${task.id}: kod startowy nie zalicza, a rozwiązanie zalicza`, () => {
+    api.open(starterFiles(task), null, true)
+    const start = api.check(task.tests)
+    assert.ok(start.error || start.results.some((entry) => !entry.ok), 'kod startowy zalicza zadanie')
+    api.write(task.solution)
+    const done = api.check(task.tests)
+    assert.equal(done.error, null)
+    assert.deepEqual(done.results.filter((entry) => !entry.ok), [])
+    assert.equal(done.results.length, (task.tests.match(/def test_/g) || []).length)
+  })
+}
+for (const lesson of inf04Lessons('python').filter((item) => item.workspace === 'python')) {
+  test(`lekcja ${lesson.id} uruchamia się`, () => {
+    api.open(starterFiles(lesson), null, true)
+    output = ''
+    assert.equal(api.run([lesson.main]).code, 0, output)
+    assert.ok(output.trim())
+  })
+}

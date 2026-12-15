@@ -2,7 +2,7 @@
 
 Interaktywna aplikacja edukacyjna z kursami Bootstrap, React, Python, WPF (C# i XAML) oraz Django. Każdy kurs zawiera osobne kategorie lekcji i zadań, a postęp zapisuje się w przeglądarce.
 
-Kurs React oferuje edytor JSX z podglądem, Python ma stanowisko inspirowane PyCharmem z terminalem, a WPF ma wielopanelowy warsztat XAML z toolboxem kontrolek, eksploratorem plików, edytorem C# i wizualnym projektantem obsługiwanej części XAML. Projektant WPF renderuje podgląd edukacyjny w przeglądarce i nie uruchamia kompilatora .NET.
+Bootstrap i React mają edytor JSX z podglądem w osobnej ramce, Python i Django środowisko w stylu PyCharma z prawdziwym Pythonem, a WPF środowisko w układzie Visual Studio 2022.
 
 ## Uruchomienie
 
@@ -19,22 +19,45 @@ Otwórz adres pokazany przez Vite w terminalu.
 
 | Kurs | Zadania | Lekcje | Kategorie zadań |
 | --- | ---: | ---: | --- |
-| Bootstrap | 19 | 7 | INF.04 — style z arkuszy, Przyciski, Bloki i odstępy, Tekst i kolory, Układ strony, Formularze, Komponenty |
+| Bootstrap | 22 | 7 | INF.04 — style z arkuszy, Przyciski, Bloki i odstępy, Tekst i kolory, Układ strony, Formularze, Komponenty |
 | React | 14 | 5 | Komponenty i stan, Listy i dane, Formularze, Projekty React |
 | Python | 19 | 8 | Algorytmy i listy, Programowanie obiektowe, Aplikacje i dane, Testy jednostkowe |
 | WPF | 6 | 3 | Podstawy XAML, Układ okna, Kontrolki i zdarzenia |
 | Django | 18 | 10 | Widoki i adresy URL, Szablony, Modele i baza danych, Formularze i panel admina, Widoki klasowe i użytkownicy, API i testy |
 
-Razem: 76 zadań i 33 lekcje.
+Razem: 79 zadań i 33 lekcje, a do tego ścieżka INF.04 w każdym kursie.
+
+## Przygotowanie do INF.04
+
+Arkusz praktyczny narzuca rodzaj aplikacji: obok konsoli pojawia się wariant mobilny, desktopowy albo webowy. Dlatego każdy kurs zawiera całą ścieżkę (39 zadań i 13 lekcji, w kursie WPF 37 i 12), a nie tylko zadania ze swojej technologii. Zaliczenie wspólnego zadania liczy się we wszystkich kursach.
+
+| Kategoria | Zadania | Technologia |
+| --- | ---: | --- |
+| Konsola | 9 (WPF: 8) | Python, a w kursie WPF C# |
+| Testy i dokumentacja | 3 (WPF: 2) | unittest albo MSTest, komentarze nagłówkowe |
+| Aplikacja webowa | 4 | React i Bootstrap |
+| Aplikacja desktopowa | 4 | WPF |
+| Aplikacja mobilna | 5 | .NET MAUI w symulacji telefonu |
+| Teoria | 10 zestawów | 112 pytań z wyjaśnieniami |
+| Próbne egzaminy | 4 | część pisemna (40 pytań, 60 minut) i trzy arkusze praktyczne (180 minut) |
+
+Próbny arkusz liczy punkty za spełnione warunki i komentarze w kodzie. Próg wynosi 75%, jak na egzaminie, ale to własna punktacja aplikacji, a nie zasady oceniania CKE.
+
+Czego aplikacja nie sprawdzi: pracy w Android Studio i Visual Studio, emulatora, dodawania plików do projektu, zrzutów ekranu, pakowania i czytelności nazw. Trzeba to przećwiczyć na prawdziwych narzędziach. MAUI jest symulacją, która obsługuje kontrolki i zdarzenia typowe dla arkuszy.
 
 ## Jak działa sprawdzanie
 
-- **Bootstrap i React** — edytor kompiluje JSX w przeglądarce, a podgląd zmienia się podczas pisania. Zadania są sprawdzane automatycznie na podstawie klas i fragmentów kodu. Kurs React ma też gotowe rozwiązania.
-- **Python** — rozwiązania są sprawdzane na podstawie treści kodu. Aplikacja nie uruchamia Pythona, a terminal jest elementem wyglądu stanowiska.
-- **WPF** — zaliczenie zależy od kodu XAML. Aplikację można uruchomić w symulacji w przeglądarce albo, na Windowsie z .NET SDK, skompilować i otworzyć naprawdę (opis niżej).
-- **Django** — przycisk „Sprawdź” uruchamia prawdziwe testy Django w przeglądarce i pokazuje wynik każdego warunku.
+- **Bootstrap** — lista wymagań pokazuje, na których elementach brakuje klas.
+- **React** — aplikacja uruchamia komponent, klika przyciski i wypełnia formularze, a potem sprawdza, co widać na stronie.
+- **Python** — przycisk „Sprawdź” uruchamia program i testy w prawdziwym Pythonie. Przycisk ▶ (Shift+F10) uruchamia plik, także z `input()`.
+- **WPF** — wymagania sprawdzają kod XAML i C#. Aplikację można uruchomić w symulacji albo, na Windowsie z .NET SDK, skompilować naprawdę (opis niżej).
+- **Django** — „Sprawdź” uruchamia prawdziwe testy Django w przeglądarce.
 
-Przycisk ↺ w edytorze przywraca początkowy kod tylko bieżącego zadania lub lekcji. Ukończone zadania i pozostałe szkice zostają bez zmian.
+Każde zadanie ma podpowiedź i wzorcowe rozwiązanie. Przycisk ↺ przywraca początkowy kod tylko bieżącego zadania.
+
+## Postęp
+
+Postęp i kod zapisują się automatycznie w przeglądarce, a wybór kursu otwiera ostatnie miejsce. W **Ustawieniach** można pobrać kopię do pliku, wczytać ją na innym komputerze albo usunąć cały postęp. Kopia nie zawiera baz danych z ćwiczeń Django; aplikacja utworzy je od nowa.
 
 ## WPF Studio
 
@@ -58,12 +81,14 @@ Ograniczenia: nie ma debuggera krokowego, instalowania pakietów przez pip, wysy
 
 ## Struktura kodu
 
-- `src/App.jsx` — nawigacja, stan aplikacji, zapis postępu i obsługa edytora.
-- `src/components/` — wspólne elementy interfejsu.
+- `src/App.jsx` — stan aplikacji i nawigacja; `src/courses.js` — spis kursów i adresy; `src/progress.js` — zapis i kopia postępu.
+- `src/components/` — wspólne elementy interfejsu; w `jsx/` edytor, podgląd i sprawdzanie kursów Bootstrap i React.
+- `src/features/inf04/` — wspólna ścieżka egzaminacyjna; `src/features/maui/` — symulacja .NET MAUI i konsola C#; `src/components/inf04/` — pytania, lekcje do czytania i próbne egzaminy.
 - `src/features/{bootstrap,react,python,wpf,django}/` — zadania i lekcje poszczególnych kursów; w `wpf/` i `django/` także ich środowiska.
 - `tools/vite-plugin-wpf.js` — lokalna kompilacja projektów WPF, aktywna tylko w `npm run dev`.
 - `tools/vite-plugin-pyodide.js` — udostępnia pliki Pythona z `node_modules`.
 - `tools/pack_django.py` — buduje archiwum Django dla przeglądarki.
+- `public/inf04/` — obrazy używane w zadaniach.
 - `tests/` — testy uruchamiane przez `npm test`. Zadania Django sprawdza prawdziwe Django, co trwa około dwóch minut.
 
 Więcej szczegółów dla osób rozwijających projekt jest w `AGENTS.md`.

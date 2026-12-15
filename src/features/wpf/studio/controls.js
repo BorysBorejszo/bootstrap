@@ -111,18 +111,26 @@ const DEFINITIONS = {
   Storyboard: { props: T('Duration RepeatBehavior AutoReverse:bool'), content: 'Children' }, DoubleAnimation: { props: T('From To By Duration AutoReverse:bool RepeatBehavior BeginTime EasingFunction') }, ColorAnimation: { props: T('From To Duration AutoReverse:bool RepeatBehavior') }, ThicknessAnimation: { props: T('From To Duration AutoReverse:bool RepeatBehavior') }, BeginStoryboard: { props: T('Storyboard'), content: 'Storyboard' }, EventTrigger: { props: T('RoutedEvent SourceName:string Actions'), content: 'Actions' },
 }
 
+// Inny zestaw kontrolek (.NET MAUI) dokłada swoje typy z przedrostkiem, np. MauiLabel.
+// W trakcie analizy projektu MAUI nazwa „Label” oznacza kontrolkę z tego zestawu.
+let prefix = ''
+const NEUTRAL = new Set(['RowDefinition', 'ColumnDefinition', 'Style', 'Setter', 'DataTemplate', 'Application'])
+export function registerTypes(definitions, enums) { for (const [name, { props = '', events = '', ...rest }] of Object.entries(definitions)) DEFINITIONS[name] = { ...rest, props: T(props || '_'), events: events ? E(events) : [] }; Object.assign(ENUMS, enums) }
+export function withTypes(next, action) { const before = prefix; prefix = next; try { return action() } finally { prefix = before } }
+
 const cache = new Map()
-export function typeInfo(name) {
+export function typeInfo(wanted) {
+  const name = !prefix || wanted.startsWith(prefix) || NEUTRAL.has(wanted) ? wanted : `${prefix}${wanted}`
   if (cache.has(name)) return cache.get(name)
   const definition = DEFINITIONS[name]
   if (!definition) return null
   const parent = definition.base ? typeInfo(definition.base) : null
-  const info = { name, base: definition.base || null, chain: [name, ...(parent?.chain || [])], props: { ...parent?.props, ...definition.props }, own: definition.props, events: [...(parent?.events || []), ...(definition.events || [])], content: definition.content || parent?.content || null, panel: definition.panel || parent?.panel || false, inline: definition.inline || parent?.inline || false }
+  const info = { name, base: definition.base || null, chain: [name, ...(parent?.chain || [])], props: { ...parent?.props, ...definition.props }, own: definition.props, events: [...(parent?.events || []), ...(definition.events || [])], content: definition.content || parent?.content || null, panel: definition.panel || parent?.panel || false, inline: definition.inline || parent?.inline || false, range: definition.range || parent?.range || name === 'RangeBase', visual: definition.visual || parent?.visual || name === 'FrameworkElement' }
   cache.set(name, info)
   return info
 }
-export const CONTROL_NAMES = Object.keys(DEFINITIONS).filter((name) => !['UIElement', 'FrameworkElement', 'Control', 'ContentControl', 'Panel', 'ButtonBase', 'TextBoxBase', 'ItemsControl', 'Selector', 'HeaderedItemsControl', 'HeaderedContentControl', 'RangeBase', 'Shape'].includes(name) || name === 'ItemsControl' || name === 'ContentControl')
-export const isVisual = (name) => Boolean(typeInfo(name)?.chain.includes('FrameworkElement'))
+export const CONTROL_NAMES = Object.keys(DEFINITIONS).filter((name) => !name.startsWith('Maui') && !['UIElement', 'FrameworkElement', 'Control', 'ContentControl', 'Panel', 'ButtonBase', 'TextBoxBase', 'ItemsControl', 'Selector', 'HeaderedItemsControl', 'HeaderedContentControl', 'RangeBase', 'Shape'].includes(name) || name === 'ItemsControl' || name === 'ContentControl')
+export const isVisual = (name) => Boolean(typeInfo(name)?.visual)
 export const isContainer = (name) => { const info = typeInfo(name); return Boolean(info && (info.panel || ['Border', 'Window', 'UserControl', 'Page', 'ScrollViewer', 'Viewbox', 'GroupBox', 'TabItem', 'Expander'].includes(name))) }
 export const ATTACHED = { 'Grid.Row': 'int', 'Grid.Column': 'int', 'Grid.RowSpan': 'int', 'Grid.ColumnSpan': 'int', 'Grid.IsSharedSizeScope': 'bool', 'Canvas.Left': 'double', 'Canvas.Top': 'double', 'Canvas.Right': 'double', 'Canvas.Bottom': 'double', 'DockPanel.Dock': 'Dock', 'Panel.ZIndex': 'int', 'ScrollViewer.HorizontalScrollBarVisibility': 'ScrollBarVisibility', 'ScrollViewer.VerticalScrollBarVisibility': 'ScrollBarVisibility', 'ScrollViewer.CanContentScroll': 'bool', 'ToolTipService.ShowDuration': 'int', 'ToolTipService.InitialShowDelay': 'int', 'ToolTipService.ToolTip': 'object', 'KeyboardNavigation.TabNavigation': 'object', 'KeyboardNavigation.TabIndex': 'int', 'TextOptions.TextFormattingMode': 'object', 'RenderOptions.BitmapScalingMode': 'object', 'FocusManager.FocusedElement': 'object', 'Validation.ErrorTemplate': 'object', 'Storyboard.TargetName': 'string', 'Storyboard.TargetProperty': 'string', 'VirtualizingPanel.IsVirtualizing': 'bool', 'TextBlock.FontSize': 'double', 'TextBlock.Foreground': 'Brush', 'TextBlock.FontWeight': 'FontWeight', 'TextElement.FontSize': 'double', 'TextElement.Foreground': 'Brush', 'TextElement.FontWeight': 'FontWeight', 'Stylus.IsPressAndHoldEnabled': 'bool', 'SpellCheck.IsEnabled': 'bool' }
 

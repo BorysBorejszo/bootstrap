@@ -521,6 +521,7 @@ export function staticCall(type, name, args, typeArgs, interp) {
         return null
       }
       if (name === 'Assert') { if (!values[0]) interp.host.output?.(`Debug.Assert: warunek niespełniony${values[1] ? ` — ${values[1]}` : ''}`, true); return null }
+      if ((name === 'ReadLine' || name === 'ReadKey') && interp.host.readLine) return interp.host.readLine()
       if (name === 'ReadLine' || name === 'Clear' || name === 'Beep') return null
       return undefined
     }

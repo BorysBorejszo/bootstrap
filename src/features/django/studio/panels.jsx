@@ -7,8 +7,8 @@ export function PanelHead({ title, children, close }) {
 }
 
 // --- Projekt ---
-function buildTree(paths) {
-  const root = { name: 'mysite', path: '', folders: new Map(), files: [] }
+function buildTree(paths, name) {
+  const root = { name, path: '', folders: new Map(), files: [] }
   for (const path of paths) {
     const parts = path.split('/')
     let node = root
@@ -18,28 +18,28 @@ function buildTree(paths) {
   return root
 }
 
-export function ProjectTree({ files, active, changed, problems, mainPath, open, menu, openDatabase, hasDatabase, close, create }) {
+export function ProjectTree({ name, libraries, files, active, changed, problems, mainPath, open, menu, openDatabase, hasDatabase, close, create }) {
   const [closed, setClosed] = useState(() => new Set(['@lib']))
-  const tree = useMemo(() => buildTree([...files].sort((a, b) => a.localeCompare(b))), [files])
+  const tree = useMemo(() => buildTree([...files].sort((a, b) => a.localeCompare(b)), name), [files, name])
   const toggle = (path) => setClosed((current) => { const next = new Set(current); if (!next.delete(path)) next.add(path); return next })
   const severity = (path) => problems.some((problem) => problem.severity === 'error' && (problem.path === path || problem.path.startsWith(`${path}/`))) ? 'ds-tree-error' : ''
   const row = (key, depth, content, { className = '', ...props }) => <button type="button" key={key} className={`ds-tree-row ${className}`} style={{ paddingLeft: 8 + depth * 16 }} {...props}>{content}</button>
   const folder = (node, depth) => {
     const opened = !closed.has(node.path)
     return <React.Fragment key={`d${node.path}`}>
-      {row(`f${node.path}`, depth, <><span className={`ds-arrow ${opened ? 'ds-arrow-open' : ''}`}>›</span><Icon name="folder" /><span className={node.path ? '' : 'ds-tree-root'}>{node.name}</span>{!node.path && <small>C:\mysite</small>}</>, { className: severity(node.path || '-'), onClick: () => toggle(node.path), onContextMenu: (event) => menu(event, { folder: node.path }), 'aria-expanded': opened })}
+      {row(`f${node.path}`, depth, <><span className={`ds-arrow ${opened ? 'ds-arrow-open' : ''}`}>›</span><Icon name="folder" /><span className={node.path ? '' : 'ds-tree-root'}>{node.name}</span>{!node.path && <small>C:\{name}</small>}</>, { className: severity(node.path || '-'), onClick: () => toggle(node.path), onContextMenu: (event) => menu(event, { folder: node.path }), 'aria-expanded': opened })}
       {opened && [...node.folders.values()].map((entry) => folder(entry, depth + 1))}
       {opened && node.files.map((file) => row(file.path, depth + 1, <><span className="ds-arrow" /><FileIcon path={file.name} /><span>{file.name}</span>{file.path === mainPath && <b className="ds-tree-main" title="Główny plik zadania">●</b>}</>, { className: `${active === file.path ? 'ds-tree-active' : ''} ${severity(file.path)} ${changed.has(file.path) ? 'ds-tree-changed' : ''}`, onClick: () => open(file.path), onContextMenu: (event) => menu(event, { file: file.path }) }))}
       {opened && !node.path && hasDatabase && row('db', depth + 1, <><span className="ds-arrow" /><FileIcon path="db.sqlite3" /><span>db.sqlite3</span></>, { onClick: openDatabase })}
     </React.Fragment>
   }
-  const libraries = !closed.has('@lib')
+  const shown = !closed.has('@lib')
   return <section className="ds-panel" aria-label="Projekt">
     <PanelHead title="Projekt" close={close}><button type="button" onClick={create} title="Nowy plik" aria-label="Nowy plik"><Icon name="plus" /></button></PanelHead>
     <div className="ds-tree ds-scroll">
       {folder(tree, 0)}
-      {row('lib', 0, <><span className={`ds-arrow ${libraries ? 'ds-arrow-open' : ''}`}>›</span><Icon name="database" /><span>Biblioteki zewnętrzne</span></>, { onClick: () => toggle('@lib'), 'aria-expanded': libraries })}
-      {libraries && ['Python 3.14', 'Django 5.2.20', 'asgiref', 'sqlparse', 'tzdata'].map((name) => <div className="ds-tree-row ds-tree-library" style={{ paddingLeft: 44 }} key={name}>{name}</div>)}
+      {row('lib', 0, <><span className={`ds-arrow ${shown ? 'ds-arrow-open' : ''}`}>›</span><Icon name="database" /><span>Biblioteki zewnętrzne</span></>, { onClick: () => toggle('@lib'), 'aria-expanded': shown })}
+      {shown && libraries.map((name) => <div className="ds-tree-row ds-tree-library" style={{ paddingLeft: 44 }} key={name}>{name}</div>)}
     </div>
   </section>
 }
@@ -78,7 +78,7 @@ export function Problems({ problems, open, close }) {
 
 // --- tekst z konsoli ---
 const ANSI = { 30: 'black', 31: 'red', 32: 'green', 33: 'yellow', 34: 'blue', 35: 'magenta', 36: 'cyan', 37: 'white', 90: 'dim' }
-const LINKS = /(File "\/mysite\/([^"]+)", line (\d+))|(http:\/\/127\.0\.0\.1:8000\/?[^\s'"]*)|((?:\/mysite\/)([\w/.-]+\.(?:py|html))(?::(\d+))?)/g
+const LINKS = /(File "\/(?:mysite|projekt)\/([^"]+)", line (\d+))|(http:\/\/127\.0\.0\.1:8000\/?[^\s'"]*)|((?:\/(?:mysite|projekt)\/)([\w/.-]+\.(?:py|html))(?::(\d+))?)/g
 
 export function ConsoleText({ chunks, openFile, openUrl }) {
   return useMemo(() => {

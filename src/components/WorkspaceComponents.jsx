@@ -1,124 +1,154 @@
-import React from 'react'
+import React, { useEffect, useRef, useState } from 'react'
+import { strongerHints } from '../hints.js'
+import { isExamCategory } from '../features/inf04/index.js'
 
-export function WorkspaceTopbar({ track, item, itemIndex, itemList, settingsRef, settingsOpen, setSettingsOpen, autocompleteEnabled, setAutocompleteEnabled, setAutocomplete, syntaxEnabled, setSyntaxEnabled, theme, chooseTheme, setSidebarOpen, mode, completed, chooseLesson }) {
-  return <>
-    <header className="workspace-bar">
-      <button className="sidebar-trigger" onClick={() => setSidebarOpen(true)}><span>☰</span> Kategorie i lekcje</button>
-      <div className="workspace-current"><strong>{track === 'react' ? 'React' : track === 'python' ? 'Python · OOP' : track === 'wpf' ? 'WPF · C# / XAML' : track === 'django' ? 'Django · Python' : 'Nauka Bootstrapa'}</strong><span> / </span>{item.title}</div>
-      <span className="workspace-count">{itemIndex + 1} / {itemList.length}</span>
-      <div className="settings-wrap" ref={settingsRef} onPointerDown={(event) => event.stopPropagation()}>
-        <button className="settings-trigger" aria-expanded={settingsOpen} aria-controls="editor-settings" onClick={() => setSettingsOpen((open) => !open)}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 8.5a3.5 3.5 0 1 0 0 7 3.5 3.5 0 0 0 0-7Z"/><path d="m19.4 15 .1.1a1.8 1.8 0 1 1-2.5 2.5l-.1-.1a1.8 1.8 0 0 0-3 .9v.2a1.8 1.8 0 1 1-3.6 0v-.2a1.8 1.8 0 0 0-3-.9l-.1.1a1.8 1.8 0 1 1-2.5-2.5l-.1-.1a1.8 1.8 0 0 0-.9-3H3.7a1.8 1.8 0 1 1 0-3.6h.2a1.8 1.8 0 0 0 .9-3l-.1-.1a1.8 1.8 0 1 1 2.5-2.5l.1.1a1.8 1.8 0 0 0 3-.9v-.2a1.8 1.8 0 1 1 3.6 0v.2a1.8 1.8 0 0 0 3 .9l.1-.1a1.8 1.8 0 1 1 2.5 2.5l-.1.1a1.8 1.8 0 0 0 .9 3h.2a1.8 1.8 0 1 1 0 3.6h-.2a1.8 1.8 0 0 0-.9 3Z"/></svg><span>Ustawienia</span></button>
-        {settingsOpen && <div className="settings-popover" id="editor-settings" role="group" aria-label="Ustawienia edytora">
-          <strong>Ustawienia</strong>
-          <span className="settings-section-label">Motyw aplikacji</span>
-          <div className="theme-options" role="group" aria-label="Motyw aplikacji">
-            <button type="button" className={theme === 'light' ? 'theme-option theme-option-selected' : 'theme-option'} aria-pressed={theme === 'light'} onClick={(event) => chooseTheme('light', event)}><span className="theme-swatch theme-swatch-light" aria-hidden="true" />Jasny</button>
-            <button type="button" className={theme === 'dark' ? 'theme-option theme-option-selected' : 'theme-option'} aria-pressed={theme === 'dark'} onClick={(event) => chooseTheme('dark', event)}><span className="theme-swatch theme-swatch-dark" aria-hidden="true" />Ciemny</button>
-            <button type="button" className={theme === 'oled' ? 'theme-option theme-option-selected' : 'theme-option'} aria-pressed={theme === 'oled'} onClick={(event) => chooseTheme('oled', event)}><span className="theme-swatch theme-swatch-oled" aria-hidden="true" />OLED</button>
-          </div>
-          <span className="settings-section-label settings-editor-label">Edytor</span>
-          <label><span>Podpowiedzi kodu</span><input type="checkbox" checked={autocompleteEnabled} onChange={(event) => { setAutocompleteEnabled(event.target.checked); if (!event.target.checked) setAutocomplete(null) }} /></label>
-          <label><span>Kolorowanie składni</span><input type="checkbox" checked={syntaxEnabled} onChange={(event) => setSyntaxEnabled(event.target.checked)} /></label>
-        </div>}
+const GEAR = 'M12 8.5a3.5 3.5 0 1 0 0 7 3.5 3.5 0 0 0 0-7Zm7.4 6.5.1.1a1.8 1.8 0 1 1-2.5 2.5l-.1-.1a1.8 1.8 0 0 0-3 .9v.2a1.8 1.8 0 1 1-3.6 0v-.2a1.8 1.8 0 0 0-3-.9l-.1.1a1.8 1.8 0 1 1-2.5-2.5l.1-.1a1.8 1.8 0 0 0-.9-3H3.700a1.8 1.8 0 1 1 0-3.600h.2a1.8 1.8 0 0 0 .9-3l-.1-.1a1.8 1.8 0 1 1 2.5-2.500l.1.1a1.8 1.8 0 0 0 3-.9v-.2a1.8 1.8 0 1 1 3.6 0v.2a1.8 1.8 0 0 0 3 .9l.1-.1a1.8 1.8 0 1 1 2.5 2.500l-.1.1a1.8 1.8 0 0 0 .9 3h.2a1.8 1.8 0 1 1 0 3.600h-.2a1.8 1.8 0 0 0-.9 3Z'
+
+function useEscape(close, active = true) {
+  const action = useRef(close)
+  action.current = close
+  useEffect(() => {
+    if (!active) return undefined
+    const listen = (event) => { if (event.key === 'Escape') action.current() }
+    document.addEventListener('keydown', listen)
+    return () => document.removeEventListener('keydown', listen)
+  }, [active])
+}
+
+export function SettingsMenu({ theme, chooseTheme, editor, setEditor, backup }) {
+  const [open, setOpen] = useState(false)
+  const wrap = useRef(null)
+  const input = useRef(null)
+  useEscape(() => setOpen(false), open)
+  useEffect(() => {
+    if (!open) return undefined
+    const outside = (event) => { if (!event.composedPath().includes(wrap.current)) setOpen(false) }
+    document.addEventListener('pointerdown', outside)
+    return () => document.removeEventListener('pointerdown', outside)
+  }, [open])
+  return <div className="settings-wrap" ref={wrap}>
+    <button className="settings-trigger" aria-expanded={open} aria-controls="editor-settings" onClick={() => setOpen(!open)}><svg viewBox="0 0 24 24" aria-hidden="true"><path d={GEAR} /></svg><span>Ustawienia</span></button>
+    {open && <div className="settings-popover" id="editor-settings" role="group" aria-label="Ustawienia">
+      <span className="settings-section-label">Motyw aplikacji</span>
+      <div className="theme-options" role="group" aria-label="Motyw aplikacji">
+        {[['light', 'Jasny'], ['dark', 'Ciemny'], ['oled', 'OLED']].map(([id, label]) => <button type="button" key={id} className={`theme-option ${theme === id ? 'theme-option-selected' : ''}`} aria-pressed={theme === id} onClick={(event) => chooseTheme(id, event)}><span className={`theme-swatch theme-swatch-${id}`} aria-hidden="true" />{label}</button>)}
       </div>
+      <span className="settings-section-label">Edytor</span>
+      <label><span>Podpowiedzi kodu</span><input type="checkbox" checked={editor.autocomplete} onChange={(event) => setEditor({ ...editor, autocomplete: event.target.checked })} /></label>
+      <label><span>Kolorowanie składni</span><input type="checkbox" checked={editor.syntax} onChange={(event) => setEditor({ ...editor, syntax: event.target.checked })} /></label>
+      <span className="settings-section-label">Postęp</span>
+      <div className="settings-actions">
+        <button type="button" onClick={backup.save}>Pobierz kopię</button>
+        <button type="button" onClick={() => input.current.click()}>Wczytaj kopię…</button>
+        <button type="button" className="settings-danger" onClick={() => { setOpen(false); backup.clear() }}>Usuń postęp…</button>
+        <input ref={input} type="file" accept="application/json,.json" hidden onChange={(event) => { const file = event.target.files[0]; event.target.value = ''; if (file) { setOpen(false); backup.load(file) } }} />
+      </div>
+    </div>}
+  </div>
+}
+
+export function ConfirmDialog({ title, text, action, danger, run, close }) {
+  useEscape(close)
+  return <div className="solution-layer"><button className="solution-backdrop" aria-label="Zamknij" onClick={close} tabIndex={-1} />
+    <section className="confirm-dialog" role="alertdialog" aria-modal="true" aria-labelledby="confirm-title"><h2 id="confirm-title">{title}</h2><p>{text}</p>
+      <div><button type="button" onClick={close} autoFocus={!action || danger}>{action ? 'Anuluj' : 'Zamknij'}</button>{action && <button type="button" autoFocus={!danger} className={danger ? 'confirm-danger' : 'confirm-primary'} onClick={() => { close(); run() }}>{action}</button>}</div></section></div>
+}
+
+export function WorkspaceTopbar({ track, course, item, itemIndex, itemList, settings, sidebarOpen, setSidebarOpen, mode, completed, openItem }) {
+  const active = useRef(null)
+  const hover = useRef(0)
+  useEffect(() => { active.current?.scrollIntoView({ block: 'nearest', inline: 'nearest' }) }, [item])
+  useEffect(() => () => clearTimeout(hover.current), [])
+  return <>
+    {/* Krótkie opóźnienie, bo przy krawędzi ekranu leżą też ikony środowisk. */}
+    <button className="sidebar-edge-trigger" tabIndex={-1} aria-hidden="true" onMouseEnter={() => { hover.current = setTimeout(() => setSidebarOpen(true), 160) }} onMouseLeave={() => clearTimeout(hover.current)} onClick={() => setSidebarOpen(true)} />
+    <header className="workspace-bar">
+      <button className="sidebar-trigger" onClick={() => setSidebarOpen(true)} aria-expanded={sidebarOpen} aria-controls="learning-sidebar"><span aria-hidden="true">☰</span> Kategorie i lekcje</button>
+      <div className="workspace-current"><strong>{course.name}</strong><span> / </span>{item.title}</div>
+      <span className="workspace-count">{itemIndex + 1} / {itemList.length}</span>
+      <SettingsMenu {...settings} />
     </header>
-    {mode === 'tasks' && <nav className="open-task-tabs" aria-label="Otwarte zadania">
-      {itemList.map((entry, index) => <button key={entry.id} className={`open-task-tab ${itemIndex === index ? 'open-task-tab-selected' : ''} ${completed.includes(entry.id) ? 'open-task-tab-done' : ''}`} onClick={() => chooseLesson(index)} aria-current={itemIndex === index ? 'page' : undefined}>
-        <span className="open-task-tab-icon">{completed.includes(entry.id) ? '✓' : track === 'python' ? 'Py' : track === 'wpf' ? 'X' : track === 'django' ? 'dj' : 'JS'}</span><span className="open-task-tab-name">{entry.title}</span><span className="open-task-tab-close" aria-hidden="true">{itemIndex === index ? '●' : ''}</span>
-      </button>)}
+    {mode === 'tasks' && <nav className="open-task-tabs" aria-label="Zadania w kategorii">
+      {itemList.map((entry) => { const done = completed.includes(entry.id); return <button key={entry.id} ref={entry === item ? active : undefined} className={`open-task-tab ${entry === item ? 'open-task-tab-selected' : ''} ${done ? 'open-task-tab-done' : ''}`} onClick={() => openItem(entry)} aria-current={entry === item ? 'page' : undefined}>
+        <span className="open-task-tab-icon" aria-hidden="true">{done ? '✓' : course.short}</span><span className="open-task-tab-name">{entry.title}</span>{done && <span className="visually-hidden"> (zaliczone)</span>}
+      </button> })}
       <span className="open-task-tabs-fill" />
     </nav>}
   </>
 }
 
-export function LearningSidebar({ sidebarOpen, setSidebarOpen, track, mode, setMode, setTaskDescriptionOpen, setHintVisible, setStrongHintVisible, setSolutionOpen, categoryId, taskCategories, tasks, chooseCategory, itemList, itemIndex, completed, chooseLesson, studyIndex, pythonStudyCategory, choosePythonStudyCategory, studyCategories = [], trackProgress, goHome }) {
+export function LearningSidebar({ open, setOpen, track, mode, openMode, category, categories, itemsIn, item, completed, openItem, trackProgress, goHome }) {
+  const path = trackProgress.find((entry) => entry.id === track)
+  const panel = useRef(null)
+  useEscape(() => setOpen(false), open)
+  useEffect(() => { if (open) panel.current?.querySelector('.sidebar-lessons .sidebar-selected')?.scrollIntoView({ block: 'nearest' }) }, [open, item])
   return <>
-    <div className={`sidebar-backdrop ${sidebarOpen ? 'backdrop-open' : ''}`} aria-hidden="true" />
-    <aside className={`learning-sidebar ${sidebarOpen ? 'sidebar-open' : ''}`} id="learning-sidebar" aria-label="Kategorie i lekcje" aria-hidden={!sidebarOpen} inert={!sidebarOpen} onMouseLeave={() => setSidebarOpen(false)}>
-      <div className="sidebar-heading"><div><strong>Nauka</strong><small>Twoja ścieżka programowania</small></div></div>
+    <div className={`sidebar-backdrop ${open ? 'backdrop-open' : ''}`} aria-hidden="true" onClick={() => setOpen(false)} />
+    <aside ref={panel} className={`learning-sidebar ${open ? 'sidebar-open' : ''}`} id="learning-sidebar" aria-label="Kategorie i lekcje" aria-hidden={!open} inert={!open} onPointerLeave={(event) => { if (event.pointerType === 'mouse') setOpen(false) }}>
+      <div className="sidebar-heading"><div><strong>Nauka</strong><small>Twoja ścieżka programowania</small></div><button type="button" className="sidebar-close" onClick={() => setOpen(false)} aria-label="Zamknij panel">×</button></div>
       <button className="sidebar-home-button" onClick={goHome}><span aria-hidden="true">⌂</span> Strona główna</button>
-      <div className="sidebar-active-track">{trackProgress.find((path) => path.id === track)?.icon}<span>{trackProgress.find((path) => path.id === track)?.name}</span></div>
-      <div className="sidebar-section-label">TRYB</div>
+      <div className="sidebar-active-track"><span aria-hidden="true">{path.icon}</span><span>{path.name}</span><small>{path.done} / {path.taskCount}</small></div>
       <nav className="sidebar-modes" aria-label="Tryb nauki">
-        <button className={mode === 'tasks' ? 'sidebar-selected' : ''} onClick={() => { setMode('tasks'); setTaskDescriptionOpen(true); setHintVisible(false); setStrongHintVisible(false); setSolutionOpen(false) }}>Zadania</button>
-        <button className={mode === 'study' ? 'sidebar-selected' : ''} onClick={() => { setMode('study'); setHintVisible(false); setStrongHintVisible(false); setSolutionOpen(false) }}>Lekcje</button>
+        <button className={mode === 'tasks' ? 'sidebar-selected' : ''} aria-pressed={mode === 'tasks'} onClick={() => openMode('tasks')}>Zadania</button>
+        <button className={mode === 'study' ? 'sidebar-selected' : ''} aria-pressed={mode === 'study'} onClick={() => openMode('study')}>Lekcje</button>
       </nav>
-      {mode === 'tasks' && <>
-        <div className="sidebar-section-label">KATEGORIE ZADAŃ</div>
-        <nav className="sidebar-categories" aria-label={`Kategorie zadań ${track}`}>
-          {taskCategories.map((category) => <button key={category.id} className={categoryId === category.id ? 'sidebar-selected' : ''} onClick={() => chooseCategory(category.id)}><span>{category.title}</span><small>{tasks.filter((entry) => entry.category === category.id).length}</small></button>)}
-        </nav>
-      </>}
-      {studyCategories.length > 1 && mode === 'study' && <>
-        <div className="sidebar-section-label">KATEGORIE LEKCJI</div>
-        <nav className="sidebar-categories" aria-label={`Kategorie lekcji ${track}`}>
-          {studyCategories.map((category) => <button key={category.id} className={pythonStudyCategory === category.id ? 'sidebar-selected' : ''} onClick={() => choosePythonStudyCategory(category.id)}><span>{category.title}</span><small>{category.count}</small></button>)}
+      {categories.length > 1 && <>
+        <div className="sidebar-section-label">KATEGORIE</div>
+        <nav className="sidebar-categories" aria-label={mode === 'tasks' ? 'Kategorie zadań' : 'Kategorie lekcji'}>
+          {categories.map((entry, position) => { const items = itemsIn(entry.id); const done = items.filter((task) => completed.includes(task.id)).length; const exam = isExamCategory(entry.id); return <React.Fragment key={entry.id}>{exam && !isExamCategory(categories[position - 1]?.id || '') && <div className="sidebar-section-label sidebar-exam-label">EGZAMIN INF.04</div>}<button className={entry === category ? 'sidebar-selected' : ''} onClick={() => openItem(items.find((task) => mode === 'tasks' && !completed.includes(task.id)) || items[0])}><span>{exam ? entry.title.replace(/^INF\.04: (.)/, (_, letter) => letter.toUpperCase()) : entry.title}</span><small>{mode === 'tasks' ? `${done}/${items.length}` : items.length}</small></button></React.Fragment> })}
         </nav>
       </>}
       <div className="sidebar-section-label">{mode === 'tasks' ? 'ZADANIA' : 'LEKCJE'}</div>
       <nav className="sidebar-lessons" aria-label={mode === 'tasks' ? 'Lista zadań' : 'Lista lekcji'}>
-        {itemList.map((entry, index) => <button key={entry.id} className={itemIndex === index ? 'sidebar-selected' : ''} onClick={() => chooseLesson(index)}><span className="sidebar-lesson-number">{mode === 'tasks' && completed.includes(entry.id) ? '✓' : String(index + 1).padStart(2, '0')}</span><span className="sidebar-lesson-name">{entry.title}</span><small>{entry.level}</small></button>)}
+        {itemsIn(category.id).map((entry, index) => <button key={entry.id} className={entry === item ? 'sidebar-selected' : ''} aria-current={entry === item ? 'page' : undefined} onClick={() => openItem(entry)}><span className="sidebar-lesson-number">{mode === 'tasks' && completed.includes(entry.id) ? '✓' : String(index + 1).padStart(2, '0')}</span><span className="sidebar-lesson-name">{entry.title}</span></button>)}
       </nav>
-      <div className="sidebar-progress" aria-label="Postęp według ścieżki">
-        <strong>POSTĘP W NAUCE</strong>
-        {trackProgress.map((path) => <div className="sidebar-progress-path" key={path.id}>
-          <div><span>{path.icon} {path.name}</span><small>{path.done}/{path.taskCount}</small></div>
-          <div className="sidebar-progress-track" role="progressbar" aria-label={`Postęp w nauce ${path.name}`} aria-valuemin={0} aria-valuemax={path.taskCount} aria-valuenow={path.done}><span style={{ width: `${path.percent}%` }} /></div>
-        </div>)}
-        <small>Progres zapisuje się automatycznie</small>
-      </div>
     </aside>
   </>
 }
 
-export function LessonBrief({ mode, track, itemIndex, itemList, categoryTitle, item, taskDescriptionOpen, setTaskDescriptionOpen, pythonSources, passed, compileError, compileLoading }) {
-  return <section className={`lesson-brief ${mode === 'tasks' && !taskDescriptionOpen ? 'lesson-brief-collapsed' : ''}`}>
-    <div className="lesson-brief-copy"><div className="brief-eyebrow">{mode === 'tasks' ? `ZADANIE ${String(itemIndex + 1).padStart(2, '0')} / ${itemList.length}　•　${track === 'react' ? 'REACT' : track === 'python' ? `PYTHON · ${categoryTitle.toUpperCase()}` : track === 'wpf' ? `WPF · ${categoryTitle.toUpperCase()}` : categoryTitle.toUpperCase()}` : `${track === 'react' ? 'REACT' : track === 'python' ? 'PYTHON · OOP' : track === 'wpf' ? 'WPF · C# / XAML' : 'BOOTSTRAP'} · LEKCJA ${String(itemIndex + 1).padStart(2, '0')} / ${itemList.length} — ${item.level}`}</div>
+export function LessonBrief({ mode, track, itemIndex, itemList, categoryTitle, item, taskDescriptionOpen, setTaskDescriptionOpen, passed, compileError }) {
+  const name = { react: 'React', wpf: 'WPF', maui: '.NET MAUI', csharp: 'C#', quiz: 'Część pisemna', article: 'Do czytania', exam: 'Część praktyczna' }[track] || 'Bootstrap'
+  const tasks = mode === 'tasks'
+  return <section className={`lesson-brief ${tasks && !taskDescriptionOpen ? 'lesson-brief-collapsed' : ''}`}>
+    <div className="lesson-brief-copy"><div className="brief-eyebrow">{tasks ? `Zadanie ${itemIndex + 1} z ${itemList.length}` : `Lekcja ${itemIndex + 1} z ${itemList.length}`} · {name}{tasks ? ` · ${categoryTitle}` : ''} · {item.level}</div>
       <h1>{item.title}</h1>
-      {mode === 'tasks' ? <div className={`task-description-collapse ${taskDescriptionOpen ? 'task-description-open' : ''}`} id="task-description" aria-hidden={!taskDescriptionOpen}><div className="task-description-inner"><p style={item.id === 'react-task-cart' ? { whiteSpace: 'pre-line' } : undefined}>{item.task}</p>{track === 'python' && <small className="python-source-note">{pythonSources}<a href="https://school-it.pl/arkusze-egzaminacyjne/" target="_blank" rel="noreferrer">zestawienie arkuszy (m.in. INF.04-02-25.01)</a>, <a href="https://github.com/Technikum-TEB-Edukacja-we-Wroclawiu/INF.04-rozwiazania" target="_blank" rel="noreferrer">wykaz tematów i arkuszy INF.04</a></small>}</div></div> : <p>{item.goal}</p>}
-      {mode === 'tasks' && <button className="task-description-toggle" type="button" aria-expanded={taskDescriptionOpen} aria-controls="task-description" onClick={() => setTaskDescriptionOpen((open) => !open)}>{taskDescriptionOpen ? 'Zwiń treść zadania' : 'Pokaż treść zadania'}<span aria-hidden="true">⌄</span></button>}
+      {tasks ? <div className={`task-description-collapse ${taskDescriptionOpen ? 'task-description-open' : ''}`} id="task-description" aria-hidden={!taskDescriptionOpen}><div className="task-description-inner"><p>{item.task}</p></div></div> : <p>{item.goal}</p>}
+      {tasks && <button className="task-description-toggle" type="button" aria-expanded={taskDescriptionOpen} aria-controls="task-description" onClick={() => setTaskDescriptionOpen(!taskDescriptionOpen)}>{taskDescriptionOpen ? 'Zwiń treść zadania' : 'Pokaż treść zadania'}<span aria-hidden="true">⌄</span></button>}
     </div>
-    <div className={`brief-status ${passed ? 'passed' : ''} ${compileError ? 'compile-failed' : ''}`}><span>{compileError ? '!' : mode === 'study' ? '✎' : passed ? '✓' : '●'}</span>{compileError ? 'Błąd JSX' : compileLoading ? 'Kompiluję…' : mode === 'study' ? 'Edytowalny przykład' : passed ? 'Zaliczone' : 'W trakcie'}</div>
+    {(tasks || compileError) && <div className={`brief-status ${passed ? 'passed' : ''} ${compileError ? 'compile-failed' : ''}`}>{compileError ? 'Błąd w kodzie' : passed ? 'Zaliczone' : 'W trakcie'}</div>}
   </section>
 }
 
-export function PreviewPane({ mode, track, item, compileError, passed, compileLoading, code, compiledExample, PreviewErrorBoundary }) {
-  return <div className="pane preview-pane">
-    <div className="pane-title"><div><span className="pane-file-icon preview-file">◉</span><strong>Podgląd strony</strong><span className="pane-subtitle">localhost</span></div><span className="pane-options">···</span></div>
-    {mode === 'study' && <div className="lesson-notes"><strong>Jak to działa</strong><p>{item.explanation}</p><small>✦　{item.hint}</small></div>}
-    <div className="browser-bar"><span className="browser-dots"><i/><i/><i/></span><div className="address-bar"><span>⌂</span> http://localhost:5173/podglad</div><span className="refresh-mark">↻</span></div>
-    <div className={`page-preview ${(mode === 'tasks' && item.id === 'page') || item.id === 'react-fullpage' ? 'full-page-preview' : ''}`}>
-      <div className="preview-notice"><span className={compileError ? 'notice-error' : passed ? 'notice-pass' : mode === 'study' ? 'notice-study' : ''}>{track === 'python' ? 'Py' : track === 'wpf' ? 'X' : compileError ? '!' : passed ? '✓' : mode === 'study' ? '✎' : '◌'}</span>{track === 'python' ? 'Edytor pokazuje kod Python 3 (bez uruchamiania kodu)' : track === 'wpf' ? 'Przejdź do kursu WPF, aby otworzyć projektanta XAML' : compileError ? 'Błąd kompilacji JSX' : compileLoading ? 'Kompilowanie kodu React…' : mode === 'study' ? 'Edytuj kod i obserwuj skompilowany podgląd' : passed ? 'Wymagania spełnione' : 'Podgląd kompiluje kod z edytora'}</div>
-      <div className={`preview-stage-area preview-${item.id}`}>
-        {track === 'python' ? <pre className="python-code-preview"><code>{code}</code></pre> : compileLoading ? <div className="preview-loading">Kompilowanie podglądu…</div> : compileError ? <div className="preview-error"><strong>Błąd kompilacji JSX</strong><span>{compileError}</span><small>Popraw kod po prawej stronie.</small></div> : <PreviewErrorBoundary key={`${item.id}-${code}`}><div className="compiled-output">{compiledExample}</div></PreviewErrorBoundary>}
-      </div>
-    </div>
-  </div>
+// Lista warunków aktualizuje się podczas pisania, więc od razu widać, czego jeszcze brakuje.
+export function Requirements({ list }) {
+  const done = list.filter((entry) => entry.ok).length
+  return <details className="requirements" open><summary><strong>Wymagania</strong><span className={list.length && done === list.length ? 'requirements-done' : ''}>{list.length ? `${done} z ${list.length}` : 'Sprawdzam…'}</span></summary>
+    <ul>{list.map((entry) => <li key={entry.label} className={entry.ok ? 'requirement-ok' : ''}><i aria-hidden="true">{entry.ok ? '✓' : '○'}</i><span>{entry.label}<span className="visually-hidden">{entry.ok ? ' — spełnione' : ' — niespełnione'}</span>{!entry.ok && entry.message && <small>{entry.message}</small>}</span></li>)}</ul></details>
 }
 
-export function EditorPane({ track, mode, code, resetCurrentCode, gutterRef, editorRef, editorScroll, setEditorScroll, syntaxEnabled, highlightCode, highlightPythonCode, handleEditorKeyDown, updateCaretPosition, updateCode, updateSuggestions, autocompleteEnabled, keepCaretVisible, autocomplete, acceptCompletion, caretPosition, pythonInfo, closePythonInfo, showPythonInfo }) {
-  return <div className="pane editor-pane">
-    <div className="pane-title"><div><span className="pane-file-icon jsx-file">{track === 'python' ? 'Py' : '⚛'}</span><strong>{track === 'python' ? (mode === 'tasks' ? 'zadanie.py' : 'przyklad.py') : mode === 'tasks' ? 'App.jsx' : 'Przyklad.jsx'}</strong><span className="unsaved-dot" /></div><div className="editor-actions"><span>{track === 'python' ? 'PYTHON 3' : 'JSX'}</span><button onClick={resetCurrentCode} title="Przywróć początkowy kod">↺</button></div></div>
-    <div className="editor-tip"><span>✦</span> {track === 'python' ? <>Python 3 · Ctrl+Space: podpowiedzi · Ctrl+P: parametry · Ctrl+Q: dokumentacja.</> : mode === 'tasks' ? <>Edytuj <code>className</code> w kodzie. Nie usuwaj atrybutu <code>data-lab-id</code> — łączy kod z kryteriami zadania.</> : track === 'react' ? <>Edytuj komponent, dane i JSX. W projekcie całej strony możesz zmieniać również CSS w elemencie <code>&lt;style&gt;</code>.</> : <>Pisz JSX albo cały komponent React. Kod jest kompilowany, a podgląd po lewej pokazuje jego wynik.</>}</div>
-    <div className="code-editor">
-      <div ref={gutterRef} className="line-numbers" aria-hidden="true" onWheel={(event) => { const textarea = editorRef.current; if (!textarea) return; event.preventDefault(); textarea.scrollTop += event.deltaY; textarea.scrollLeft += event.shiftKey ? event.deltaY : event.deltaX; setEditorScroll({ top: textarea.scrollTop, left: textarea.scrollLeft }); if (gutterRef.current) gutterRef.current.scrollTop = textarea.scrollTop }}>
-        {code.split('\n').map((_, index) => <div key={index}>{index + 1}</div>)}
-      </div>
-      <pre className={`syntax-overlay ${syntaxEnabled ? '' : 'syntax-disabled'}`} aria-hidden="true"><code style={{ transform: `translate(${-editorScroll.left}px, ${-editorScroll.top}px)` }}>{syntaxEnabled ? track === 'python' ? highlightPythonCode(code) : highlightCode(code) : code}</code></pre>
-      <textarea ref={editorRef} aria-label={track === 'python' ? 'Edytor kodu Python' : 'Edytor kodu JSX'} aria-autocomplete="list" spellCheck="false" value={code} onKeyDown={handleEditorKeyDown} onKeyUp={() => updateCaretPosition(editorRef.current)} onClick={() => updateCaretPosition(editorRef.current)} onSelect={() => updateCaretPosition(editorRef.current)} onChange={(event) => { const value = event.target.value; const cursor = event.target.selectionStart; updateCode(value); updateCaretPosition(event.target); updateSuggestions(value, cursor, event.target); requestAnimationFrame(() => keepCaretVisible(editorRef.current, value, cursor)) }} onScroll={(event) => { if (gutterRef.current) gutterRef.current.scrollTop = event.currentTarget.scrollTop; setEditorScroll({ top: event.currentTarget.scrollTop, left: event.currentTarget.scrollLeft }); if (autocomplete && editorRef.current) updateSuggestions(code, editorRef.current.selectionStart, event.currentTarget) }} />
-      {autocomplete && <div className="completion-menu" role="listbox" aria-label="Podpowiedzi kodu" style={{ top: autocomplete.top, left: autocomplete.left }}>
-        {autocomplete.items.map((entry, index) => <button key={`${entry.label}-${index}`} className={index === autocomplete.active ? 'completion-active' : ''} role="option" aria-selected={index === autocomplete.active} onMouseDown={(event) => event.preventDefault()} onClick={() => acceptCompletion(entry)}><span className="completion-icon">{entry.kind === 'Element HTML' ? '◇' : entry.kind === 'Hook React' ? '⚛' : entry.kind.startsWith('Metoda') ? 'M' : entry.kind === 'Słowo kluczowe' ? '⌘' : 'ƒ'}</span><strong>{entry.label}</strong><small>{entry.kind}</small></button>)}
-      </div>}
-      {track === 'python' && pythonInfo && <div className="python-info-popup" role="status" style={{ top: pythonInfo.top, left: pythonInfo.left }}><div><strong>{pythonInfo.title}</strong><button type="button" aria-label="Zamknij podpowiedź" onClick={closePythonInfo}>×</button></div><code>{pythonInfo.signature}</code><span>{pythonInfo.detail}</span></div>}
-    </div>
-    <footer className="editor-statusbar"><span><b>●</b> {track === 'python' ? 'Python 3' : track === 'react' ? 'React + JSX + CSS' : 'React JSX'}</span><span>Ln {caretPosition.line}, Col {caretPosition.column}　 UTF-8</span></footer>
-  </div>
+export function SolutionDialog({ item, files, insert, close }) {
+  const [index, setIndex] = useState(0)
+  const [copied, setCopied] = useState(false)
+  useEscape(close)
+  const [name, text] = files[index]
+  const copy = () => navigator.clipboard.writeText(text).then(() => { setCopied(true); setTimeout(() => setCopied(false), 1600) }, () => {})
+  return <div className="solution-layer"><button className="solution-backdrop" aria-label="Zamknij rozwiązanie" onClick={close} tabIndex={-1} /><section className="solution-dialog" role="dialog" aria-modal="true" aria-labelledby="solution-title">
+    <header><div><h2 id="solution-title">Rozwiązanie: {item.title}</h2><p>To jeden z możliwych sposobów.</p></div><button className="solution-close" autoFocus onClick={close} aria-label="Zamknij rozwiązanie">×</button></header>
+    {files.length > 1 && <div className="solution-files" role="tablist">{files.map(([file], position) => <button type="button" role="tab" key={file} aria-selected={position === index} onClick={() => setIndex(position)}>{file}</button>)}</div>}
+    <pre tabIndex={0} aria-label={name}><code>{text}</code></pre>
+    <footer><button type="button" onClick={copy}>{copied ? 'Skopiowano' : 'Kopiuj'}</button><button type="button" className="confirm-primary" onClick={insert}>Wstaw do edytora</button></footer>
+  </section></div>
 }
 
-export function SolutionDialog({ item, close, solutions, highlightCode }) {
-  return <div className="solution-layer"><button className="solution-backdrop" aria-label="Zamknij rozwiązanie" onClick={close} /><section className="solution-dialog" role="dialog" aria-modal="true" aria-labelledby="solution-title"><header><div><h2 id="solution-title">Rozwiązanie: {item.title}</h2><p>Gotowy kod dla tego zadania</p></div><span className="solution-language">JSX</span><button className="solution-close" onClick={close} aria-label="Zamknij rozwiązanie">×</button></header><div className="solution-code-view"><div className="solution-line-numbers" aria-hidden="true">{solutions[item.id].split('\n').map((_, index) => <span key={index}>{index + 1}</span>)}</div><pre><code>{highlightCode(solutions[item.id])}</code></pre></div></section></div>
-}
-
-export function BottomBar({ track, mode, item, hintVisible, strongHintVisible, setStrongHintVisible, strongerHints, toggleHint, passed, itemIndex, itemList, chooseLesson, setSolutionOpen }) {
-  return <footer className="bottom-bar"><span>Bootstrap React Lab <i>›</i> {item.title}</span>{mode === 'tasks' ? <div className="task-hint-area"><button className={`hint-toggle ${hintVisible ? 'hint-open' : ''}`} onClick={toggleHint} aria-label={hintVisible ? 'Ukryj podpowiedź' : 'Pokaż podpowiedź'} aria-expanded={hintVisible} aria-controls="task-hint" title={hintVisible ? 'Ukryj podpowiedź' : 'Pokaż podpowiedź'}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18h6M10 21h4m-2-19a7 7 0 0 0-4 12.75c.6.4 1 1.05 1 1.75h6c0-.7.4-1.35 1-1.75A7 7 0 0 0 12 2Z" /></svg></button><button className={`hint-toggle strong-hint-toggle ${strongHintVisible ? 'hint-open' : ''}`} onClick={() => setStrongHintVisible((visible) => !visible)} disabled={!hintVisible} aria-label={strongHintVisible ? 'Ukryj mocniejszą podpowiedź' : 'Pokaż mocniejszą podpowiedź'} aria-expanded={strongHintVisible} aria-controls="strong-task-hint" title={hintVisible ? 'Mocniejsza podpowiedź' : 'Najpierw odkryj zwykłą podpowiedź'}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18h6M10 21h4m-2-19a7 7 0 0 0-4 12.75c.6.4 1 1.05 1 1.75h6c0-.7.4-1.35 1-1.75l-.1-.1a1.8 1.8 0 0 0-3 .9v.2a1.8 1.8 0 1 1-3.6 0v-.2a1.8 1.8 0 0 0-3-.9l-.1.1a1.8 1.8 0 1 1-2.5-2.5l.1-.1a1.8 1.8 0 0 0-.9-3H3.7a1.8 1.8 0 1 1 0-3.6h.2a1.8 1.8 0 0 0 .9-3l-.1-.1a1.8 1.8 0 1 1 2.5-2.5l.1.1a1.8 1.8 0 0 0 3-.9v-.2a1.8 1.8 0 1 1 3.6 0v.2a1.8 1.8 0 0 0 3 .9l-.1.1a1.8 1.8 0 1 1 2.5 2.5l.1.1a1.8 1.8 0 0 0 .9 3h.2a1.8 1.8 0 1 1 0 3.6h-.2a1.8 1.8 0 0 0-.9 3Z" /></svg></button>{hintVisible && <span id="task-hint">{item.hint}</span>}{strongHintVisible && <span className="strong-task-hint" id="strong-task-hint">{strongerHints[item.id] || 'Sprawdź wymagane elementy zadania i dopasuj do nich właściwe klasy lub funkcje.'}</span>}</div> : <span>{item.hint}</span>}<div className="bottom-controls">{track === 'react' && mode === 'tasks' && <button className="solution-trigger" onClick={() => setSolutionOpen(true)}>Pokaż rozwiązanie</button>}<button onClick={() => chooseLesson(Math.max(itemIndex - 1, 0))} disabled={itemIndex === 0}>← Poprzednie</button><button className="next-task" onClick={() => chooseLesson(Math.min(itemIndex + 1, itemList.length - 1))} disabled={(mode === 'tasks' && !passed) || itemIndex === itemList.length - 1}>{mode === 'tasks' ? 'Następne zadanie' : 'Następna lekcja'}　→</button></div></footer>
+const BULB = 'M9 18h6M10 21h4m-2-19a7 7 0 0 0-4 12.75c.6.4 1 1.05 1 1.75h6c0-.7.4-1.35 1-1.75A7 7 0 0 0 12 2Z'
+export function BottomBar({ course, mode, item, passed, previous, next, openItem, showSolution }) {
+  const [level, setLevel] = useState(0)
+  const strong = item.strongHint || strongerHints[item.id]
+  const tasks = mode === 'tasks'
+  return <footer className="bottom-bar"><span className="bottom-path">{course.name} <i>›</i> {item.title}</span>
+    {tasks ? <div className="task-hint-area">
+      <button className={`hint-toggle ${level ? 'hint-open' : ''}`} onClick={() => setLevel(level ? 0 : 1)} aria-expanded={level > 0} aria-controls="task-hint"><svg viewBox="0 0 24 24" aria-hidden="true"><path d={BULB} /></svg>Podpowiedź</button>
+      {level > 0 && <span id="task-hint">{level === 2 ? <b>{strong}</b> : item.hint} {strong && <button type="button" className="hint-more" onClick={() => setLevel(level === 1 ? 2 : 1)}>{level === 1 ? 'Pokaż dokładniejszą' : 'Pokaż pierwszą'}</button>}</span>}
+    </div> : <span className="bottom-hint">{item.hint}</span>}
+    <div className="bottom-controls">{showSolution && <button className="solution-trigger" onClick={showSolution}>Pokaż rozwiązanie</button>}<button onClick={() => openItem(previous)} disabled={!previous}>← Poprzednie</button><button className="next-task" onClick={() => openItem(next)} disabled={!next} title={next ? next.title : 'To ostatnia pozycja w kursie'}>{tasks ? passed ? 'Następne zadanie' : 'Pomiń zadanie' : 'Następna lekcja'} →</button></div></footer>
 }

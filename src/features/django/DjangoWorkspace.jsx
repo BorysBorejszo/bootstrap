@@ -4,7 +4,7 @@ import React, { lazy, Suspense } from 'react'
 const DjangoStudio = lazy(() => import('./DjangoStudio.jsx'))
 
 function DjangoWorkspace(props) {
-  return <Suspense fallback={<div className="wpf-studio-loading" role="status">Wczytywanie środowiska Django…</div>}><DjangoStudio key={props.item.id} {...props} /></Suspense>
+  return <Suspense fallback={<div className="workspace-loading" role="status">Wczytywanie środowiska Django…</div>}><DjangoStudio key={props.item.id} {...props} /></Suspense>
 }
 
 export function DjangoTasks(props) {

@@ -143,7 +143,7 @@ export class UiObject {
     if (type === 'string' && value !== null && typeof value !== 'string') value = this.rt.text(value)
     if (type === 'string' && value === null && name === 'Text') value = ''
     if (name === 'SelectedItem' || name === 'SelectedIndex' || name === 'SelectedValue') { this.rt.select(this, name, value, source); return }
-    if (this.info.chain.includes('RangeBase') && name === 'Value') value = dbl(Math.min(Math.max(raw(value), raw(this.value('Minimum'))), raw(this.value('Maximum'))))
+    if (this.info.range && name === 'Value') value = dbl(Math.min(Math.max(raw(value), raw(this.value('Minimum'))), raw(this.value('Maximum'))))
     const before = this.value(name)
     this.props.set(name, value)
     const ui = unwrap(value)
@@ -162,7 +162,8 @@ export class UiObject {
   notify(name) { if (this.listeners) for (const listener of [...this.listeners]) listener(name) }
 
   // --- dostęp z C# ---
-  csGet(name) {
+  csGet(property) {
+    const name = this.info.alias?.[property] ?? property
     if (this.named?.has(name)) return this.named.get(name).wrapper
     const rt = this.rt
     switch (name) {
@@ -280,12 +281,12 @@ class TemplateBinding { constructor(parent, name) { this.parent = parent; this.n
 
 function bindingFromObject(object) { const f = object.f; return { path: f.Path?.f?.Path ?? f.Path ?? '', mode: f.Mode?.name, trigger: f.UpdateSourceTrigger?.name, format: f.StringFormat, converter: f.Converter, parameter: f.ConverterParameter, source: f.Source, elementName: f.ElementName } }
 
-const TWO_WAY = new Set(['Text', 'IsChecked', 'SelectedItem', 'SelectedIndex', 'SelectedValue', 'Value', 'SelectedDate', 'IsExpanded', 'IsSelected'])
+const TWO_WAY = new Set(['Text', 'IsChecked', 'SelectedItem', 'SelectedIndex', 'SelectedValue', 'Value', 'SelectedDate', 'IsExpanded', 'IsSelected', 'IsToggled', 'Date'])
 
 export class BindingExpression {
   constructor(rt, target, property, options) {
     this.rt = rt; this.target = target; this.property = property; this.options = options; this.subscriptions = []; this.csType = 'BindingExpression'
-    const mode = options.mode && options.mode !== 'Default' ? options.mode : TWO_WAY.has(property) && !['TextBlock', 'ProgressBar', 'Label', 'Run'].includes(target.type) ? 'TwoWay' : 'OneWay'
+    const mode = options.mode && options.mode !== 'Default' ? options.mode : TWO_WAY.has(property) && !['TextBlock', 'ProgressBar', 'Label', 'Run', 'MauiLabel', 'MauiButton'].includes(target.type) ? 'TwoWay' : 'OneWay'
     this.mode = mode
     this.trigger = options.trigger && options.trigger !== 'Default' ? options.trigger : property === 'Text' && target.type === 'TextBox' ? 'LostFocus' : 'PropertyChanged'
     this.segments = String(options.path || '').trim().replace(/\[/g, '.[').split(/\.(?![^(]*\))/).filter((segment) => segment && segment !== '.')
@@ -521,12 +522,14 @@ export class WpfRuntime {
       case 'Application': return this.app
     }
     if (!typeInfo(type) || ['Style', 'Setter', 'Trigger', 'DataTemplate'].includes(type)) return null
-    const ui = new UiObject(this, type)
+    const ui = this.make(type)
     if (self) ui.owner = self
     if (type === 'Run' && values.length) ui.set('Text', values[0])
     void typeArgs
     return ui
   }
+
+  make(type) { return new UiObject(this, type) }
 
   // --- budowanie drzewa z XAML ---
   loadAppResources(root) { const element = root.children.find((child) => child.local === 'Application.Resources'); if (element) this.collectResources(this.app, element.children); const uri = attr(root, 'StartupUri'); if (uri) this.startupUri = uri; this.appNode = root }
@@ -569,7 +572,7 @@ export class WpfRuntime {
   buildRoot(parsed) {
     const node = parsed.root
     const type = typeInfo(node.local) && isVisual(node.local) ? node.local : 'Window'
-    const ui = new UiObject(this, type)
+    const ui = this.make(type)
     ui.named = new Map()
     ui.path = ''
     const context = { code: null, names: ui.named, scope: ui }
@@ -592,7 +595,7 @@ export class WpfRuntime {
       if (typeInfo(node.local) || node.prefix) return this.buildValue(node, parent, context)
       ui = new UiObject(this, 'FrameworkElement')
       ui.unknown = node.name
-    } else ui = new UiObject(this, node.local)
+    } else ui = this.make(node.local)
     ui.parent = parent
     if (context.templatedParent && !parent) ui.templatedParent = context.templatedParent
     this.applyNode(ui, node, context)
@@ -791,7 +794,7 @@ export class WpfRuntime {
     if (ui.stamp === this.version) return ui.styleValues
     ui.stamp = this.version
     ui.styleValues = null
-    if (!ui.info.chain.includes('FrameworkElement') && !ui.info.inline) return null
+    if (!ui.info.visual && !ui.info.inline) return null
     let style = ui.props.has('Style') ? ui.props.get('Style') : null
     if (!ui.props.has('Style')) { style = this.resource(ui, `type:${ui.type}`) ?? (ui.owner ? this.resource(ui, `type:${ui.owner.cls.name}`) : null); if (!style && !ui.parent?.itemStyleChecked) style = null }
     if (ui.containerStyle) style = ui.containerStyle
@@ -1157,7 +1160,7 @@ export class WpfRuntime {
       }
       if (event.y === 'sleep') { thread.frames = interp.frames; this.touch(); this.timeout(() => this.resume(thread), event.ms); return }
       count += 1
-      if ((count & 255) === 0 && performance.now() - started > 30) { thread.frames = interp.frames; this.busySince ||= performance.now(); if (!this.warned && performance.now() - this.busySince > 4000) { this.warned = true; this.output('Kod działa już ponad 4 sekundy. Jeśli to pętla nieskończona, użyj Shift+F5, aby zatrzymać program.') } this.timeout(() => this.resume(thread), 0); return }
+      if ((count & 255) === 0 && performance.now() - started > (this.slice || 30)) { thread.frames = interp.frames; this.busySince ||= performance.now(); if (!this.warned && performance.now() - this.busySince > 4000) { this.warned = true; this.output('Kod działa już ponad 4 sekundy. Jeśli to pętla nieskończona, użyj Shift+F5, aby zatrzymać program.') } this.timeout(() => this.resume(thread), 0); return }
     }
     this.busySince = null
     this.active = null
@@ -1257,5 +1260,5 @@ class FileDialog {
     return { wait: task }
   }
 }
-export { raw, stringify, unwrap, TemplateBinding, Num, CsObject, CsList, CsDict, EnumValue, Native, Delegate, Multicast }
+export { raw, stringify, unwrap, rtCall, UiTimer, colorOf, colorFrom, TemplateBinding, Num, CsObject, CsList, CsDict, EnumValue, Native, Delegate, Multicast }
 export { dbl } from './csharpValues.js'

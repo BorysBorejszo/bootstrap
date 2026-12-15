@@ -28,7 +28,7 @@ export const studyLessons = [
     code: `<div className="lesson-example" data-lab-id="example">\n  <div className="d-flex justify-content-between align-items-center gap-3 p-3 border rounded" data-lab-id="toolbar">\n    <strong>Moje projekty</strong>\n    <button className="btn btn-primary" data-lab-id="new">Nowy projekt</button>\n  </div>\n</div>`,
   },
   {
-    id: 'grid', title: 'Siatka responsywna', level: 'ŚREDNIO',
+    id: 'grid', device: 'desktop', title: 'Siatka responsywna', level: 'ŚREDNIO',
     goal: 'Podziel zawartość na kolumny, które na małym ekranie ułożą się jedna pod drugą.',
     explanation: 'System siatki składa się z row (wiersz) oraz kolumn. Klasa col-12 zajmuje całą szerokość telefonu; col-md-4 od średniego ekranu zajmuje jedną trzecią wiersza. g-3 ustawia odstępy pomiędzy kolumnami.',
     hint: 'Zmień col-md-4 na col-md-6, żeby każda karta zajęła połowę wiersza.',
