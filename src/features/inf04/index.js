@@ -5,8 +5,15 @@ import { consoleCs, docsCs, examCs } from './consoleCs.js'
 import { examWeb, webTasks } from './web.js'
 import { desktopTasks, examDesktop } from './desktop.js'
 import { examMobile, mobileTasks } from './mobile.js'
-import { theoryTasks } from './theory.js'
+import { reviewTask, theoryTasks } from './theory.js'
 import { inf04Lessons } from './lessons.js'
+
+// Strony egzaminu pisemnego dostępne wprost ze strony głównej.
+export const writtenExams = [
+  { path: '/egzamin-pisemny', task: theoryTasks.find((task) => task.mode === 'exam') },
+  { path: '/egzamin-pisemny/powtorka', task: reviewTask },
+]
+export const writtenExamOf = (pathname) => writtenExams.find((entry) => entry.path === pathname.replace(/\/+$/, ''))?.task || null
 
 export const isExamCategory = (id) => id.startsWith('inf04-')
 export const inf04Categories = [
@@ -32,8 +39,8 @@ const exams = (language) => [
   exam(language, 'webowy', 'Próbny arkusz: wariant webowy', examWeb, 'sito'),
 ]
 const paths = {
-  python: [...consolePython, ...docsPython, ...webTasks, ...desktopTasks, ...mobileTasks, ...theoryTasks, ...exams('python')],
-  csharp: [...consoleCs, ...docsCs, ...webTasks, ...desktopTasks, ...mobileTasks, ...theoryTasks, ...exams('csharp')],
+  python: [...consolePython, ...docsPython, ...webTasks, ...desktopTasks, ...mobileTasks, ...theoryTasks, ...exams('python'), reviewTask],
+  csharp: [...consoleCs, ...docsCs, ...webTasks, ...desktopTasks, ...mobileTasks, ...theoryTasks, ...exams('csharp'), reviewTask],
 }
 const lessons = { python: inf04Lessons('python'), csharp: inf04Lessons('csharp') }
 

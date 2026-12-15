@@ -29,7 +29,7 @@ Razem: 79 zadań i 33 lekcje, a do tego ścieżka INF.04 w każdym kursie.
 
 ## Przygotowanie do INF.04
 
-Arkusz praktyczny narzuca rodzaj aplikacji: obok konsoli pojawia się wariant mobilny, desktopowy albo webowy. Dlatego każdy kurs zawiera całą ścieżkę (39 zadań i 13 lekcji, w kursie WPF 37 i 12), a nie tylko zadania ze swojej technologii. Zaliczenie wspólnego zadania liczy się we wszystkich kursach.
+Arkusz praktyczny narzuca rodzaj aplikacji: obok konsoli pojawia się wariant mobilny, desktopowy albo webowy. Dlatego każdy kurs zawiera całą ścieżkę (40 zadań i 13 lekcji, w kursie WPF 38 i 12), a nie tylko zadania ze swojej technologii. Zaliczenie wspólnego zadania liczy się we wszystkich kursach.
 
 | Kategoria | Zadania | Technologia |
 | --- | ---: | --- |
@@ -38,8 +38,19 @@ Arkusz praktyczny narzuca rodzaj aplikacji: obok konsoli pojawia się wariant mo
 | Aplikacja webowa | 4 | React i Bootstrap |
 | Aplikacja desktopowa | 4 | WPF |
 | Aplikacja mobilna | 5 | .NET MAUI w symulacji telefonu |
-| Teoria | 10 zestawów | 112 pytań z wyjaśnieniami |
-| Próbne egzaminy | 4 | część pisemna (40 pytań, 60 minut) i trzy arkusze praktyczne (180 minut) |
+| Teoria | 10 zestawów | 442 pytań z wyjaśnieniami, w tym pytania z kodem |
+| Próbne egzaminy | 5 | egzamin pisemny (40 pytań, 60 minut), trzy arkusze praktyczne (180 minut) i powtórka błędów |
+
+Egzamin pisemny otwiera się wprost ze strony głównej (`/egzamin-pisemny`) i losuje pytania z wybranej bazy. Najpierw bierze te, których jeszcze nie było, więc kolejne egzaminy przechodzą przez całą bazę. Historia odpowiedzi zasila powtórkę błędów. Przed startem wybiera się bazę:
+
+- **INF.04 Trener** (domyślna, 213 pytań) — z projektu [mikoooo420/inf04-trener](https://github.com/mikoooo420/inf04-trener), autorzy: Mikołaj Jaworowski i współtwórcy, licencja [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/deed.pl). Plik `src/features/inf04/trener.js` i jego przeróbki trzeba udostępniać na tej samej licencji.
+- **Pytania tej aplikacji** (442) — własne.
+- **zawodowe.edu.pl** — pytania wklejone przez użytkownika (opis niżej).
+- **Wszystkie razem.**
+
+CKE nie publikuje swojej bazy.
+
+Można też zbudować własną bazę z pytań serwisu [zawodowe.edu.pl](https://zawodowe.edu.pl/egzamin/): po zakończeniu tamtejszego egzaminu INF.04 skopiuj stronę z wynikami (Ctrl+A, Ctrl+C) i wklej ją w zadaniu „Próbny egzamin pisemny”. Powtórzenia są pomijane. Od 40 pytań można wybrać tę bazę. Pytania zostają w przeglądarce i w kopii postępu; aplikacja ich nie zawiera, bo licencja serwisu nie obejmuje treści z arkuszy CKE.
 
 Próbny arkusz liczy punkty za spełnione warunki i komentarze w kodzie. Próg wynosi 75%, jak na egzaminie, ale to własna punktacja aplikacji, a nie zasady oceniania CKE.
 

@@ -2,6 +2,8 @@ import React, { lazy, Suspense, useCallback, useEffect, useLayoutEffect, useRef,
 import { flushSync } from 'react-dom'
 import { BottomBar, ConfirmDialog, LearningSidebar, SolutionDialog, WorkspaceTopbar } from './components/WorkspaceComponents.jsx'
 import HomePage from './components/HomePage.jsx'
+import WrittenExamPage from './components/inf04/WrittenExamPage.jsx'
+import { writtenExamOf, writtenExams } from './features/inf04/index.js'
 import { categoriesOf, courses, isExamCategory, itemsOf, parsePath, pathOf, sequenceOf } from './courses.js'
 import { bootstrapSolution } from './components/jsx/bootstrapChecks.js'
 import { reactSolutions } from './features/react/tasks.js'
@@ -32,6 +34,8 @@ function solutionOf(track, item) {
 export default function App() {
   const [saved] = useState(loadProgress)
   const [place, setPlace] = useState(() => parsePath(window.location.pathname))
+  // Egzamin pisemny ma własną stronę, niezależną od kursu.
+  const [written, setWritten] = useState(() => writtenExamOf(window.location.pathname))
   const [lastPlace, setLastPlace] = useState(place || { track: 'bootstrap', mode: 'tasks', id: courses.bootstrap.tasks[0].id })
   const [positions, setPositions] = useState(saved.positions)
   const [completed, setCompleted] = useState(saved.completed)
@@ -62,7 +66,7 @@ export default function App() {
   const trackProgress = Object.entries(courses).map(([key, entry]) => {
     const done = entry.tasks.filter((task) => completed.includes(task.id)).length
     const exam = entry.tasks.filter((task) => isExamCategory(task.category))
-    return { id: key, examCount: exam.length, examDone: exam.filter((task) => completed.includes(task.id)).length, name: entry.name, icon: entry.icon, description: entry.description, taskCount: entry.tasks.length, lessonCount: entry.lessons.length, done, started: done > 0 || Boolean(positions[key]), percent: Math.round((done / entry.tasks.length) * 100) }
+    return { id: key, examCount: exam.length, examDone: exam.filter((task) => completed.includes(task.id)).length, name: entry.name, icon: entry.icon, description: entry.description, taskCount: entry.tasks.length, lessonCount: entry.lessons.length, done, started: entry.tasks.some((task) => !isExamCategory(task.category) && completed.includes(task.id)) || Boolean(positions[key]), percent: Math.round((done / entry.tasks.length) * 100) }
   })
 
   // --- zapis ---
@@ -81,7 +85,7 @@ export default function App() {
   }, [])
   useLayoutEffect(() => { document.documentElement.dataset.theme = theme; saveTheme(theme) }, [theme])
   useEffect(() => { saveEditor(editor) }, [editor])
-  useEffect(() => { document.title = place ? `${item.title} · ${course.name}` : 'Programming Study Studio' }, [place, item, course])
+  useEffect(() => { document.title = written ? `${written.title} · INF.04` : place ? `${item.title} · ${course.name}` : 'Programming Study Studio' }, [written, place, item, course])
 
   // --- nawigacja ---
   const remember = useCallback((next) => { setLastPlace(next); setPositions((current) => ({ ...current, [next.track]: pathOf(next) })) }, [])
@@ -89,19 +93,21 @@ export default function App() {
     const path = pathOf(next)
     if (window.location.pathname !== path) window.history[replace ? 'replaceState' : 'pushState']({}, '', path)
     setPlace(next)
+    setWritten(null)
     remember(next)
     setSolutionOpen(false)
     setTaskDescriptionOpen(true)
   }, [remember])
   useEffect(() => {
     if (place) open(place, true)
-    const back = () => { const next = parsePath(window.location.pathname); setPlace(next); setSolutionOpen(false); setSidebarOpen(false); if (next) remember(next) }
+    const back = () => { const next = parsePath(window.location.pathname); setWritten(writtenExamOf(window.location.pathname)); setPlace(next); setSolutionOpen(false); setSidebarOpen(false); if (next) remember(next) }
     window.addEventListener('popstate', back)
     return () => window.removeEventListener('popstate', back)
   }, []) // eslint-disable-line react-hooks/exhaustive-deps -- tylko przy starcie aplikacji
   const openItem = (entry) => { open({ track, mode, id: entry.id }); if (window.matchMedia('(hover: none)').matches) setSidebarOpen(false) }
   const openMode = (nextMode) => { if (nextMode !== mode) open({ track, mode: nextMode, id: sequenceOf(track, nextMode)[0].id }) }
-  const goHome = () => { if (window.location.pathname !== '/') window.history.pushState({}, '', '/'); setPlace(null); setSidebarOpen(false) }
+  const goHome = () => { if (window.location.pathname !== '/') window.history.pushState({}, '', '/'); setPlace(null); setWritten(null); setSidebarOpen(false) }
+  const openWritten = (task, event) => animateChange(() => { const path = writtenExams.find((entry) => entry.task === task).path; if (window.location.pathname !== path) window.history.pushState({}, '', path); setPlace(null); setWritten(task); window.scrollTo(0, 0) }, event)
   const step = (direction) => sequence[sequence.indexOf(item) + direction]
 
   function animateChange(update, event) {
@@ -156,7 +162,8 @@ export default function App() {
     {message && <ConfirmDialog title="Nie udało się" text={message} close={() => setMessage('')} />}
   </>
 
-  if (!place) return <><HomePage paths={trackProgress} chooseTrack={chooseTrack} settings={settings} />{dialogs}</>
+  if (written) return <><WrittenExamPage key={written.id} task={written} completed={completed} markCompleted={markCompleted} settings={settings} goHome={goHome} openWritten={openWritten} />{dialogs}</>
+  if (!place) return <><HomePage paths={trackProgress} chooseTrack={chooseTrack} openWritten={openWritten} settings={settings} />{dialogs}</>
 
   const renderItem = (entry, extra = {}) => {
     const type = placeOf(track, entry)

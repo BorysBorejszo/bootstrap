@@ -20,6 +20,5 @@ export function useCountdown(startedAt, minutes, active) {
   return active ? left() : null
 }
 export const clock = (seconds) => { const hours = Math.floor(seconds / 3600); return `${hours ? `${hours}:` : ''}${String(Math.floor(seconds / 60) % 60).padStart(hours ? 2 : 1, '0')}:${String(seconds % 60).padStart(2, '0')}` }
-export const shuffle = (list) => { const copy = [...list]; for (let i = copy.length - 1; i > 0; i -= 1) { const j = Math.floor(Math.random() * (i + 1)); [copy[i], copy[j]] = [copy[j], copy[i]] } return copy }
 // Polska odmiana: plural(5, 'punkt', 'punkty', 'punktów').
 export const plural = (count, one, few, many) => count === 1 ? one : count % 10 >= 2 && count % 10 <= 4 && !(count % 100 >= 12 && count % 100 <= 14) ? few : many

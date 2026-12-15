@@ -12,9 +12,10 @@ const start = [
     sections: [
       { title: 'Dwie części', table: [['', 'Część pisemna', 'Część praktyczna'], ['Zadania', '40 pytań, 4 odpowiedzi, jedna poprawna', 'jeden arkusz wykonywany na komputerze'], ['Czas', '60 minut', '180 minut'], ['Próg zaliczenia', '50%, czyli 20 punktów', '75%']] },
       { title: 'Z czego składa się arkusz praktyczny', text: 'W zestawieniu 21 arkuszy z lat 2021–2026 aplikacja konsolowa była zawsze. Drugą częścią była aplikacja mobilna (11 razy), desktopowa (6) albo webowa (4). W pięciu arkuszach trzeba było też napisać testy jednostkowe.', list: ['Część I: aplikacja konsolowa — klasa, algorytm lub szyfr, w C++, C#, Javie albo Pythonie.', 'Część II: aplikacja z interfejsem — rodzaj narzuca arkusz.', 'Część III: dokumentacja — komentarze, zrzuty ekranu, czasem testy.'] },
+      { title: 'Skąd pytania w części pisemnej', text: 'CKE losuje je z własnej bazy, której nie publikuje. Żadna baza w internecie nie jest więc kompletną listą pytań egzaminacyjnych. Pytania w tej aplikacji są własne i obejmują wszystkie działy z informatora.' },
       { title: 'Co ocenia egzaminator', list: ['Czytelny kod: wcięcia, znaczące nazwy, właściwe typy danych.', 'Działanie programu zgodne z opisem i zrozumiałe komunikaty.', 'Wygląd i zachowanie aplikacji okienkowej, mobilnej lub webowej.', 'Komplet dokumentacji i poprawnie spakowane pliki.'] },
       { title: 'Jak korzystać z tej ścieżki', list: ['Przerób lekcje, a potem zadania z konsoli.', 'Zrób zadania webowe, desktopowe i mobilne — wszystkie trzy rodzaje.', 'Ćwicz teorię, aż w każdym zestawie masz co najmniej 80%.', 'Na koniec rozwiąż próbne egzaminy z włączonym czasem.'] },
-      { title: 'Źródła', links: [['Centralna Komisja Egzaminacyjna: egzamin zawodowy', 'https://cke.gov.pl/egzamin-zawodowy/'], ['Arkusze i zasady oceniania', 'https://arkusze.pl/']] },
+      { title: 'Źródła', links: [['Centralna Komisja Egzaminacyjna: egzamin zawodowy', 'https://cke.gov.pl/egzamin-zawodowy/'], ['Arkusze i zasady oceniania', 'https://arkusze.pl/'], ['Ponad 1000 pytań INF.04 w serwisie zawodowe.edu.pl', 'https://zawodowe.edu.pl/technik-programista/INF.04/']] },
     ],
   }),
 ]

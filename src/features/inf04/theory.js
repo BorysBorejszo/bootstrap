@@ -1,3 +1,5 @@
+import { CODE, MORE } from './bank.js'
+
 // Pytania przygotowujące do części pisemnej INF.04. Pierwsza odpowiedź w zapisie jest poprawna; kolejność miesza się przy wyświetlaniu.
 // [pytanie, [poprawna, błędna, błędna, błędna], wyjaśnienie]
 const SETS = {
@@ -136,12 +138,17 @@ const SETS = {
 }
 
 const hash = (text) => { let value = 7; for (const char of text) value = (value * 31 + char.codePointAt(0)) >>> 0; return value.toString(36) }
-export const questionSets = Object.entries(SETS).map(([id, [title, unit, questions]]) => ({ id, title, unit, questions: questions.map(([question, answers, why]) => ({ id: `${id}-${hash(question)}`, question, answers, why, topic: title })) }))
+// Identyfikator powstaje z treści, więc zapisana historia przetrwa dopisanie nowych pytań.
+const entry = (id, topic, [question, answers, why], code = '') => ({ id: `${id}-${hash(question + code)}`, question, code, answers, why, topic })
+export const questionSets = Object.entries(SETS).map(([id, [title, unit, questions]]) => ({ id, title, unit, questions: [...[...questions, ...MORE[id]].map((row) => entry(id, title, row)), ...CODE.filter(([set]) => set === id).map(([, , question, code, answers, why]) => entry(id, title, [question, answers, why], code))] }))
 export const questionBank = questionSets.flatMap((set) => set.questions)
 
 export const EXAM = { count: 40, minutes: 60, pass: 20 }
+export const SET_SIZE = 15
+export const PASS = 0.8
 const theory = (task) => ({ workspace: 'quiz', level: 'TEORIA', code: '', ...task })
 export const theoryTasks = [
-  ...questionSets.map((set) => theory({ id: `inf04-teoria-${set.id}`, category: 'inf04-theory', title: set.title, unit: set.unit, questions: set.questions, pass: Math.ceil(set.questions.length * 0.8), task: `Odpowiedz na ${set.questions.length} pytań. Każde ma jedną poprawną odpowiedź, a wyjaśnienie zobaczysz od razu. Zaliczenie: ${Math.ceil(set.questions.length * 0.8)} poprawnych odpowiedzi. Zakres: ${set.unit}.`, hint: 'Najpierw odrzuć odpowiedzi, które na pewno są błędne.' })),
-  theory({ id: 'inf04-teoria-egzamin', category: 'inf04-exam', level: 'EGZAMIN', title: 'Próbna część pisemna', exam: true, task: `Jak na egzaminie: ${EXAM.count} losowych pytań z całego zakresu, ${EXAM.minutes} minut i jedna poprawna odpowiedź w każdym pytaniu. Do zaliczenia potrzebujesz ${EXAM.pass} punktów (50%). Wyniki i wyjaśnienia zobaczysz na końcu.`, hint: 'Odpowiedz na wszystkie pytania. Za błędną odpowiedź nie ma punktów ujemnych.' }),
+  ...questionSets.map((set) => theory({ id: `inf04-teoria-${set.id}`, category: 'inf04-theory', title: set.title, unit: set.unit, questions: set.questions, task: `${SET_SIZE} pytań wylosowanych z ${set.questions.length} w tym dziale. Każde ma jedną poprawną odpowiedź, a wyjaśnienie zobaczysz od razu. Zaliczenie: ${SET_SIZE * PASS} poprawnych odpowiedzi. Zakres: ${set.unit}.`, hint: 'Najpierw odrzuć odpowiedzi, które na pewno są błędne.' })),
+  theory({ id: 'inf04-teoria-egzamin', category: 'inf04-exam', level: 'EGZAMIN', title: 'Próbny egzamin pisemny', mode: 'exam', task: `Jak na egzaminie: ${EXAM.count} losowych pytań, ${EXAM.minutes} minut i jedna poprawna odpowiedź w każdym pytaniu. Do zaliczenia potrzebujesz ${EXAM.pass} punktów (50%). Wyniki i wyjaśnienia zobaczysz na końcu. Bazę pytań wybierzesz przed startem.`, hint: 'Odpowiedz na wszystkie pytania. Za błędną odpowiedź nie ma punktów ujemnych.' }),
 ]
+export const reviewTask = theory({ id: 'inf04-teoria-bledy', category: 'inf04-exam', title: 'Powtórka błędnych pytań', mode: 'mistakes', task: `Pytania, na które ostatnio odpowiedziałeś źle albo wcale, w próbnych egzaminach i zestawach tematycznych. Najwyżej ${SET_SIZE * 2} naraz. Poprawna odpowiedź usuwa pytanie z powtórki.`, hint: 'Przeczytaj wyjaśnienie także wtedy, gdy trafisz w dobrą odpowiedź.' })

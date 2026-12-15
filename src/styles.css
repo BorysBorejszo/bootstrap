@@ -193,6 +193,14 @@ html,body,#root{min-height:100%}#root{min-height:100vh;min-height:100dvh}.ide-sh
 .editor-statusbar{border-color:var(--lab-border);background:var(--lab-panel);color:var(--lab-dim)}
 .wpf-lesson-notes{display:grid;gap:8px;padding:12px 22px;border-bottom:1px solid var(--lab-border);background:var(--lab-panel);color:var(--lab-text);font-size:13px;line-height:1.55}.wpf-lesson-notes strong{font-weight:400}.wpf-lesson-notes span{color:var(--lab-dim)}
 
+/* Egzamin pisemny na stronie głównej i jego własna strona */
+.home-exam{display:flex;max-width:1120px;align-items:center;justify-content:space-between;gap:20px 36px;margin:0 auto 18px;padding:24px;border:1px solid var(--lab-accent);border-radius:11px;background:var(--lab-panel);color:var(--lab-text)}
+.home-exam h2{margin:0 0 6px;font-size:22px;font-weight:600}.home-exam p{margin:0;color:var(--lab-dim);font-size:14px;line-height:1.5}.home-exam p b{color:var(--lab-text);font-weight:600}
+.home-exam-actions{display:flex;flex:none;flex-wrap:wrap;gap:10px}.home-exam-actions button{min-height:42px;padding:0 18px;border:1px solid var(--lab-border);border-radius:7px;background:var(--lab-raised);color:var(--lab-text);font:600 14px Inter,"Segoe UI",sans-serif;cursor:pointer}.home-exam-actions button:hover{border-color:var(--lab-accent)}.home-exam-actions .home-exam-start,:root .home-exam-actions .home-exam-start:hover{border-color:#5a50b5;background:#5a50b5;color:#fff}
+.written-bar{gap:8px}.written-bar nav{display:flex;gap:2px;margin-right:auto}.written-bar nav button{min-height:34px;padding:0 12px;border:0;border-radius:6px;background:none;color:var(--lab-dim);font:14px Inter,"Segoe UI",sans-serif;cursor:pointer}.written-bar nav button[aria-current]{background:var(--lab-raised);color:var(--lab-text)}
+@media(max-width:850px){.home-exam{max-width:560px;flex-direction:column;align-items:stretch}.home-exam-actions button{flex:1 1 auto}}
+@media(max-width:600px){.written-bar .sidebar-trigger{width:38px;overflow:hidden}.written-bar nav button{padding:0 8px;font-size:13px}}
+
 /* Ścieżka INF.04 w panelu kategorii */
 .sidebar-categories{max-height:60vh}.sidebar-categories .sidebar-exam-label{padding:14px 10px 6px}
 

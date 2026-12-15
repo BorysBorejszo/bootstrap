@@ -1,7 +1,8 @@
 import React from 'react'
 import { SettingsMenu } from './WorkspaceComponents.jsx'
+import WrittenExamCard from './inf04/WrittenExamCard.jsx'
 
-export default function HomePage({ paths, chooseTrack, settings }) {
+export default function HomePage({ paths, chooseTrack, openWritten, settings }) {
   return <main className="home-page">
     <div className="home-settings"><SettingsMenu {...settings} /></div>
     <header className="home-hero">
@@ -9,6 +10,7 @@ export default function HomePage({ paths, chooseTrack, settings }) {
       <h1>Wybierz swoją ścieżkę nauki</h1>
       <p>Wybierz język i wróć do zapisanych ćwiczeń. Każdy kurs zawiera też pełne przygotowanie do egzaminu INF.04.</p>
     </header>
+    <WrittenExamCard openWritten={openWritten} />
     <section className="home-course-grid" aria-label="Dostępne ścieżki nauki">
       {paths.map((path) => <article className={`home-course-card home-course-${path.id}`} key={path.id}>
         <div className="home-course-heading"><span className="home-course-icon" aria-hidden="true">{path.icon}</span><h2>{path.name}</h2></div>

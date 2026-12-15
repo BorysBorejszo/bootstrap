@@ -1,59 +1,84 @@
 // Pytania jednokrotnego wyboru: zestaw tematyczny z wyjaśnieniami od razu albo próbny egzamin pisemny na czas.
 import React, { useEffect, useMemo, useRef } from 'react'
 import { LessonBrief } from '../WorkspaceComponents.jsx'
-import { EXAM, questionBank, questionSets } from '../../features/inf04/theory.js'
-import { clock, plural, shuffle, useCountdown, useSession } from './session.js'
+import { EXAM, PASS, questionBank } from '../../features/inf04/theory.js'
+import { drawQuestions, emptyHistory, mistakesOf, recordAttempt, shuffle } from '../../features/inf04/draw.js'
+import { useQuestionBank } from './externalBank.js'
+import SourcePicker from './SourcePicker.jsx'
+import { clock, plural, useCountdown, useSession } from './session.js'
 import './inf04.css'
 
 const LETTERS = ['A', 'B', 'C', 'D']
-const draw = (item) => {
-  // W egzaminie każdy dział daje tyle samo pytań.
-  const picked = item.exam ? shuffle(questionSets.flatMap((set) => shuffle(set.questions).slice(0, EXAM.count / questionSets.length))) : shuffle(item.questions)
-  return { questions: picked.map((entry) => ({ id: entry.id, order: shuffle([0, 1, 2, 3]) })), answers: {}, startedAt: Date.now(), finished: false }
-}
+const draw = (item, history, pool) => ({ questions: drawQuestions(item, history, pool).map((entry) => ({ id: entry.id, order: entry.order || shuffle([0, 1, 2, 3]) })), answers: {}, startedAt: Date.now(), finished: false })
+// Fragmenty w odwrotnych apostrofach to kod.
+const inline = (text) => text.split('`').map((part, index) => index % 2 ? <code key={index}>{part}</code> : part)
+const day = new Intl.DateTimeFormat('pl-PL', { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' })
 
 function Question({ entry, order, number, chosen, revealed, choose }) {
   return <fieldset className="quiz-question" id={`pytanie-${number}`}>
-    <legend><span>{number}.</span> {entry.question}</legend>
+    <legend><span>{number}.</span> {inline(entry.question)}</legend>
+    {entry.code && <pre className="quiz-code" tabIndex={0}><code>{entry.code}</code></pre>}
+    {entry.codes?.map(([language, source]) => <figure key={language} className="quiz-variant">{entry.codes.length > 1 && <figcaption>{language}</figcaption>}<pre className="quiz-code" tabIndex={0}><code>{source}</code></pre></figure>)}
+    {entry.images?.map((address) => <img key={address} className="quiz-image" src={address} alt="Ilustracja do pytania" referrerPolicy="no-referrer" />)}
     <div className="quiz-answers">{order.map((answer, position) => {
       const state = revealed ? answer === 0 ? 'quiz-correct' : answer === chosen ? 'quiz-wrong' : '' : chosen === answer ? 'quiz-chosen' : ''
-      return <button type="button" key={answer} className={state} aria-pressed={chosen === answer} disabled={revealed} onClick={() => choose(answer)}><b>{LETTERS[position]}</b><span>{entry.answers[answer]}</span>{state === 'quiz-correct' && <i>poprawna</i>}{state === 'quiz-wrong' && <i>Twoja odpowiedź</i>}</button>
+      return <button type="button" key={answer} className={state} aria-pressed={chosen === answer} disabled={revealed} onClick={() => choose(answer)}><b>{LETTERS[position]}</b><span>{inline(entry.answers[answer])}{entry.pictures?.[answer] && <img src={entry.pictures[answer]} alt={`Ilustracja do odpowiedzi ${LETTERS[position]}`} referrerPolicy="no-referrer" />}</span>{state === 'quiz-correct' && <i>poprawna</i>}{state === 'quiz-wrong' && <i>Twoja odpowiedź</i>}</button>
     })}</div>
-    {revealed && <p className="quiz-why">{chosen === undefined && <b>Brak odpowiedzi. </b>}{entry.why}</p>}
+    {revealed && <p className="quiz-why">{chosen === undefined && <b>Brak odpowiedzi. </b>}{inline(entry.why)}</p>}
   </fieldset>
 }
 
+function Progress({ history, questions }) {
+  const seen = questions.filter((entry) => history.questions[entry.id]).length
+  const wrong = mistakesOf(history, questions).length
+  return <div className="quiz-progress"><p>Poznane pytania: <b>{seen} z {questions.length}</b>. Do powtórki: <b>{wrong}</b>.</p><progress max={questions.length} value={seen} aria-label="Poznane pytania" />
+    {history.exams.length > 0 && <><h3>Ostatnie egzaminy</h3><ul>{[...history.exams].reverse().slice(0, 5).map((exam) => <li key={exam.at}><span>{day.format(exam.at)}</span><b className={exam.score >= EXAM.pass ? 'quiz-good' : 'quiz-bad'}>{exam.score} / {EXAM.count}, {Math.round((exam.score / EXAM.count) * 100)}%</b></li>)}</ul></>}</div>
+}
+
 export default function QuizWorkspace({ item, passed, markCompleted, ...brief }) {
+  const exam = item.mode === 'exam'
+  const review = item.mode === 'mistakes'
   const [saved, save] = useSession(item.id)
+  const [stored, saveHistory] = useSession('historia')
+  const history = stored?.questions ? stored : emptyHistory
   const top = useRef(null)
-  const bank = useMemo(() => new Map(questionBank.map((entry) => [entry.id, entry])), [])
+  const sources = useQuestionBank()
+  // Zestawy tematyczne zostają przy pytaniach z podziałem na działy.
+  const pool = item.mode ? sources.source.questions : questionBank
+  const bank = useMemo(() => new Map(sources.all.map((entry) => [entry.id, entry])), [sources.all])
   // Zmiana treści pytań w nowej wersji aplikacji unieważnia stare podejście.
-  const session = saved?.questions?.every((entry) => bank.has(entry.id)) ? saved : null
-  useEffect(() => { if (!session && !item.exam) save(draw(item)) }, [session, item, save])
-  const left = useCountdown(session?.startedAt, EXAM.minutes, Boolean(item.exam && session && !session.finished))
+  const session = saved?.questions?.length && saved.questions.every((entry) => bank.has(entry.id)) ? saved : null
+  const empty = review && !session && !mistakesOf(history, pool).length
+  useEffect(() => { if (!session && !exam && !empty) save(draw(item, history, pool)) }, [session, exam, empty, item, save, history, pool])
+  const left = useCountdown(session?.startedAt, EXAM.minutes, Boolean(exam && session && !session.finished))
   const answers = session?.answers || {}
   const total = session?.questions.length || 0
   const answered = Object.keys(answers).length
   const score = Object.values(answers).filter((answer) => answer === 0).length
-  const needed = item.exam ? EXAM.pass : item.pass
-  const finished = Boolean(session && (session.finished || (!item.exam && answered === total)))
-  const finish = () => { save((current) => ({ ...current, finished: true })); top.current?.scrollIntoView({ block: 'start' }) }
+  const needed = exam ? EXAM.pass : Math.ceil(total * PASS)
+  const finished = Boolean(session && (session.finished || (!exam && answered === total)))
+  const toTop = () => top.current?.scrollIntoView({ block: 'start' })
+  const finish = () => { save((current) => ({ ...current, finished: true })); toTop() }
   useEffect(() => { if (left === 0) finish() }, [left]) // eslint-disable-line react-hooks/exhaustive-deps -- koniec czasu kończy podejście raz
   useEffect(() => { if (finished && score >= needed) markCompleted(item.id) }, [finished, score, needed, item.id, markCompleted])
-  const restart = () => { save(draw(item)); top.current?.scrollIntoView({ block: 'start' }) }
-  const topics = useMemo(() => !finished || !item.exam ? [] : questionSets.map((set) => { const own = session.questions.filter((entry) => bank.get(entry.id).topic === set.title); return [set.title, own.filter((entry) => answers[entry.id] === 0).length, own.length] }), [finished, item, session, answers, bank])
+  useEffect(() => { if (finished) saveHistory((current) => recordAttempt(current?.questions ? current : emptyHistory, item, session)) }, [finished, item, session, saveHistory])
+  const restart = () => { const next = draw(item, history, pool); save(next.questions.length ? next : null); toTop() }
+  // Przy jednym dziale (pytania zaimportowane) podział niczego nie wnosi.
+  const topics = useMemo(() => { if (!finished || !exam) return []; const groups = new Map(); for (const { id } of session.questions) { const { topic } = bank.get(id); const [good, all] = groups.get(topic) || [0, 0]; groups.set(topic, [good + (answers[id] === 0 ? 1 : 0), all + 1]) } return groups.size > 1 ? [...groups].map(([title, counts]) => [title, ...counts]) : [] }, [finished, exam, session, answers, bank])
 
   return <>
     <LessonBrief {...brief} mode="tasks" track="quiz" item={item} passed={passed} />
     <section className="quiz-page">
       <div className="quiz-sheet" ref={top}>
-        {!session && <div className="exam-intro"><h2>Zanim zaczniesz</h2><ul><li>{EXAM.count} pytań wylosowanych ze wszystkich działów.</li><li>{EXAM.minutes} minut. Czas biegnie także po odświeżeniu strony.</li><li>Odpowiedź możesz zmienić do końca egzaminu.</li></ul><button type="button" className="exam-primary" onClick={restart}>Rozpocznij egzamin</button></div>}
+        {exam && (!session || finished) && <SourcePicker bank={sources} />}
+        {empty && <div className="exam-intro"><h2>Nie masz pytań do powtórki</h2><p>Rozwiąż próbny egzamin albo zestaw z działu „Teoria”. Pytania z błędną odpowiedzią pojawią się tutaj.</p></div>}
+        {exam && !session && <div className="exam-intro"><h2>Zanim zaczniesz</h2><ul><li>{EXAM.count} pytań z wybranej bazy. Najpierw trafiają się te, których jeszcze nie widziałeś.</li><li>{EXAM.minutes} minut. Czas biegnie także po odświeżeniu strony.</li><li>Odpowiedź możesz zmienić do końca egzaminu.</li></ul><button type="button" className="exam-primary" onClick={restart}>Rozpocznij egzamin</button><Progress history={history} questions={pool} /></div>}
         {finished && <div className={`quiz-result ${score >= needed ? 'quiz-passed' : ''}`} role="status"><strong>{score >= needed ? 'Zaliczone' : 'Jeszcze nie tym razem'}</strong><span>{score} z {total} {plural(total, 'punktu', 'punktów', 'punktów')} ({Math.round((score / total) * 100)}%). Próg: {needed}.</span>
           {topics.length > 0 && <ul>{topics.map(([title, good, all]) => <li key={title}><span>{title}</span><b>{good} / {all}</b></li>)}</ul>}
-          <button type="button" className="exam-primary" onClick={restart}>{item.exam ? 'Losuj nowy egzamin' : 'Rozwiąż jeszcze raz'}</button></div>}
-        {session?.questions.map((entry, index) => <Question key={entry.id} number={index + 1} entry={bank.get(entry.id)} order={entry.order} chosen={answers[entry.id]} revealed={item.exam ? finished : answers[entry.id] !== undefined} choose={(answer) => save((current) => ({ ...current, answers: { ...current.answers, [entry.id]: answer } }))} />)}
+          <button type="button" className="exam-primary" onClick={restart}>{exam ? 'Losuj nowy egzamin' : review ? 'Dalsza powtórka' : 'Losuj nowe pytania'}</button>{exam && <Progress history={history} questions={pool} />}</div>}
+        {session?.questions.map((entry, index) => <Question key={entry.id} number={index + 1} entry={bank.get(entry.id)} order={entry.order} chosen={answers[entry.id]} revealed={exam ? finished : answers[entry.id] !== undefined} choose={(answer) => save((current) => ({ ...current, answers: { ...current.answers, [entry.id]: answer } }))} />)}
       </div>
-      {session && !finished && <div className="exam-strip"><span>Odpowiedzi: <b>{answered} z {total}</b></span>{item.exam ? <><span className={left < 300 ? 'exam-late' : ''}>Pozostało <b>{clock(left ?? 0)}</b></span><button type="button" className="exam-primary" onClick={finish}>Zakończ egzamin</button></> : <span>Poprawne: <b>{score}</b></span>}</div>}
+      {session && !finished && <div className="exam-strip"><span>Odpowiedzi: <b>{answered} z {total}</b></span>{exam ? <><span className={left < 300 ? 'exam-late' : ''}>Pozostało <b>{clock(left ?? 0)}</b></span><button type="button" className="exam-primary" onClick={finish}>Zakończ egzamin</button></> : <span>Poprawne: <b>{score}</b></span>}</div>}
     </section>
   </>
 }

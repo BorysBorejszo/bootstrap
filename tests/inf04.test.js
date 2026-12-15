@@ -9,7 +9,11 @@ import { consoleCs, docsCs, examCs } from '../src/features/inf04/consoleCs.js'
 import { desktopTasks, examDesktop } from '../src/features/inf04/desktop.js'
 import { examMobile, mobileTasks } from '../src/features/inf04/mobile.js'
 import { examWeb, webTasks } from '../src/features/inf04/web.js'
-import { EXAM, questionBank, questionSets } from '../src/features/inf04/theory.js'
+import { EXAM, questionBank, questionSets, reviewTask, SET_SIZE, theoryTasks } from '../src/features/inf04/theory.js'
+import { drawQuestions, emptyHistory, examQuotas, mistakesOf, recordAttempt } from '../src/features/inf04/draw.js'
+import { imageAddress, mergeQuestions, parsePage } from '../src/features/inf04/importer.js'
+import { trainerQuestions } from '../src/features/inf04/trener.js'
+import { CODE } from '../src/features/inf04/bank.js'
 import { documentationChecks, examScore } from '../src/features/inf04/exam.js'
 import { inf04Lessons } from '../src/features/inf04/lessons.js'
 import { checkApp, checkConsole, ConsoleProgram, launch } from '../src/features/maui/harness.js'
@@ -51,8 +55,78 @@ test('zadania webowe mają rozwiązania i warunki', () => {
 test('teoria: cztery różne odpowiedzi i pula wystarczająca na egzamin', () => {
   assert.equal(new Set(questionBank.map((entry) => entry.id)).size, questionBank.length)
   for (const entry of questionBank) { assert.equal(new Set(entry.answers).size, 4, entry.question); assert.ok(entry.why, entry.question) }
-  assert.equal(EXAM.count % questionSets.length, 0)
-  for (const set of questionSets) assert.ok(set.questions.length >= EXAM.count / questionSets.length)
+  assert.ok(questionBank.length >= 400)
+  for (const set of questionSets) assert.ok(set.questions.length >= SET_SIZE * 2, set.id)
+})
+
+test('kolejne egzaminy pisemne przechodzą przez całą bazę, a błędy trafiają do powtórki', () => {
+  const exam = theoryTasks.find((task) => task.mode === 'exam')
+  const quotas = examQuotas()
+  assert.equal([...quotas.values()].reduce((sum, value) => sum + value, 0), EXAM.count)
+  let history = emptyHistory
+  let rounds = 0
+  const seen = new Set()
+  while (seen.size < questionBank.length && rounds < 40) {
+    const questions = drawQuestions(exam, history)
+    assert.equal(new Set(questions.map((entry) => entry.id)).size, EXAM.count)
+    questions.forEach((entry) => seen.add(entry.id))
+    rounds += 1
+    history = recordAttempt(history, exam, { startedAt: rounds, questions, answers: Object.fromEntries(questions.map((entry) => [entry.id, 0])) })
+  }
+  assert.ok(rounds <= Math.ceil(questionBank.length / EXAM.count) + 2, `potrzeba ${rounds} egzaminów`)
+  assert.equal(mistakesOf(history).length, 0)
+  const questions = drawQuestions(exam, history)
+  const session = { startedAt: 99, questions, answers: { [questions[0].id]: 0, [questions[1].id]: 2 } }
+  history = recordAttempt(history, exam, session)
+  assert.equal(mistakesOf(history).length, EXAM.count - 1, 'brak odpowiedzi też jest błędem')
+  assert.equal(recordAttempt(history, exam, session), history, 'podejście liczy się raz')
+  const review = drawQuestions(reviewTask, history)
+  assert.equal(review.length, SET_SIZE * 2)
+  assert.equal(mistakesOf(recordAttempt(history, reviewTask, { startedAt: 100, questions: review, answers: Object.fromEntries(review.map((entry) => [entry.id, 0])) })).length, EXAM.count - 1 - review.length)
+})
+
+test('baza INF.04 Trener jest kompletna i wystarcza na egzamin', () => {
+  assert.equal(trainerQuestions.length, 213)
+  assert.equal(new Set(trainerQuestions.map((entry) => entry.id)).size, 213)
+  for (const entry of trainerQuestions) { assert.equal(new Set(entry.answers).size, 4, entry.id); assert.ok(entry.question && entry.why && entry.topic, entry.id) }
+  const drawn = drawQuestions(theoryTasks.find((task) => task.mode === 'exam'), emptyHistory, trainerQuestions)
+  assert.equal(new Set(drawn.map((entry) => entry.id)).size, EXAM.count)
+  assert.equal(new Set(drawn.map((entry) => entry.topic)).size, 13, 'egzamin ma objąć każdy dział')
+  assert.match(readFileSync(new URL('../src/features/inf04/trener.js', import.meta.url), 'utf8'), /CC BY-SA 4\.0/)
+})
+
+test('import odczytuje stronę wyników i pomija powtórzenia', () => {
+  const page = (kind = 'INF.04') => `Wyniki egzaminu\nKwalifikacja: ${kind} - Projektowanie\nPytanie 1\nPierwsze?\n\u0001A. kod\nB. kod\u0002\nA. raz\nB. dwa\nPoprawna odpowiedź\nC. trzyTwoja odpowiedź\nD. cztery\nNiepoprawna odpowiedź. Bo dwa.\nPytanie 2\nDrugie?\u0003https://zawodowe.edu.pl/images/7.png\u0004\nA. e\nB. f\nC. g\nD. hTwoja odpowiedź\nPoprawna odpowiedź. Bo h.\nPytanie 3\nTrzecie?\nA. i\nB. j\nC. k\nD. l\nBrak odpowiedzi na to pytanie.\nPytanie 4\nCzwarte?\nA. mPoprawna odpowiedź\nB. n\nC. o\nD. p\nBrak odpowiedzi na to pytanie. Bo m.\nStopka strony`
+  const { questions, skipped, problem } = parsePage(page())
+  assert.equal(problem, '')
+  assert.equal(skipped, 1, 'pytanie bez zaznaczonej poprawnej odpowiedzi trzeba pominąć')
+  assert.deepEqual(questions.map((entry) => [entry.question, entry.answers[0], entry.order.indexOf(0), entry.why]), [['Pierwsze?', 'dwa', 1, 'Bo dwa.'], ['Drugie?', 'h', 3, 'Bo h.'], ['Czwarte?', 'm', 0, 'Bo m.']])
+  assert.equal(questions[0].code, 'A. kod\nB. kod')
+  assert.deepEqual(questions[1].images, ['https://zawodowe.edu.pl/images/7.png'])
+  assert.deepEqual(mergeQuestions(questions, parsePage(page()).questions).added, 0)
+  const bare = parsePage('Pytanie 1\nKtóry kod?\nKod 3\nKod 1\nPoprawna odpowiedź\nKod 2Twoja odpowiedź\nKod 4\nNiepoprawna odpowiedź. Bo tak.').questions[0]
+  assert.deepEqual([bare.question, bare.answers, bare.order], ['Który kod?', ['Kod 1', 'Kod 3', 'Kod 2', 'Kod 4'], [1, 0, 2, 3]], 'odpowiedzi bez liter')
+  assert.match(parsePage(page('INF.03')).problem, /INF\.03/)
+  assert.ok(parsePage('cokolwiek').problem)
+  assert.equal(imageAddress('./wyniki_files/123.png'), 'https://zawodowe.edu.pl/images/123.png')
+  assert.equal(imageAddress('javascript:alert(1)'), '')
+  const exam = theoryTasks.find((task) => task.mode === 'exam')
+  const pool = Array.from({ length: 90 }, (_, index) => ({ id: `zaw-${index}`, topic: 'zawodowe.edu.pl' }))
+  assert.ok(drawQuestions(exam, emptyHistory, pool).every((entry) => entry.id.startsWith('zaw-')))
+})
+
+test('odpowiedzi w pytaniach z kodem JavaScript i C# zgadzają się z wynikiem programu', () => {
+  for (const [, language, question, code, answers] of CODE.filter((entry) => ['js', 'cs', 'csclass'].includes(entry[1]) && !/\.then/.test(entry[3]))) {
+    let text = ''
+    if (language === 'js') new Function('console', code)({ log: (...values) => { text += `${values.join(' ')}\n` } })
+    else {
+      const split = language === 'cs' ? 0 : code.lastIndexOf('\n\n')
+      const program = new ConsoleProgram([{ name: 'Program.cs', content: `using System;\n${code.slice(0, split)}\nclass Program { static void Main() {\n${code.slice(split)}\n} }` }])
+      program.start()
+      text = program.text
+    }
+    assert.equal(text.trim(), answers[0], `${question}\n${code}`)
+  }
 })
 
 test('próbny egzamin liczy punkty i sprawdza komentarz nagłówkowy', () => {
