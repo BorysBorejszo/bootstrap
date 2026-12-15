@@ -5,6 +5,11 @@ const BASE_FILES = [
   { id: 'app-cs', name: 'App.xaml.cs', type: 'cs', content: 'using System.Windows;\n\nnamespace WpfCourse;\n\npublic partial class App : Application\n{\n}' },
 ]
 
+// Te pliki mają stałe nazwy w eksportowanym projekcie .NET: można je edytować, ale nie zmieniać nazwy ani usuwać.
+const PROJECT_FILE_IDS = ['app-xaml', 'app-cs', 'main-xaml', 'main-cs']
+const PROJECT_FILE_NOTE = 'Wymagany plik projektu — nie można zmienić jego nazwy ani go usunąć.'
+const isProjectFile = (file) => PROJECT_FILE_IDS.includes(file.id)
+
 const TOOLBOX = {
   'Kontrolki': [
     ['Button', '<Button Content="Nowy przycisk" Margin="8" />'],
@@ -54,6 +59,25 @@ function visibleElementChildren(node) {
 
 function nodeAtPath(root, path) {
   return path.reduce((node, index) => node?.children?.item(index) || null, root)
+}
+
+// Selektor CSS [x:Name] nie działa dla atrybutów z przestrzenią nazw, dlatego szukamy po getAttribute.
+function findNamedElement(root, name) {
+  if (!root) return null
+  return [root, ...root.getElementsByTagName('*')].find((element) => element.getAttribute('x:Name') === name) || null
+}
+
+function ensureDesignCanvas(document) {
+  const root = document.documentElement
+  const layout = root.localName === 'Window' ? root.firstElementChild : null
+  if (!layout) return null
+  let canvas = [...layout.children].find((child) => child.localName === 'Canvas' && child.getAttribute('x:Name') === 'WpfStudioOverlay')
+  if (!canvas) {
+    canvas = document.createElementNS(layout.namespaceURI, 'Canvas')
+    canvas.setAttributeNS('http://schemas.microsoft.com/winfx/2006/xaml', 'x:Name', 'WpfStudioOverlay')
+    layout.appendChild(canvas)
+  }
+  return { canvas, path: [ [...root.children].indexOf(layout), [...layout.children].indexOf(canvas) ] }
 }
 
 function prettyXml(xml) {
@@ -124,7 +148,31 @@ function xamlText(element) {
   return element.getAttribute('Text') || element.getAttribute('Content') || ''
 }
 
-function XamlElement({ element, path, selectedPath, onSelect, onDrop, onDragStart, onAction, runtimeText }) {
+function csharpHandlerBody(source, handler) {
+  if (!handler) return ''
+  const escaped = handler.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+  const match = new RegExp(`\\b${escaped}\\s*\\([^)]*\\)\\s*\\{`, 'm').exec(source)
+  if (!match) return ''
+  let depth = 1
+  let quote = ''
+  let body = ''
+  for (let index = match.index + match[0].length; index < source.length; index += 1) {
+    const character = source[index]
+    if (quote) {
+      if (character === '\\') { body += character + (source[index + 1] || ''); index += 1; continue }
+      if (character === quote) quote = ''
+      body += character
+      continue
+    }
+    if (character === '"' || character === "'") { quote = character; body += character; continue }
+    if (character === '{') depth += 1
+    if (character === '}' && --depth === 0) return body
+    body += character
+  }
+  return ''
+}
+
+function XamlElement({ element, path, selectedPath, onSelect, onDrop, onDragStart, onAction, runtimeText, runtimeProperties }) {
   const tag = element.localName
   const children = visibleElementChildren(element)
   const active = path.join('.') === selectedPath.join('.')
@@ -134,11 +182,13 @@ function XamlElement({ element, path, selectedPath, onSelect, onDrop, onDragStar
     style: xamlStyle(element),
     onClick: (event) => { event.stopPropagation(); onSelect(path) },
     onDragOver: (event) => { event.preventDefault(); event.stopPropagation() },
-    onDrop: (event) => { event.stopPropagation(); onDrop(event, path) },
-    onDragStart: (event) => { event.stopPropagation(); event.dataTransfer.setData('application/x-wpf-node', JSON.stringify(path)); onDragStart(path) },
+    onDrop: (event) => { event.stopPropagation(); onDrop(event, path, true) },
+    onDragStart: (event) => { event.stopPropagation(); event.dataTransfer.setData('application/x-wpf-node', JSON.stringify(path)); onDragStart(path, event, event.currentTarget.getBoundingClientRect()) },
     draggable: tag !== 'Window',
   }
-  const renderChildren = () => children.map(({ element: child, index }) => <XamlElement key={`${path.join('.')}-${index}`} element={child} path={[...path, index]} selectedPath={selectedPath} onSelect={onSelect} onDrop={onDrop} onDragStart={onDragStart} onAction={onAction} runtimeText={runtimeText} />)
+  const renderChildren = () => children.map(({ element: child, index }) => <XamlElement key={`${path.join('.')}-${index}`} element={child} path={[...path, index]} selectedPath={selectedPath} onSelect={onSelect} onDrop={onDrop} onDragStart={onDragStart} onAction={onAction} runtimeText={runtimeText} runtimeProperties={runtimeProperties} />)
+  const runtime = runtimeProperties[element.getAttribute('x:Name')] || {}
+  const runtimeStyle = runtime.Visibility === 'Collapsed' ? { display: 'none' } : runtime.Visibility === 'Hidden' ? { visibility: 'hidden' } : undefined
 
   if (tag === 'Window') return <div className="wpf-preview-window" style={{ width: Math.min(Number(element.getAttribute('Width')) || 540, 920), minHeight: Math.min(Number(element.getAttribute('Height')) || 360, 720) }}><div className="wpf-preview-titlebar"><span className="wpf-title-icon">▣</span>{element.getAttribute('Title') || 'Window'}<span className="wpf-title-actions">—　□　×</span></div><div className="wpf-preview-window-body">{renderChildren()}</div></div>
   if (tag === 'Grid') {
@@ -151,14 +201,14 @@ function XamlElement({ element, path, selectedPath, onSelect, onDrop, onDragStar
     const overlay = element.getAttribute('x:Name') === 'WpfStudioOverlay'
     return <div {...common} className={`${common.className} ${overlay ? 'wpf-free-canvas' : 'wpf-canvas-control'}`}>{renderChildren()}</div>
   }
-  if (tag === 'TextBlock' || tag === 'Label') return <div {...common} className={`${common.className} wpf-text-control`}>{runtimeText[element.getAttribute('x:Name')] ?? (xamlText(element) || renderChildren())}</div>
-  if (tag === 'Button') return <button {...common} type="button" className={`${common.className} wpf-button-control`} onClick={(event) => { common.onClick(event); onAction(element.getAttribute('Click'), xamlText(element)) }}>{xamlText(element) || 'Button'}</button>
-  if (tag === 'TextBox') return <input {...common} className={`${common.className} wpf-input-control`} defaultValue={element.getAttribute('Text') || ''} placeholder={element.getAttribute('ToolTip') || ''} readOnly={element.getAttribute('IsReadOnly') === 'True'} />
-  if (tag === 'CheckBox' || tag === 'RadioButton') return <label {...common} className={`${common.className} wpf-check-control`}><input type={tag === 'CheckBox' ? 'checkbox' : 'radio'} defaultChecked={element.getAttribute('IsChecked') === 'True'} />{xamlText(element) || tag}</label>
-  if (tag === 'ComboBox' || tag === 'ListBox') return <select {...common} className={`${common.className} wpf-input-control`} size={tag === 'ListBox' ? Math.min(Math.max(children.length, 2), 5) : undefined}>{children.map(({ element: child, index }) => <option key={index}>{xamlText(child) || `Element ${index + 1}`}</option>)}</select>
+  if (tag === 'TextBlock' || tag === 'Label') return <div {...common} style={{ ...common.style, ...runtimeStyle }} className={`${common.className} wpf-text-control`}>{runtimeText[element.getAttribute('x:Name')] ?? (xamlText(element) || renderChildren())}</div>
+  if (tag === 'Button') return <button {...common} style={{ ...common.style, ...runtimeStyle }} disabled={runtime.IsEnabled === false} type="button" className={`${common.className} wpf-button-control`} onClick={(event) => { common.onClick(event); onAction(element.getAttribute('Click'), xamlText(element)) }}>{xamlText(element) || 'Button'}</button>
+  if (tag === 'TextBox') return <input {...common} style={{ ...common.style, ...runtimeStyle }} disabled={runtime.IsEnabled === false} className={`${common.className} wpf-input-control`} value={runtime.Text ?? element.getAttribute('Text') ?? ''} onChange={(event) => onAction(element.getAttribute('TextChanged'), xamlText(element), { Text: event.target.value, name: element.getAttribute('x:Name') })} placeholder={element.getAttribute('ToolTip') || ''} readOnly={element.getAttribute('IsReadOnly') === 'True'} />
+  if (tag === 'CheckBox' || tag === 'RadioButton') return <label {...common} style={{ ...common.style, ...runtimeStyle }} className={`${common.className} wpf-check-control`}><input type={tag === 'CheckBox' ? 'checkbox' : 'radio'} checked={runtime.IsChecked ?? element.getAttribute('IsChecked') === 'True'} onChange={(event) => onAction(event.target.checked ? element.getAttribute('Checked') : element.getAttribute('Unchecked'), xamlText(element), { IsChecked: event.target.checked, name: element.getAttribute('x:Name') })} />{xamlText(element) || tag}</label>
+  if (tag === 'ComboBox' || tag === 'ListBox') return <select {...common} style={{ ...common.style, ...runtimeStyle }} disabled={runtime.IsEnabled === false} className={`${common.className} wpf-input-control`} size={tag === 'ListBox' ? Math.min(Math.max(children.length, 2), 5) : undefined} onChange={(event) => onAction(element.getAttribute('SelectionChanged'), xamlText(element), { SelectedIndex: event.target.selectedIndex, name: element.getAttribute('x:Name') })}>{children.map(({ element: child, index }) => <option key={index}>{xamlText(child) || `Element ${index + 1}`}</option>)}</select>
   if (tag === 'ComboBoxItem' || tag === 'ListBoxItem') return null
   if (tag === 'Border') return <div {...common} className={`${common.className} wpf-border-control`}>{renderChildren()}</div>
-  if (tag === 'Slider') return <input {...common} className={`${common.className} wpf-slider-control`} type="range" min={element.getAttribute('Minimum') || 0} max={element.getAttribute('Maximum') || 100} defaultValue={element.getAttribute('Value') || 50} />
+  if (tag === 'Slider') return <input {...common} style={{ ...common.style, ...runtimeStyle }} className={`${common.className} wpf-slider-control`} type="range" min={element.getAttribute('Minimum') || 0} max={element.getAttribute('Maximum') || 100} value={runtime.Value ?? element.getAttribute('Value') ?? 50} onChange={(event) => onAction(element.getAttribute('ValueChanged'), xamlText(element), { Value: Number(event.target.value), name: element.getAttribute('x:Name') })} />
   if (tag === 'ProgressBar') return <progress {...common} className={`${common.className} wpf-progress-control`} max={element.getAttribute('Maximum') || 100} value={element.getAttribute('Value') || 0} />
   return <div {...common} className={`${common.className} wpf-unsupported-control`}><span>{`<${tag}>`}</span>{renderChildren()}</div>
 }
@@ -168,6 +218,62 @@ function makeToolElement(document, type) {
   if (!snippet) return null
   const parsed = parseXml(`<Window xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation">${snippet}</Window>`)
   return parsed.document?.documentElement.children.item(0) || null
+}
+
+function makeToolboxDragPreview(type) {
+  const toolDocument = parseXml(`<Window xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation">${Object.values(TOOLBOX).flat().find(([name]) => name === type)?.[1] || ''}</Window>`).document
+  const source = toolDocument?.documentElement.firstElementChild
+  if (!source) return null
+  const label = xamlText(source) || type
+  const preview = document.createElement('div')
+  preview.className = 'wpf-drag-preview-host'
+  Object.assign(preview.style, { position: 'fixed', left: '-10000px', top: '-10000px', width: 'max-content', padding: '4px', background: '#fafafa', color: '#24242b' })
+
+  const tagClass = {
+    Button: 'wpf-button-control', TextBlock: 'wpf-text-control', TextBox: 'wpf-input-control',
+    CheckBox: 'wpf-check-control', RadioButton: 'wpf-check-control', ComboBox: 'wpf-input-control',
+    ListBox: 'wpf-input-control', Slider: 'wpf-slider-control', ProgressBar: 'wpf-progress-control',
+    Grid: 'wpf-grid-container', StackPanel: source.getAttribute('Orientation') === 'Horizontal' ? 'wpf-stack-horizontal' : 'wpf-stack-vertical',
+    WrapPanel: 'wpf-stack-horizontal', DockPanel: 'wpf-stack-vertical', Border: 'wpf-border-control', Canvas: 'wpf-canvas-control',
+  }[type] || 'wpf-unsupported-control'
+  let control
+  if (type === 'Button') {
+    control = document.createElement('button'); control.type = 'button'; control.textContent = label
+  } else if (type === 'TextBlock') {
+    control = document.createElement('div'); control.textContent = label
+  } else if (type === 'TextBox') {
+    control = document.createElement('input'); control.value = source.getAttribute('Text') || 'Wpisz tekst'
+  } else if (type === 'CheckBox' || type === 'RadioButton') {
+    control = document.createElement('label')
+    const input = document.createElement('input'); input.type = type === 'CheckBox' ? 'checkbox' : 'radio'
+    control.append(input, document.createTextNode(label))
+  } else if (type === 'ComboBox' || type === 'ListBox') {
+    control = document.createElement('select')
+    if (type === 'ListBox') control.size = 2
+    for (const optionText of ['Element 1', 'Element 2']) { const option = document.createElement('option'); option.textContent = optionText; control.append(option) }
+  } else if (type === 'Slider') {
+    control = document.createElement('input'); control.type = 'range'; control.value = '50'
+  } else if (type === 'ProgressBar') {
+    control = document.createElement('progress'); control.max = 100; control.value = 65
+  } else {
+    control = document.createElement('div')
+    if (type === 'Border') control.textContent = 'Panel'
+    else if (['Grid', 'StackPanel', 'WrapPanel', 'DockPanel', 'Canvas'].includes(type)) {
+      const child = visibleElementChildren(source)[0]?.element
+      if (child) {
+        const childPreview = document.createElement('div')
+        childPreview.className = `wpf-design-control ${child.localName === 'Button' ? 'wpf-button-control' : 'wpf-text-control'}`
+        childPreview.textContent = xamlText(child) || child.localName
+        Object.assign(childPreview.style, xamlStyle(child))
+        control.append(childPreview)
+      }
+    } else control.textContent = `<${type}>`
+  }
+  control.className = `wpf-design-control ${tagClass}`
+  Object.assign(control.style, xamlStyle(source))
+  preview.append(control)
+  document.body.append(preview)
+  return preview
 }
 
 function elementIsContainer(element) {
@@ -253,6 +359,7 @@ export default function WpfStudio({ item, mode, xaml, onXamlChange }) {
   const [openFiles, setOpenFiles] = useState(['main-xaml'])
   const [selectedPath, setSelectedPath] = useState([])
   const [runtimeText, setRuntimeText] = useState({})
+  const [runtimeProperties, setRuntimeProperties] = useState({})
   const [consoleLines, setConsoleLines] = useState(['WPF Studio gotowe. Edytuj XAML lub przeciągnij kontrolkę z Toolboxa.'])
   const [consoleOpen, setConsoleOpen] = useState(true)
   const [runStatus, setRunStatus] = useState('Zapisano lokalnie')
@@ -263,15 +370,18 @@ export default function WpfStudio({ item, mode, xaml, onXamlChange }) {
   const [search, setSearch] = useState('')
   const [showOutput, setShowOutput] = useState('Konsola')
   const lastDraggedPath = useRef(null)
+  const dragOffset = useRef({ x: 0, y: 0 })
   const saveTimer = useRef(null)
   const parsed = useMemo(() => parseXml(xaml), [xaml])
   const selectedNode = parsed.root ? nodeAtPath(parsed.root, selectedPath) : null
   const selectedName = selectedNode?.getAttribute('x:Name') || ''
+  const baseFiles = BASE_FILES.map((file) => files.find((entry) => entry.id === file.id) || file)
+  const extraFiles = files.filter((file) => !BASE_FILES.some((entry) => entry.id === file.id))
   const fileList = [
-    ...BASE_FILES,
+    ...baseFiles,
     { id: 'main-xaml', name: 'MainWindow.xaml', type: 'xaml', content: xaml },
     { id: 'main-cs', name: 'MainWindow.xaml.cs', type: 'cs', content: codeBehind },
-    ...files,
+    ...extraFiles,
   ]
   const activeFile = fileList.find((file) => file.id === activeFileId) || fileList[2]
   const propertyChoices = {
@@ -287,6 +397,8 @@ export default function WpfStudio({ item, mode, xaml, onXamlChange }) {
     setActiveFileId('main-xaml')
     setOpenFiles(['main-xaml'])
     setSelectedPath([])
+    setRuntimeText({})
+    setRuntimeProperties({})
     setConsoleLines(['WPF Studio gotowe. Edytuj XAML lub przeciągnij kontrolkę z Toolboxa.'])
     setFiles(readFiles(`wpf-studio-files-${item.id}`, []))
   }, [item.id, item.codeBehind])
@@ -313,7 +425,9 @@ export default function WpfStudio({ item, mode, xaml, onXamlChange }) {
   function setContent(file, next) {
     if (file.id === 'main-xaml') onXamlChange(next)
     else if (file.id === 'main-cs') setCodeBehind(next)
-    else setFiles((current) => current.map((entry) => entry.id === file.id ? { ...entry, content: next } : entry))
+    else setFiles((current) => current.some((entry) => entry.id === file.id)
+      ? current.map((entry) => entry.id === file.id ? { ...entry, content: next } : entry)
+      : [...current, { id: file.id, name: file.name, type: file.type, content: next }])
   }
 
   function editProperty(name, value) {
@@ -324,81 +438,83 @@ export default function WpfStudio({ item, mode, xaml, onXamlChange }) {
     }))
   }
 
-  function addElement(type, targetPath = selectedPath) {
+  function addElement(type, targetPath = selectedPath, dropEvent = null) {
     if (!parsed.document || !parsed.root) return
     const document = parseXml(xaml).document
     if (!document) return
     const root = document.documentElement
     const target = nodeAtPath(root, targetPath)
-    const destination = target?.localName === 'Window' ? target.firstElementChild || target : elementIsContainer(target) ? target : target?.parentElement || root.firstElementChild || root
+    const designCanvas = dropEvent ? ensureDesignCanvas(document) : null
+    const destination = designCanvas?.canvas || (target?.localName === 'Window' ? target.firstElementChild || target : elementIsContainer(target) ? target : target?.parentElement || root.firstElementChild || root)
+    const destinationPath = designCanvas?.path || (target?.localName === 'Window' && target.firstElementChild ? [...targetPath, 0] : elementIsContainer(target) ? targetPath : targetPath.slice(0, -1))
     const newNode = makeToolElement(document, type)
     if (!newNode) return
     const imported = document.importNode(newNode, true)
     if (destination.localName === 'Canvas') {
-      const offset = destination.children.length * 22 + 16
-      imported.setAttribute('Canvas.Left', String(offset))
-      imported.setAttribute('Canvas.Top', String(offset))
+      const coordinatePath = designCanvas?.path.slice(0, 1) || destinationPath
+      const bounds = dropEvent && window.document.querySelector(`[data-xaml-path="${coordinatePath.join('.')}"]`)?.getBoundingClientRect()
+      const left = bounds ? Math.max(0, Math.round(dropEvent.clientX - bounds.left - dragOffset.current.x)) : destination.children.length * 22 + 16
+      const top = bounds ? Math.max(0, Math.round(dropEvent.clientY - bounds.top - dragOffset.current.y)) : destination.children.length * 22 + 16
+      imported.setAttribute('Canvas.Left', String(left))
+      imported.setAttribute('Canvas.Top', String(top))
     }
     destination.appendChild(imported)
     const updated = serialize(document)
     const childIndex = [...destination.children].indexOf(imported)
-    const parentPath = target?.localName === 'Window' && target.firstElementChild ? [...targetPath, 0] : elementIsContainer(target) ? targetPath : targetPath.slice(0, -1)
-    setSelectedPath([...parentPath, childIndex])
+    setSelectedPath([...destinationPath, childIndex])
     onXamlChange(updated)
     setConsoleLines((current) => [`Dodano ${type} do ${destination.localName}.`, ...current].slice(0, 80))
   }
 
-  function moveElement(event, targetPath) {
+  function moveElement(event, targetPath, freePlace = false) {
     event.preventDefault()
     const draggedControl = event.dataTransfer.getData('application/x-wpf-control')
-    if (draggedControl) { addElement(draggedControl, targetPath); return }
+    if (draggedControl) { addElement(draggedControl, targetPath, event); return }
     const sourcePath = (() => { try { return JSON.parse(event.dataTransfer.getData('application/x-wpf-node')) } catch { return lastDraggedPath.current } })()
     if (!sourcePath || !parsed.document || sourcePath.length === 0 || sourcePath.join('.') === targetPath.join('.')) return
     const document = parseXml(xaml).document
     const root = document?.documentElement
     const source = root && nodeAtPath(root, sourcePath)
     const target = root && nodeAtPath(root, targetPath)
-    if (!source || !target || source.contains(target)) return
-    const windowNode = root.localName === 'Window' ? root : root.getElementsByTagName('Window').item(0)
-    const rootLayout = windowNode?.firstElementChild
-    if (!rootLayout || source === rootLayout || source.contains(rootLayout)) return
-    let canvas = [...rootLayout.children].find((child) => child.localName === 'Canvas' && child.getAttribute('x:Name') === 'WpfStudioOverlay')
-    if (!canvas) {
-      canvas = document.createElementNS(rootLayout.namespaceURI, 'Canvas')
-      canvas.setAttributeNS('http://schemas.microsoft.com/winfx/2006/xaml', 'x:Name', 'WpfStudioOverlay')
-      rootLayout.appendChild(canvas)
-    }
-    const bounds = window.document.querySelector('.wpf-preview-window-body > [data-xaml-path="0"]')?.getBoundingClientRect()
-      || window.document.querySelector('.wpf-preview-window-body')?.getBoundingClientRect()
-      || { left: 0, top: 0 }
-    const liveSource = window.document.querySelector(`[data-xaml-path="${sourcePath.join('.')}"]`)
-    const sourceBounds = liveSource?.getBoundingClientRect()
-    const x = Math.max(0, Math.min(Math.round(bounds.width - (sourceBounds?.width || 0)), Math.round(event.clientX - bounds.left)))
-    const y = Math.max(0, Math.min(Math.round(bounds.height - (sourceBounds?.height || 0)), Math.round(event.clientY - bounds.top)))
+    if (!source || !target || source === root || source.contains(target)) return
+    const designCanvas = ensureDesignCanvas(document)
+    const destination = designCanvas?.canvas || (elementIsContainer(target) ? target : target.parentElement)
+    if (!destination || source === destination || source.contains(destination)) return
+    const destinationPath = designCanvas?.path || (elementIsContainer(target) ? targetPath : targetPath.slice(0, -1))
     source.remove()
-    source.setAttribute('Canvas.Left', String(x))
-    source.setAttribute('Canvas.Top', String(y))
-    canvas.appendChild(source)
-    const layoutPath = [...windowNode.children].indexOf(rootLayout)
-    const canvasPath = [...rootLayout.children].indexOf(canvas)
-    const newPath = [layoutPath, canvasPath, [...canvas.children].indexOf(source)]
+    if (destination.localName === 'Canvas') {
+      const coordinatePath = designCanvas?.path.slice(0, 1) || destinationPath
+      const bounds = window.document.querySelector(`[data-xaml-path="${coordinatePath.join('.')}"]`)?.getBoundingClientRect()
+      if (bounds) {
+        source.setAttribute('Canvas.Left', String(Math.max(0, Math.round(event.clientX - bounds.left - dragOffset.current.x))))
+        source.setAttribute('Canvas.Top', String(Math.max(0, Math.round(event.clientY - bounds.top - dragOffset.current.y))))
+      }
+    } else if (destination.localName === 'Grid') {
+      const bounds = window.document.querySelector(`[data-xaml-path="${destinationPath.join('.')}"]`)?.getBoundingClientRect()
+      const columns = [...destination.children].filter((child) => child.localName === 'ColumnDefinition').length || 1
+      const rows = [...destination.children].filter((child) => child.localName === 'RowDefinition').length || 1
+      if (bounds?.width && bounds?.height) {
+        source.setAttribute('Grid.Column', String(Math.min(columns - 1, Math.floor((event.clientX - bounds.left) / (bounds.width / columns)))))
+        source.setAttribute('Grid.Row', String(Math.min(rows - 1, Math.floor((event.clientY - bounds.top) / (bounds.height / rows)))))
+      }
+    } else if (destination.localName !== 'Canvas') {
+      source.removeAttribute('Canvas.Left')
+      source.removeAttribute('Canvas.Top')
+    }
+    destination.appendChild(source)
+    const newPath = [...destinationPath, [...destination.children].indexOf(source)]
     setSelectedPath(newPath)
     onXamlChange(serialize(document))
-    setConsoleLines((current) => [`Przesunięto <${source.localName}> na pozycję ${x}, ${y} w oknie.`, ...current].slice(0, 80))
+    setConsoleLines((current) => [`Przeniesiono <${source.localName}> do ${destination.localName}.`, ...current].slice(0, 80))
   }
 
   function dropDesignSurface(event) {
     if (event.dataTransfer.getData('application/x-wpf-node')) {
-      moveElement(event, [])
+      moveElement(event, [], true)
       return
     }
-    dropToolbox(event)
-  }
-
-  function dropToolbox(event) {
-    event.preventDefault()
     const type = event.dataTransfer.getData('application/x-wpf-control')
-    if (type) addElement(type, selectedPath)
+    if (type) addElement(type, selectedPath, event)
   }
 
   function addFile() {
@@ -447,17 +563,50 @@ export default function WpfStudio({ item, mode, xaml, onXamlChange }) {
       return
     }
     setRuntimeText({})
+    setRuntimeProperties({})
     setShowOutput('Konsola')
-    setConsoleLines((current) => ['Podgląd XAML odświeżony. Ten tryb renderuje obsługiwane kontrolki; nie kompiluje C#/.NET.', ...current].slice(0, 80))
+    setConsoleLines((current) => ['Podgląd uruchomiony. Zdarzenia C# obsługują przypisania Text, IsEnabled, Visibility, IsChecked, SelectedIndex i Value oraz MessageBox.Show/Console.WriteLine. Pełna kompilacja jest dostępna po eksporcie projektu .NET.', ...current].slice(0, 80))
   }
 
-  function handleAction(handler, label) {
-    if (!handler) { setConsoleLines((current) => [`Kliknięto ${label || 'kontrolkę'}. Brak przypisanego zdarzenia Click.`, ...current].slice(0, 80)); return }
-    const escaped = handler.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
-    const body = codeBehind.match(new RegExp(`\\b${escaped}\\s*\\([^)]*\\)\\s*\\{([\\s\\S]*?)\\n\\s*\\}`))?.[1] || ''
-    const assignment = [...body.matchAll(/([A-Za-z_]\w*)\.Text\s*=\s*["']([^"']*)["']/g)].at(-1)
-    if (assignment) setRuntimeText((current) => ({ ...current, [assignment[1]]: assignment[2] }))
-    setConsoleLines((current) => [`${handler}(${assignment ? `ustawiono tekst ${assignment[1]}` : 'obsłużono zdarzenie w trybie podglądu'}).`, ...current].slice(0, 80))
+  function handleAction(handler, label, eventValue = null) {
+    if (eventValue?.name) setRuntimeProperties((current) => ({ ...current, [eventValue.name]: { ...current[eventValue.name], ...Object.fromEntries(Object.entries(eventValue).filter(([key]) => key !== 'name')) } }))
+    if (!handler) {
+      if (!eventValue) setConsoleLines((current) => [`Kliknięto ${label || 'kontrolkę'}. Brak przypisanego zdarzenia.`, ...current].slice(0, 80))
+      return
+    }
+    const body = csharpHandlerBody(codeBehind, handler)
+    if (!body) {
+      setConsoleLines((current) => [`Nie znaleziono metody C# ${handler}.`, ...current].slice(0, 80))
+      return
+    }
+    const statements = body.replace(/\/\/[^\n]*/g, '').split(';').map((line) => line.trim()).filter(Boolean)
+    const logs = []
+    const assignedTexts = {}
+    for (const statement of statements) {
+      const message = statement.match(/MessageBox\.Show\s*\(\s*"((?:\\.|[^"])*)"/)
+      if (message) { logs.push(`MessageBox: ${message[1].replace(/\\"/g, '"')}`); continue }
+      const output = statement.match(/Console\.WriteLine\s*\(\s*"((?:\\.|[^"])*)"\s*\)/)
+      if (output) { logs.push(output[1]); continue }
+      const assignment = statement.match(/(?:this\.)?([A-Za-z_]\w*)\.(Text|IsEnabled|Visibility|IsChecked|SelectedIndex|Value)\s*=\s*(.+)$/)
+      if (!assignment) continue
+      const [, name, property, expression] = assignment
+      const literal = expression.trim().match(/^(?:@)?"((?:\\.|[^"])*)"$/)
+      const ref = expression.trim().match(/^(?:this\.)?([A-Za-z_]\w*)\.(Text|IsChecked|SelectedIndex|Value)$/)
+      let value = literal ? literal[1].replace(/\\"/g, '"').replace(/\\n/g, '\n')
+        : ref ? (ref[2] === 'Text' && assignedTexts[ref[1]] !== undefined ? assignedTexts[ref[1]] : eventValue?.name === ref[1] && eventValue[ref[2]] !== undefined ? eventValue[ref[2]] : runtimeProperties[ref[1]]?.[ref[2]] ?? (ref[2] === 'Text' ? findNamedElement(parsed.root, ref[1])?.getAttribute('Text') ?? '' : undefined))
+          : expression.trim() === 'true' ? true : expression.trim() === 'false' ? false
+            : expression.trim().match(/^Visibility\.(Visible|Hidden|Collapsed)$/)?.[1]
+              ?? (Number.isFinite(Number(expression.trim())) && expression.trim() !== '' ? Number(expression.trim()) : undefined)
+      if (value === undefined) { logs.push(`Podgląd nie obsługuje jeszcze wyrażenia: ${expression.trim()}`); continue }
+      const nextValue = property === 'Text' ? String(value) : value
+      if (property === 'Text') {
+        assignedTexts[name] = nextValue
+        setRuntimeText((current) => ({ ...current, [name]: nextValue }))
+      }
+      setRuntimeProperties((current) => ({ ...current, [name]: { ...current[name], [property]: nextValue } }))
+      logs.push(`Ustawiono ${name}.${property} = ${String(value)}`)
+    }
+    setConsoleLines((current) => [`Wykonano ${handler} w podglądzie.${logs.length ? ` ${logs.join(' · ')}` : ''}`, ...current].slice(0, 80))
   }
 
   function exportFile() {
@@ -476,10 +625,9 @@ export default function WpfStudio({ item, mode, xaml, onXamlChange }) {
       const body = windowCode.replace(/^\s*using\s+[^;]+;\s*$/gm, '').replace(/^\s*namespace\s+[^;{]+;?\s*$/gm, '').trim()
       windowCode = `using System.Windows;\n\nnamespace WpfCourse;\n\npublic partial class MainWindow : Window\n{\n    public MainWindow() => InitializeComponent();\n${body ? `${body.split('\n').map((line) => `    ${line}`).join('\n')}\n` : ''}}`
     }
-    const app = files.find((file) => file.id === 'app-xaml')?.content || BASE_FILES[0].content
-    const appCs = files.find((file) => file.id === 'app-cs')?.content || BASE_FILES[1].content
+    const [app, appCs] = baseFiles.map((file) => file.content)
     const csproj = `<Project Sdk="Microsoft.NET.Sdk">\n  <PropertyGroup>\n    <OutputType>WinExe</OutputType>\n    <TargetFramework>net8.0-windows</TargetFramework>\n    <UseWPF>true</UseWPF>\n    <Nullable>enable</Nullable>\n    <ImplicitUsings>enable</ImplicitUsings>\n  </PropertyGroup>\n</Project>`
-    const extra = files.filter((file) => !['app-xaml', 'app-cs'].includes(file.id)).map((file) => [file.name, file.content])
+    const extra = extraFiles.map((file) => [file.name, file.content])
     const entries = [
       ['WpfCourse/WpfCourse.csproj', csproj],
       ['WpfCourse/App.xaml', app],
@@ -516,16 +664,24 @@ export default function WpfStudio({ item, mode, xaml, onXamlChange }) {
       <aside className="wpf-studio-left">
         <div className="wpf-studio-section-title"><span>EKSPLOATATOR ROZWIĄZAŃ</span><button aria-label="Nowy plik" onClick={() => setDialog('new-file')}>＋</button></div>
         <div className="wpf-solution-node">⌄　Solution 'WpfCourse'</div><div className="wpf-project-node">⌄　WpfCourse</div><div className="wpf-dependency-node">›　Dependencies</div>
-        {BASE_FILES.map((file) => renderFileTree(file, 1))}{renderFileTree({ id: 'main-xaml', name: 'MainWindow.xaml', type: 'xaml' }, 1)}{renderFileTree({ id: 'main-cs', name: 'MainWindow.xaml.cs', type: 'cs' }, 2)}{files.map((file) => renderFileTree(file, 1))}
+        {baseFiles.map((file) => renderFileTree(file, 1))}{renderFileTree({ id: 'main-xaml', name: 'MainWindow.xaml', type: 'xaml' }, 1)}{renderFileTree({ id: 'main-cs', name: 'MainWindow.xaml.cs', type: 'cs' }, 2)}{extraFiles.map((file) => renderFileTree(file, 1))}
         <div className="wpf-left-separator" />
         <div className="wpf-studio-section-title"><span>TOOLBOX</span><span>⌕</span></div><input className="wpf-toolbox-search" aria-label="Szukaj kontrolki" placeholder="Szukaj…" value={search} onChange={(event) => setSearch(event.target.value)} />
-        {Object.entries(shownToolbox).map(([group, entries]) => <section key={group} className="wpf-toolbox-group"><button className="wpf-toolbox-heading" onClick={() => setExpanded((current) => ({ ...current, [group]: !current[group] }))}>{expanded[group] ? '⌄' : '›'}　{group}</button>{expanded[group] && entries.map(([name, snippet]) => <button key={name} draggable className="wpf-toolbox-control" onClick={() => addElement(name)} onDragStart={(event) => event.dataTransfer.setData('application/x-wpf-control', name)} title="Kliknij lub przeciągnij do projektanta"><span>{name === 'TextBlock' ? 'T' : name === 'Button' ? '▣' : name === 'Grid' ? '▦' : '◇'}</span>{name}<small>{snippet.slice(1).split(/[\s/>]/)[0]}</small></button>)}</section>)}
+        {Object.entries(shownToolbox).map(([group, entries]) => <section key={group} className="wpf-toolbox-group"><button className="wpf-toolbox-heading" onClick={() => setExpanded((current) => ({ ...current, [group]: !current[group] }))}>{expanded[group] ? '⌄' : '›'}　{group}</button>{expanded[group] && entries.map(([name, snippet]) => <button key={name} draggable className="wpf-toolbox-control" onClick={() => addElement(name)} onDragStart={(event) => {
+          event.dataTransfer.setData('application/x-wpf-control', name)
+          dragOffset.current = { x: 12, y: 12 }
+          const ghost = makeToolboxDragPreview(name)
+          if (ghost) {
+            event.dataTransfer.setDragImage(ghost, dragOffset.current.x, dragOffset.current.y)
+            window.setTimeout(() => ghost.remove(), 1000)
+          }
+        }} title="Kliknij lub przeciągnij do projektanta"><span>{name === 'TextBlock' ? 'T' : name === 'Button' ? '▣' : name === 'Grid' ? '▦' : '◇'}</span>{name}<small>{snippet.slice(1).split(/[\s/>]/)[0]}</small></button>)}</section>)}
       </aside>
       <main className="wpf-studio-center">
         <div className="wpf-design-tabs"><div className="wpf-design-file"><span>X</span>{mode === 'tasks' ? 'MainWindow.xaml' : 'Przyklad.xaml'}<i>●</i></div><div className="wpf-view-switch"><button className="wpf-view-current">Projektant</button><button onClick={() => openFile('main-xaml')}>XAML</button></div></div>
         <div className="wpf-design-caption"><strong>Projektant WPF</strong><span>Przeciągnij i upuść kontrolkę w dowolnym miejscu okna</span><button type="button" onClick={() => setSelectedPath([])}>Okno</button></div>
         <div className="wpf-design-surface" onDragOver={(event) => event.preventDefault()} onDrop={dropDesignSurface}>
-          {parsed.error ? <div className="wpf-xml-error"><strong>Błąd w pliku XAML</strong><span>{parsed.error}</span></div> : parsed.root?.localName !== 'Window' ? <div className="wpf-xml-error"><strong>Projektant obsługuje Window</strong><span>Edytuj ten plik jako kod albo otwórz MainWindow.xaml.</span></div> : <XamlElement element={parsed.root} path={[]} selectedPath={selectedPath} onSelect={setSelectedPath} onDrop={moveElement} onDragStart={(path) => { lastDraggedPath.current = path }} onAction={handleAction} runtimeText={runtimeText} />}
+          {parsed.error ? <div className="wpf-xml-error"><strong>Błąd w pliku XAML</strong><span>{parsed.error}</span></div> : parsed.root?.localName !== 'Window' ? <div className="wpf-xml-error"><strong>Projektant obsługuje Window</strong><span>Edytuj ten plik jako kod albo otwórz MainWindow.xaml.</span></div> : <XamlElement element={parsed.root} path={[]} selectedPath={selectedPath} onSelect={setSelectedPath} onDrop={moveElement} onDragStart={(path, event, bounds) => { lastDraggedPath.current = path; dragOffset.current = { x: event.clientX - bounds.left, y: event.clientY - bounds.top } }} onAction={handleAction} runtimeText={runtimeText} runtimeProperties={runtimeProperties} />}
         </div>
         <section className={`wpf-build-console ${consoleOpen ? 'wpf-console-open' : ''}`}>
           <div className="wpf-console-heading"><div><button onClick={() => setConsoleOpen((open) => !open)}>{consoleOpen ? '⌄' : '›'}　OUTPUT</button>{['Konsola', 'Problemy', 'Terminal'].map((tab) => <button key={tab} className={showOutput === tab ? 'wpf-console-tab-active' : ''} onClick={() => { setShowOutput(tab); setConsoleOpen(true) }}>{tab}</button>)}</div><button aria-label="Wyczyść wyjście" onClick={() => setConsoleLines([])}>⌫</button></div>
@@ -540,12 +696,12 @@ export default function WpfStudio({ item, mode, xaml, onXamlChange }) {
           if (!node?.parentElement) return
           node.remove(); onXamlChange(serialize(document)); setSelectedPath(selectedPath.slice(0, -1))
         }}>Usuń zaznaczoną kontrolkę</button></>}</div>
-        <div className="wpf-right-panel wpf-editor-panel"><div className="wpf-editor-tabs">{openFiles.map((id) => { const file = fileList.find((entry) => entry.id === id); if (!file) return null; return <button key={id} className={activeFileId === id ? 'wpf-editor-tab-active' : ''} onClick={() => setActiveFileId(id)}><span>{file.type === 'xaml' ? 'X' : file.type === 'cs' ? 'C#' : '◇'}</span>{file.name}<i role="button" aria-label={`Zamknij ${file.name}`} onClick={(event) => { event.stopPropagation(); closeFile(id) }}>×</i></button> })}</div><div className="wpf-editor-actions"><span>{activeFile?.name}</span><div><button title="Undo" onClick={() => setConsoleLines((current) => ['Cofanie zmian jest dostępne skrótem Ctrl+Z w edytorze.', ...current])}>↶</button><button title="Pobierz plik" onClick={exportFile}>⇩</button><button title="Usuń plik" disabled={!activeFileId.startsWith('extra-')} onClick={() => { const file = fileList.find((entry) => entry.id === activeFileId); if (file) deleteFile(file) }}>⌫</button></div></div>
+        <div className="wpf-right-panel wpf-editor-panel"><div className="wpf-editor-tabs">{openFiles.map((id) => { const file = fileList.find((entry) => entry.id === id); if (!file) return null; return <button key={id} className={activeFileId === id ? 'wpf-editor-tab-active' : ''} onClick={() => setActiveFileId(id)}><span>{file.type === 'xaml' ? 'X' : file.type === 'cs' ? 'C#' : '◇'}</span>{file.name}<i role="button" aria-label={`Zamknij ${file.name}`} onClick={(event) => { event.stopPropagation(); closeFile(id) }}>×</i></button> })}</div><div className="wpf-editor-actions"><span>{activeFile?.name}{activeFile?.type === 'cs' ? ' · Podgląd: podstawowe akcje WPF; pełny C# po eksporcie .NET' : ''}</span><div><button title="Undo" onClick={() => setConsoleLines((current) => ['Cofanie zmian jest dostępne skrótem Ctrl+Z w edytorze.', ...current])}>↶</button><button title="Pobierz plik" onClick={exportFile}>⇩</button><button title="Usuń plik" disabled={!activeFileId.startsWith('extra-')} onClick={() => { const file = fileList.find((entry) => entry.id === activeFileId); if (file) deleteFile(file) }}>⌫</button></div></div>
           <CodeEditor label={`Edytor ${activeFile?.name || 'XAML'}`} value={contentOf(activeFile || fileList[2])} onChange={(value) => setContent(activeFile || fileList[2], value)} />
         </div>
       </aside>
     </div>
-    {treeMenu && <div className="wpf-tree-context" style={{ left: treeMenu.x, top: treeMenu.y }} onMouseLeave={() => setTreeMenu(null)}><button onClick={() => { renameFile(treeMenu.file); setTreeMenu(null) }}>Zmień nazwę</button><button onClick={() => { deleteFile(treeMenu.file); setTreeMenu(null) }}>Usuń</button></div>}
+    {treeMenu && <div className="wpf-tree-context" style={{ left: treeMenu.x, top: treeMenu.y }} onMouseLeave={() => setTreeMenu(null)}><button disabled={isProjectFile(treeMenu.file)} title={isProjectFile(treeMenu.file) ? PROJECT_FILE_NOTE : undefined} onClick={() => { renameFile(treeMenu.file); setTreeMenu(null) }}>Zmień nazwę</button><button disabled={isProjectFile(treeMenu.file)} title={isProjectFile(treeMenu.file) ? PROJECT_FILE_NOTE : undefined} onClick={() => { deleteFile(treeMenu.file); setTreeMenu(null) }}>Usuń</button></div>}
     {dialog === 'new-file' && <div className="wpf-modal-backdrop" role="presentation" onClick={() => setDialog(null)}><form className="wpf-new-file-dialog" role="dialog" aria-modal="true" aria-label="Nowy plik" onSubmit={(event) => { event.preventDefault(); addFile() }} onClick={(event) => event.stopPropagation()}><h2>Dodaj plik do projektu</h2><label>Nazwa pliku<input autoFocus value={newFileName} onChange={(event) => setNewFileName(event.target.value)} placeholder="Widok.xaml lub Model.cs" /></label><small>Obsługiwane typy: .xaml, .cs i zwykły plik tekstowy.</small><div><button type="button" onClick={() => setDialog(null)}>Anuluj</button><button type="submit">Utwórz plik</button></div></form></div>}
   </section>
 }

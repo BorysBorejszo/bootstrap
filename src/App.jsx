@@ -852,7 +852,11 @@ function App() {
   }
   function goHome() { navigateToPath('/'); setView('home') }
   function toggleHint() { if (hintVisible) { setHintVisible(false); setStrongHintVisible(false) } else setHintVisible(true) }
-  function resetAll() { setCompleted([]); setDrafts(Object.fromEntries([...tasks, ...reactTasks, ...pythonTasks, ...wpfTasks].map((entry) => [entry.id, entry.code]))); setStudyDrafts(Object.fromEntries([...studyLessons, ...reactLessons, ...pythonLessons, ...wpfLessons].map((entry) => [entry.id, entry.code]))); setActiveIndex(0); setCategoryId('buttons'); setStudyIndex(0); setTrack('bootstrap'); setMode('tasks'); navigateToPath(coursePath('bootstrap', 'buttons')); setTaskDescriptionOpen(true); setHintVisible(false); setStrongHintVisible(false) }
+  function resetCurrentCode() {
+    updateCode(item.code)
+    setAutocomplete(null)
+    setPythonInfo(null)
+  }
 
   const categoryTitle = activeTaskCategories.find((category) => category.id === categoryId)?.title || ''
   const workspaceViews = {
@@ -887,7 +891,7 @@ function App() {
     <ActiveWorkspace item={item} itemIndex={itemIndex} itemList={itemList} categoryTitle={categoryTitle}
       taskDescriptionOpen={taskDescriptionOpen} setTaskDescriptionOpen={setTaskDescriptionOpen} pythonSources={pythonSources}
       passed={passed} compileError={compileError} compileLoading={compileLoading} code={code} compiledExample={compiledExample}
-      PreviewErrorBoundary={PreviewErrorBoundary} resetAll={resetAll} gutterRef={gutterRef} editorRef={editorRef}
+      PreviewErrorBoundary={PreviewErrorBoundary} resetCurrentCode={resetCurrentCode} gutterRef={gutterRef} editorRef={editorRef}
       editorScroll={editorScroll} setEditorScroll={setEditorScroll} syntaxEnabled={syntaxEnabled} highlightCode={highlightCode}
       highlightPythonCode={highlightPythonCode}
       handleEditorKeyDown={handleEditorKeyDown} updateCaretPosition={updateCaretPosition} updateCode={updateCode}

@@ -1,7 +1,7 @@
 import React from 'react'
 import { EditorPane, LessonBrief, PreviewPane } from './WorkspaceComponents.jsx'
 
-function TrackWorkspace({ mode, track, item, itemIndex, itemList, categoryTitle, taskDescriptionOpen, setTaskDescriptionOpen, pythonSources, passed, compileError, compileLoading, code, compiledExample, PreviewErrorBoundary, resetAll, gutterRef, editorRef, editorScroll, setEditorScroll, syntaxEnabled, highlightCode, highlightPythonCode, handleEditorKeyDown, updateCaretPosition, updateCode, updateSuggestions, autocompleteEnabled, keepCaretVisible, autocomplete, acceptCompletion, caretPosition, pythonInfo, closePythonInfo, showPythonInfo }) {
+function TrackWorkspace({ mode, track, item, itemIndex, itemList, categoryTitle, taskDescriptionOpen, setTaskDescriptionOpen, pythonSources, passed, compileError, compileLoading, code, compiledExample, PreviewErrorBoundary, resetCurrentCode, gutterRef, editorRef, editorScroll, setEditorScroll, syntaxEnabled, highlightCode, highlightPythonCode, handleEditorKeyDown, updateCaretPosition, updateCode, updateSuggestions, autocompleteEnabled, keepCaretVisible, autocomplete, acceptCompletion, caretPosition, pythonInfo, closePythonInfo, showPythonInfo }) {
   return <>
     <LessonBrief mode={mode} track={track} itemIndex={itemIndex} itemList={itemList} categoryTitle={categoryTitle} item={item}
       taskDescriptionOpen={taskDescriptionOpen} setTaskDescriptionOpen={setTaskDescriptionOpen} pythonSources={pythonSources}
@@ -9,7 +9,7 @@ function TrackWorkspace({ mode, track, item, itemIndex, itemList, categoryTitle,
     <section className="ide-panels">
       <PreviewPane mode={mode} track={track} item={item} compileError={compileError} passed={passed}
         compileLoading={compileLoading} code={code} compiledExample={compiledExample} PreviewErrorBoundary={PreviewErrorBoundary} />
-      <EditorPane track={track} mode={mode} code={code} resetAll={resetAll} gutterRef={gutterRef} editorRef={editorRef}
+      <EditorPane track={track} mode={mode} code={code} resetCurrentCode={resetCurrentCode} gutterRef={gutterRef} editorRef={editorRef}
         editorScroll={editorScroll} setEditorScroll={setEditorScroll} syntaxEnabled={syntaxEnabled} highlightCode={highlightCode} highlightPythonCode={highlightPythonCode}
         handleEditorKeyDown={handleEditorKeyDown} updateCaretPosition={updateCaretPosition} updateCode={updateCode}
         updateSuggestions={updateSuggestions} autocompleteEnabled={autocompleteEnabled} keepCaretVisible={keepCaretVisible}
@@ -18,7 +18,7 @@ function TrackWorkspace({ mode, track, item, itemIndex, itemList, categoryTitle,
   </>
 }
 
-export function PythonWorkspace({ mode, item, itemIndex, itemList, categoryTitle, taskDescriptionOpen, setTaskDescriptionOpen, pythonSources, passed, compileError, compileLoading, code, resetAll, gutterRef, editorRef, editorScroll, setEditorScroll, syntaxEnabled, highlightCode, highlightPythonCode, handleEditorKeyDown, updateCaretPosition, updateCode, updateSuggestions, autocompleteEnabled, keepCaretVisible, autocomplete, acceptCompletion, caretPosition, pythonInfo, closePythonInfo, showPythonInfo }) {
+export function PythonWorkspace({ mode, item, itemIndex, itemList, categoryTitle, taskDescriptionOpen, setTaskDescriptionOpen, pythonSources, passed, compileError, compileLoading, code, resetCurrentCode, gutterRef, editorRef, editorScroll, setEditorScroll, syntaxEnabled, highlightCode, highlightPythonCode, handleEditorKeyDown, updateCaretPosition, updateCode, updateSuggestions, autocompleteEnabled, keepCaretVisible, autocomplete, acceptCompletion, caretPosition, pythonInfo, closePythonInfo, showPythonInfo }) {
   return <>
     <LessonBrief mode={mode} track="python" itemIndex={itemIndex} itemList={itemList} categoryTitle={categoryTitle} item={item}
       taskDescriptionOpen={taskDescriptionOpen} setTaskDescriptionOpen={setTaskDescriptionOpen} pythonSources={pythonSources}
@@ -38,7 +38,7 @@ export function PythonWorkspace({ mode, item, itemIndex, itemList, categoryTitle
       </aside>
       <div className="python-editor-column">
         <div className="python-editor-tabs"><span className="python-editor-tab-active"><i>Py</i>{mode === 'tasks' ? 'zadanie.py' : 'przyklad.py'}<b>×</b></span><span className="python-editor-tab-path">python-oop / {mode === 'tasks' ? 'tasks' : 'lessons'}</span><div className="python-assist-actions"><button type="button" aria-label="Pokaż podpowiedzi Python" title="Podpowiedzi Python (Ctrl+Space)" onMouseDown={(event) => event.preventDefault()} onClick={() => updateSuggestions(code, editorRef.current?.selectionStart || 0, editorRef.current, true)}>✦</button><button type="button" aria-label="Pokaż parametry Python" title="Parametry (Ctrl+P)" onMouseDown={(event) => event.preventDefault()} onClick={() => showPythonInfo('parameters')}>P()</button><button type="button" aria-label="Pokaż dokumentację Python" title="Dokumentacja (Ctrl+Q)" onMouseDown={(event) => event.preventDefault()} onClick={() => showPythonInfo('documentation')}>i</button></div></div>
-        <EditorPane track="python" mode={mode} code={code} resetAll={resetAll} gutterRef={gutterRef} editorRef={editorRef}
+        <EditorPane track="python" mode={mode} code={code} resetCurrentCode={resetCurrentCode} gutterRef={gutterRef} editorRef={editorRef}
           editorScroll={editorScroll} setEditorScroll={setEditorScroll} syntaxEnabled={syntaxEnabled} highlightCode={highlightCode} highlightPythonCode={highlightPythonCode}
           handleEditorKeyDown={handleEditorKeyDown} updateCaretPosition={updateCaretPosition} updateCode={updateCode}
           updateSuggestions={updateSuggestions} autocompleteEnabled={autocompleteEnabled} keepCaretVisible={keepCaretVisible}
