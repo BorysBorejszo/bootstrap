@@ -4,9 +4,11 @@ import * as monaco from 'monaco-editor/esm/vs/editor/editor.api.js'
 import 'monaco-editor/esm/vs/basic-languages/csharp/csharp.contribution.js'
 import 'monaco-editor/esm/vs/basic-languages/xml/xml.contribution.js'
 import EditorWorker from 'monaco-editor/esm/vs/editor/editor.worker.js?worker'
+import { connectEditors } from '../editorPrefs.js'
 import bootstrap from 'bootstrap/dist/css/bootstrap.css?inline'
 
 self.MonacoEnvironment = { getWorker: () => new EditorWorker() }
+connectEditors(monaco)
 
 monaco.languages.register({ id: 'lab-jsx' })
 monaco.languages.setLanguageConfiguration('lab-jsx', {
@@ -102,9 +104,9 @@ const rules = (c) => [['keyword', c.keyword], ['string', c.string], ['number', c
 const DARK = { text: 'DADAE0', keyword: 'C586C0', string: 'CE9178', number: 'B5CEA8', comment: '7F9F74', tag: '4EC9B0', attribute: '9CDCFE', function: 'DCDCAA' }
 const LIGHT = { text: '263247', keyword: '9C2BA0', string: 'A3440F', number: '0B6E4F', comment: '5C7A50', tag: '0B7A75', attribute: '1F5FA8', function: '7A5C00' }
 const BRACKETS = (color) => Object.fromEntries([1, 2, 3, 4, 5, 6].map((level) => [`editorBracketHighlight.foreground${level}`, color]))
-const dark = (background) => ({ ...BRACKETS('#DADAE0'), 'editor.background': background, 'editorGutter.background': background, 'editorLineNumber.foreground': '#62646E', 'editorLineNumber.activeForeground': '#B4B5BE', 'editorWidget.background': '#202126', 'editorSuggestWidget.background': '#202126', 'editorSuggestWidget.selectedBackground': '#3A3660' })
+const dark = (background) => ({ ...BRACKETS('#DADAE0'), 'editor.background': background, 'editorGutter.background': background, 'editorLineNumber.foreground': '#80828C', 'editorLineNumber.activeForeground': '#B4B5BE', 'editorWidget.background': '#202126', 'editorSuggestWidget.background': '#202126', 'editorSuggestWidget.selectedBackground': '#3A3660' })
 monaco.editor.defineTheme('lab-dark', { base: 'vs-dark', inherit: true, rules: rules(DARK), colors: dark('#15161a') })
 monaco.editor.defineTheme('lab-oled', { base: 'vs-dark', inherit: true, rules: rules(DARK), colors: dark('#000000') })
-monaco.editor.defineTheme('lab-light', { base: 'vs', inherit: true, rules: rules(LIGHT), colors: { ...BRACKETS('#263247'), 'editor.background': '#ffffff', 'editorLineNumber.foreground': '#8A94A5', 'editorSuggestWidget.selectedBackground': '#E2DFFA', 'editorSuggestWidget.selectedForeground': '#263247' } })
+monaco.editor.defineTheme('lab-light', { base: 'vs', inherit: true, rules: rules(LIGHT), colors: { ...BRACKETS('#263247'), 'editor.background': '#ffffff', 'editorLineNumber.foreground': '#667085', 'editorSuggestWidget.selectedBackground': '#E2DFFA', 'editorSuggestWidget.selectedForeground': '#263247' } })
 
 export { monaco }

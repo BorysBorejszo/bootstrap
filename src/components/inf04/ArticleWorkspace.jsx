@@ -10,7 +10,7 @@ export default function ArticleWorkspace({ item, mode, ...brief }) {
       {item.sections.map((section) => <section key={section.title}>
         <h2>{section.title}</h2>
         {section.text && <p>{section.text}</p>}
-        {section.table && <div className="article-table"><table><thead><tr>{section.table[0].map((cell, index) => <th key={index} scope="col">{cell}</th>)}</tr></thead><tbody>{section.table.slice(1).map((row) => <tr key={row[0]}>{row.map((cell, index) => index ? <td key={index}>{cell}</td> : <th key={index} scope="row">{cell}</th>)}</tr>)}</tbody></table></div>}
+        {section.table && <div className="article-table"><table><thead><tr>{section.table[0].map((cell, index) => cell ? <th key={index} scope="col">{cell}</th> : <td key={index} />)}</tr></thead><tbody>{section.table.slice(1).map((row) => <tr key={row[0]}>{row.map((cell, index) => index ? <td key={index}>{cell}</td> : <th key={index} scope="row">{cell}</th>)}</tr>)}</tbody></table></div>}
         {section.code && <pre tabIndex={0}><code>{section.code}</code></pre>}
         {section.list && <ul>{section.list.map((entry) => <li key={entry}>{entry}</li>)}</ul>}
         {section.after && <p>{section.after}</p>}

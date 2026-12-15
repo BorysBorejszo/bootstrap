@@ -1,5 +1,6 @@
 // WPF Studio: środowisko w układzie Visual Studio 2022 — edytor, projektant, debugger i uruchamianie aplikacji.
 import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { useSplitterValue } from '../../components/useSplitterValue.js'
 import './studio/studio.css'
 import { analyzeProject, classNameFor } from './studio/analysis.js'
 import { parseCSharp } from './studio/csharpParser.js'
@@ -71,7 +72,8 @@ function Splitter({ direction, onDrag, label }) {
     window.addEventListener('pointermove', move)
     window.addEventListener('pointerup', stop)
   }
-  return <div className={`ws-splitter ws-splitter-${direction}`} role="separator" aria-label={label} aria-orientation={direction === 'x' ? 'vertical' : 'horizontal'} tabIndex={0} onPointerDown={start} onKeyDown={(event) => { const step = { ArrowLeft: -12, ArrowUp: -12, ArrowRight: 12, ArrowDown: 12 }[event.key]; if (step) { event.preventDefault(); onDrag(step) } }} />
+  const own = useSplitterValue(direction)
+  return <div ref={own} className={`ws-splitter ws-splitter-${direction}`} role="separator" aria-label={label} aria-orientation={direction === 'x' ? 'vertical' : 'horizontal'} tabIndex={0} onPointerDown={start} onKeyDown={(event) => { const step = { ArrowLeft: -12, ArrowUp: -12, ArrowRight: 12, ArrowDown: 12 }[event.key]; if (step) { event.preventDefault(); onDrag(step) } }} />
 }
 
 function MenuBar({ menus }) {
@@ -194,7 +196,7 @@ export default function WpfStudio({ item, mode, xaml, onXamlChange, onCodeBehind
   useEffect(() => {
     if (!editorApi || !editorHost.current) return undefined
     const { monaco } = editorApi
-    const instance = monaco.editor.create(editorHost.current, { theme: themeName(), automaticLayout: true, fontFamily: '"Cascadia Mono", Consolas, "Courier New", monospace', fontSize: 13, lineHeight: 19, glyphMargin: true, tabSize: 4, insertSpaces: true, minimap: { enabled: layout.minimap }, scrollBeyondLastLine: false, bracketPairColorization: { enabled: false }, guides: { indentation: true }, suggestSelection: 'first', quickSuggestions: { other: true, strings: true, comments: false }, fixedOverflowWidgets: true, padding: { top: 4 }, renderLineHighlight: 'all', wordBasedSuggestions: 'off', formatOnPaste: false, linkedEditing: true, 'semanticHighlighting.enabled': false, occurrencesHighlight: 'singleFile', lightbulb: { enabled: 'on' }, accessibilitySupport: 'auto', ariaLabel: 'Edytor kodu WPF Studio' })
+    const instance = monaco.editor.create(editorHost.current, { theme: themeName(), automaticLayout: true, links: false, fontFamily: '"Cascadia Mono", Consolas, "Courier New", monospace', fontSize: 13, lineHeight: 19, glyphMargin: true, tabSize: 4, insertSpaces: true, minimap: { enabled: layout.minimap }, scrollBeyondLastLine: false, bracketPairColorization: { enabled: false }, guides: { indentation: true }, suggestSelection: 'first', quickSuggestions: { other: true, strings: true, comments: false }, fixedOverflowWidgets: true, padding: { top: 4 }, renderLineHighlight: 'all', wordBasedSuggestions: 'off', formatOnPaste: false, linkedEditing: true, 'semanticHighlighting.enabled': false, occurrencesHighlight: 'singleFile', lightbulb: { enabled: 'on' }, accessibilitySupport: 'auto', ariaLabel: 'Edytor kodu WPF Studio' })
     editor.current = instance
     setEditorReady(true)
     decorations.current = instance.createDecorationsCollection()
@@ -631,7 +633,7 @@ export default function WpfStudio({ item, mode, xaml, onXamlChange, onCodeBehind
     <div className="ws-body" style={{ gridTemplateColumns: `${layout.showLeft ? `${layout.left}px 4px` : '0 0'} minmax(0, 1fr) ${layout.showRight ? `4px ${layout.right}px` : '0 0'}` }}>
       <aside className="ws-side" hidden={!layout.showLeft}>{layout.showLeft && <><div className="ws-tabs" role="tablist">{[['toolbox', 'Przybornik'], ['outline', 'Struktura']].map(([id, label]) => <button type="button" role="tab" key={id} aria-selected={layout.leftTab === id} onClick={() => setLayout({ leftTab: id })}>{label}</button>)}</div>{layout.leftTab === 'toolbox' ? (isXaml ? <Toolbox onInsert={(type) => insertControl(type)} /> : <p className="ws-hint">Otwórz plik XAML, aby korzystać z przybornika.</p>) : isXaml ? <Outline root={parsed.root} selection={selection} onSelect={selectInDesigner} /> : <div className="ws-outline-list">{analysis.project?.units.get(active.name)?.types.map((type) => <React.Fragment key={type.name}><button type="button" className="ws-outline" onClick={() => showPosition({ line: type.line })}><i>C</i><strong>{type.name}</strong></button>{type.members?.filter((member) => member.name).map((member, index) => <button type="button" key={index} className="ws-outline" style={{ paddingLeft: 24 }} onClick={() => showPosition({ line: member.line })}><i>{member.k === 'prop' ? 'P' : member.k === 'class' ? 'C' : 'M'}</i>{member.name}</button>)}</React.Fragment>)}</div>}</>}</aside>
       {layout.showLeft ? <Splitter direction="x" label="Szerokość przybornika" onDrag={(delta) => setLayout((current) => ({ left: Math.max(120, Math.min(420, current.left + delta)) }))} /> : <span />}
-      <main className="ws-center" style={{ gridTemplateRows: `auto minmax(0, 1fr) ${layout.showBottom ? `4px ${layout.bottom}px` : '0 0'}` }}>
+      <section className="ws-center" aria-label="Edytor i projektant" style={{ gridTemplateRows: `auto minmax(0, 1fr) ${layout.showBottom ? `4px ${layout.bottom}px` : '0 0'}` }}>
         <div className="ws-doc-tabs" role="tablist" aria-label="Otwarte pliki">{openIds.map((id) => { const file = files.find((entry) => entry.id === id); return file ? <span key={id} className={`ws-doc-tab ${file.id === active.id ? 'ws-active' : ''}`}><button type="button" role="tab" aria-selected={file.id === active.id} onClick={() => openFile(id)} onAuxClick={(event) => { if (event.button === 1) closeFile(id) }}>{file.name}{problems.some((problem) => problem.file === file.name && problem.severity === 'error') && <i className="ws-tab-error" title="Plik zawiera błędy" />}</button><button type="button" aria-label={`Zamknij ${file.name}`} onClick={() => closeFile(id)}>✕</button></span> : null })}</div>
         <div className={`ws-document ws-view-${view}`} style={view === 'split' ? { gridTemplateRows: `minmax(60px, ${layout.split}fr) auto minmax(60px, ${100 - layout.split}fr)` } : undefined}>
           {isXaml && view !== 'code' && <div className="ws-designer"><Designer files={files} fileName={active.name} text={active.content} parsed={parsed} selection={selection} onSelect={selectInDesigner} onEdit={editDesign} onOpenEvent={openDefaultEvent} onContext={(event) => setContext({ x: event.clientX, y: event.clientY })} zoom={zoom} onZoom={changeZoom} onCommand={command} showSnap={layout.snap} /></div>}
@@ -655,7 +657,7 @@ export default function WpfStudio({ item, mode, xaml, onXamlChange, onCodeBehind
           </div>
         </section>
         {running?.kind === 'browser' && <RunningApp rt={running.runtime} />}
-      </main>
+      </section>
       {layout.showRight ? <Splitter direction="x" label="Szerokość prawego panelu" onDrag={(delta) => setLayout((current) => ({ right: Math.max(190, Math.min(520, current.right - delta)) }))} /> : <span />}
       <aside className="ws-side ws-side-right" hidden={!layout.showRight} style={{ gridTemplateRows: `minmax(90px, ${layout.solution}fr) 4px minmax(90px, ${100 - layout.solution}fr)` }}>{layout.showRight && <>
         <div className="ws-dock"><h2>Eksplorator rozwiązań</h2><SolutionExplorer files={files} active={active.id} onOpen={openFile} onAdd={() => setDialog({ kind: 'new' })} onRename={renameFile} onDelete={deleteFile} /></div>

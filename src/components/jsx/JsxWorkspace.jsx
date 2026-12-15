@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react'
+import { useSplit } from '../useSplit.js'
 import { LessonBrief, Requirements } from '../WorkspaceComponents.jsx'
 import { bootstrapRequirements, captureLog, isChecking, reactRequirements } from './checks.js'
 import { compileJsx } from './compile.js'
@@ -15,7 +16,7 @@ export default function JsxWorkspace({ track, mode, item, code, updateCode, pass
   const [lines, setLines] = useState([])
   const [device, setDevice] = useState(item.device || 'auto')
   const [caret, setCaret] = useState({ line: 1, column: 1 })
-  const [split, setSplit] = useState(54)
+  const [split, setSplit] = useSplit(54, 25, 75)
   const panels = useRef(null)
   const version = useRef(0)
   const complete = useRef(null)
@@ -74,7 +75,7 @@ export default function JsxWorkspace({ track, mode, item, code, updateCode, pass
         {lines.length > 0 && <details className="lab-console" open><summary>Konsola ({lines.length})</summary><div>{lines.map((line, index) => <code key={index} className={`lab-console-${line.level}`}>{line.text}</code>)}</div></details>}
         {mode === 'tasks' && <Requirements list={current.requirements} />}
       </div>
-      <div className="lab-splitter" role="separator" aria-orientation="vertical" aria-label="Podział podglądu i edytora" tabIndex={0} onPointerDown={drag} onKeyDown={(event) => { const step = { ArrowLeft: -3, ArrowRight: 3 }[event.key]; if (step) setSplit((value) => Math.max(25, Math.min(75, value + step))) }} />
+      <div className="lab-splitter" role="separator" aria-orientation="vertical" aria-label="Podział podglądu i edytora" aria-valuenow={Math.round(split)} tabIndex={0} onPointerDown={drag} onKeyDown={(event) => { const step = { ArrowLeft: -3, ArrowRight: 3 }[event.key]; if (step) setSplit((value) => Math.max(25, Math.min(75, value + step))) }} />
       <div className="pane editor-pane">
         <div className="pane-title"><div><span className="pane-file-icon jsx-file">JSX</span><strong>{mode === 'tasks' ? 'App.jsx' : 'Przyklad.jsx'}</strong></div><div className="editor-actions"><button type="button" onClick={resetCurrentCode} disabled={code === item.code} title="Przywróć początkowy kod (można cofnąć: Ctrl+Z)" aria-label="Przywróć początkowy kod">↺</button></div></div>
         {item.checks?.length > 0 && <div className="editor-tip">Zmieniaj <code>className</code>. Atrybut <code>data-lab-id</code> zostaw, bo łączy element z wymaganiami.</div>}

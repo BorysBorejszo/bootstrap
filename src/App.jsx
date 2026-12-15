@@ -2,6 +2,8 @@ import React, { lazy, Suspense, useCallback, useEffect, useLayoutEffect, useRef,
 import { flushSync } from 'react-dom'
 import { BottomBar, ConfirmDialog, LearningSidebar, SolutionDialog, WorkspaceTopbar } from './components/WorkspaceComponents.jsx'
 import HomePage from './components/HomePage.jsx'
+import SearchDialog from './components/SearchDialog.jsx'
+import { setEditorFont } from './components/editorPrefs.js'
 import WrittenExamPage from './components/inf04/WrittenExamPage.jsx'
 import { writtenExamOf, writtenExams } from './features/inf04/index.js'
 import { categoriesOf, courses, isExamCategory, itemsOf, parsePath, pathOf, sequenceOf } from './courses.js'
@@ -9,15 +11,17 @@ import { bootstrapSolution } from './components/jsx/bootstrapChecks.js'
 import { reactSolutions } from './features/react/tasks.js'
 import { WpfLessons, WpfTasks } from './features/wpf/WpfWorkspace.jsx'
 import { DjangoLessons, DjangoTasks } from './features/django/DjangoWorkspace.jsx'
+import { insertAndroidSolution } from './features/android/storage.js'
 import { exportProgress, loadEditor, loadProgress, loadTheme, readBackup, replaceProgress, saveEditor, saveProgress, saveTheme } from './progress.js'
 
 const JsxWorkspace = lazy(() => import('./components/jsx/JsxWorkspace.jsx'))
+const AndroidWorkspace = lazy(() => import('./features/android/AndroidWorkspace.jsx'))
 const SharpWorkspace = lazy(() => import('./features/maui/SharpWorkspace.jsx'))
 const QuizWorkspace = lazy(() => import('./components/inf04/QuizWorkspace.jsx'))
 const ArticleWorkspace = lazy(() => import('./components/inf04/ArticleWorkspace.jsx'))
 const ExamWorkspace = lazy(() => import('./components/inf04/ExamWorkspace.jsx'))
 // Python i Django korzystają z tego samego środowiska w stylu PyCharma.
-const workspaces = { bootstrap: JsxWorkspace, react: JsxWorkspace, wpf: { tasks: WpfTasks, study: WpfLessons }, python: { tasks: DjangoTasks, study: DjangoLessons }, django: { tasks: DjangoTasks, study: DjangoLessons }, maui: SharpWorkspace, csharp: SharpWorkspace, quiz: QuizWorkspace, article: ArticleWorkspace, exam: ExamWorkspace }
+const workspaces = { bootstrap: JsxWorkspace, react: JsxWorkspace, wpf: { tasks: WpfTasks, study: WpfLessons }, python: { tasks: DjangoTasks, study: DjangoLessons }, django: { tasks: DjangoTasks, study: DjangoLessons }, android: AndroidWorkspace, maui: SharpWorkspace, csharp: SharpWorkspace, quiz: QuizWorkspace, article: ArticleWorkspace, exam: ExamWorkspace }
 // Zadania INF.04 mają własne stanowisko, niezależne od kursu, w którym są otwarte.
 const placeOf = (track, item) => item.workspace || track
 
@@ -28,6 +32,7 @@ function solutionOf(track, item) {
   if (track === 'bootstrap') return [['App.jsx', bootstrapSolution(item)]]
   if (track === 'react') return [['App.jsx', item.solution || reactSolutions[item.id]]]
   if (track === 'wpf') return [['MainWindow.xaml', item.solution], ...(item.solutionCode ? [['MainWindow.xaml.cs', item.solutionCode]] : [])]
+  if (track === 'android') return Object.entries(item.solution).sort(([a], [b]) => (b === item.main) - (a === item.main)).map(([name, text]) => [name.split('/').pop(), text])
   return null
 }
 
@@ -50,6 +55,9 @@ export default function App() {
   const [confirm, setConfirm] = useState(null)
   const [message, setMessage] = useState('')
   const [revision, setRevision] = useState(0)
+  const [searching, setSearching] = useState(false)
+  // Kod sprzed wstawienia rozwiązania; znika po przejściu do innego zadania.
+  const [replaced, setReplaced] = useState(null)
 
   const { track, mode, id } = place || lastPlace
   const course = courses[track]
@@ -84,7 +92,13 @@ export default function App() {
     return () => window.removeEventListener('pagehide', flush)
   }, [])
   useLayoutEffect(() => { document.documentElement.dataset.theme = theme; saveTheme(theme) }, [theme])
-  useEffect(() => { saveEditor(editor) }, [editor])
+  useEffect(() => { saveEditor(editor); setEditorFont(Number(editor.font) || 0); document.documentElement.dataset.syntax = editor.syntax ? 'on' : 'off' }, [editor])
+  useEffect(() => {
+    // W edytorach Ctrl+K ma inne znaczenie, więc skrót działa poza nimi.
+    const listen = (event) => { if ((event.ctrlKey || event.metaKey) && !event.shiftKey && !event.altKey && event.key.toLowerCase() === 'k' && !event.target.closest?.('.monaco-editor, .ws, .as, .ds')) { event.preventDefault(); setSearching(true) } }
+    window.addEventListener('keydown', listen)
+    return () => window.removeEventListener('keydown', listen)
+  }, [])
   useEffect(() => { document.title = written ? `${written.title} · INF.04` : place ? `${item.title} · ${course.name}` : 'Programming Study Studio' }, [written, place, item, course])
 
   // --- nawigacja ---
@@ -96,6 +110,7 @@ export default function App() {
     setWritten(null)
     remember(next)
     setSolutionOpen(false)
+    setReplaced(null)
     setTaskDescriptionOpen(true)
   }, [remember])
   useEffect(() => {
@@ -134,11 +149,24 @@ export default function App() {
   const updaters = useRef(new Map())
   const updaterOf = (entry) => { const key = `${mode}:${entry.id}`; if (!updaters.current.has(key)) updaters.current.set(key, (value) => saveCode(entry, '', value)); return updaters.current.get(key) }
   const markCompleted = useCallback((done) => setCompleted((current) => current.includes(done) ? current : [...current, done]), [])
+  // Kod poza szkicem głównym: drugi plik WPF i pozostałe pliki projektu Android.
+  const sideKey = { wpf: `wpf-codebehind-${item.id}`, android: `android-files-${item.id}` }[kind]
   const insertSolution = () => {
-    saveCode(item, '', solution[0][1])
+    let side = null
+    try { side = sideKey ? localStorage.getItem(sideKey) : null } catch { /* Bez dostępu do pamięci cofniemy tylko plik główny. */ }
+    setReplaced({ id: item.id, code: codeOf(item), behind: kind === 'maui' ? codeOf(item, 'cs') : null, side })
+    saveCode(item, '', kind === 'android' ? item.solution[item.main] ?? codeOf(item) : solution[0][1])
     if (kind === 'maui') saveCode(item, 'cs', item.solutionCode)
     if (kind === 'wpf' && item.solutionCode) { try { localStorage.setItem(`wpf-codebehind-${item.id}`, item.solutionCode) } catch { /* Kod można też skopiować z okna rozwiązania. */ } setRevision(revision + 1) }
+    if (kind === 'android') { insertAndroidSolution(item); setRevision(revision + 1) }
     setSolutionOpen(false)
+  }
+
+  const undoSolution = () => {
+    saveCode(item, '', replaced.code)
+    if (replaced.behind !== null) saveCode(item, 'cs', replaced.behind)
+    if (sideKey) { try { if (replaced.side === null) localStorage.removeItem(sideKey); else localStorage.setItem(sideKey, replaced.side) } catch { /* Plik główny i tak wraca. */ } setRevision(revision + 1) }
+    setReplaced(null)
   }
 
   // --- kopia postępu ---
@@ -159,28 +187,29 @@ export default function App() {
   const settings = { theme, chooseTheme, editor, setEditor, backup }
   const dialogs = <>
     {confirm && <ConfirmDialog {...confirm} close={() => setConfirm(null)} />}
+    {searching && <SearchDialog track={place?.track} completed={completed} open={open} close={() => setSearching(false)} />}
     {message && <ConfirmDialog title="Nie udało się" text={message} close={() => setMessage('')} />}
   </>
 
   if (written) return <><WrittenExamPage key={written.id} task={written} completed={completed} markCompleted={markCompleted} settings={settings} goHome={goHome} openWritten={openWritten} />{dialogs}</>
-  if (!place) return <><HomePage paths={trackProgress} chooseTrack={chooseTrack} openWritten={openWritten} settings={settings} />{dialogs}</>
+  if (!place) return <><HomePage paths={trackProgress} chooseTrack={chooseTrack} openWritten={openWritten} openSearch={() => setSearching(true)} settings={settings} />{dialogs}</>
 
   const renderItem = (entry, extra = {}) => {
     const type = placeOf(track, entry)
     const Workspace = workspaces[type][mode] || workspaces[type]
     const { key, ...rest } = extra
     const own = { itemIndex, itemList, categoryTitle: category.title, passed, markCompleted, ...rest }
-    return <Workspace key={key || (['quiz', 'exam'].includes(type) ? entry.id : `${type}-${revision}`)} track={type} mode={mode} item={entry} {...own} code={codeOf(entry)} updateCode={updaterOf(entry)} codeOf={codeOf} saveCode={saveCode} resetCurrentCode={() => saveCode(entry, '', entry.code)} renderItem={renderItem} taskDescriptionOpen={taskDescriptionOpen} setTaskDescriptionOpen={setTaskDescriptionOpen} theme={theme} autocompleteEnabled={editor.autocomplete} syntaxEnabled={editor.syntax} />
+    return <Workspace key={['quiz', 'exam'].includes(type) ? entry.id : `${type === 'android' ? entry.id : key || type}-${revision}`} track={type} mode={mode} item={entry} {...own} code={codeOf(entry)} updateCode={updaterOf(entry)} codeOf={codeOf} saveCode={saveCode} resetCurrentCode={() => saveCode(entry, '', entry.code)} renderItem={renderItem} taskDescriptionOpen={taskDescriptionOpen} setTaskDescriptionOpen={setTaskDescriptionOpen} theme={theme} autocompleteEnabled={editor.autocomplete} syntaxEnabled={editor.syntax} />
   }
   return <main className="ide-shell">
-    <WorkspaceTopbar track={track} course={course} item={item} itemIndex={itemIndex} itemList={itemList} settings={settings} sidebarOpen={sidebarOpen} setSidebarOpen={setSidebarOpen} mode={mode} completed={completed} openItem={openItem} />
+    <WorkspaceTopbar track={track} course={course} item={item} itemIndex={itemIndex} itemList={itemList} settings={settings} sidebarOpen={sidebarOpen} setSidebarOpen={setSidebarOpen} mode={mode} completed={completed} openItem={openItem} openSearch={() => setSearching(true)} />
     <LearningSidebar open={sidebarOpen} setOpen={setSidebarOpen} track={track} mode={mode} openMode={openMode} category={category} categories={categoriesOf(track, mode)} itemsIn={(entry) => itemsOf(track, mode, entry)} item={item} completed={completed} openItem={openItem} trackProgress={trackProgress} goHome={goHome} />
     {storageFailed && <div className="storage-warning" role="alert">Przeglądarka nie pozwala zapisać postępu. Przed zamknięciem karty pobierz kopię w Ustawieniach.</div>}
     <Suspense fallback={<div className="workspace-loading" role="status">Wczytywanie…</div>}>
       {renderItem(item)}
     </Suspense>
     {solutionOpen && solution && <SolutionDialog key={item.id} item={item} files={solution} insert={insertSolution} close={() => setSolutionOpen(false)} />}
-    <BottomBar key={`${mode}-${item.id}`} course={course} mode={mode} item={item} passed={passed} previous={step(-1)} next={step(1)} openItem={openItem} showSolution={solution && (() => setSolutionOpen(true))} />
+    <BottomBar key={`${mode}-${item.id}`} course={course} mode={mode} item={item} passed={passed} previous={step(-1)} next={step(1)} openItem={openItem} showSolution={solution && (() => setSolutionOpen(true))} undoSolution={replaced?.id === item.id ? undoSolution : null} />
     {dialogs}
   </main>
 }

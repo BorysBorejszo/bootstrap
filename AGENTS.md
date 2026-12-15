@@ -5,7 +5,7 @@ Przeczytaj ten plik przed zmianami w projekcie. Ma pomóc wznowić pracę po utr
 ## Projekt
 
 - Nazwa: **Bootstrap React Lab** (w interfejsie także „Programming Study Studio”).
-- Aplikacja edukacyjna w języku polskim, z kursami Bootstrap, React, Python, WPF (C# / XAML) i Django.
+- Aplikacja edukacyjna w języku polskim, z kursami Bootstrap, React, Python, WPF (C# / XAML), Django i Android (Kotlin / XML).
 - Technologie: React 19, Vite 7, Bootstrap 5, `@babel/standalone` do kompilowania ćwiczeń JSX w przeglądarce `monaco-editor` (edytor we wszystkich kursach, ładowany dynamicznie) oraz `pyodide` (Python w WebAssembly, kursy Python i Django).
 - Wymagania lokalne: Node.js i npm.
 - Nie ma osobnej biblioteki routingu; nawigacja URL jest obsługiwana przez History API w `src/App.jsx`.
@@ -34,12 +34,14 @@ Build działa. Znane ostrzeżenie: bundel `@babel/standalone` przekracza limit 5
 - `src/features/bootstrap/`, `src/features/react/`, `src/features/python/` — dane lekcji i zadań; `react/checks.js` i `python/checks.js` zawierają warunki zaliczenia.
 - `src/features/wpf/` — treść lekcji i zadań WPF, `WpfStudio.jsx` (powłoka środowiska) oraz moduły w `studio/`.
 - `src/features/django/` — treść kursu Django (`tasks.js`, `lessons.js`, `starter.js`), `DjangoStudio.jsx` (powłoka środowiska) oraz moduły w `studio/`.
+- `src/features/android/` — treść kursu Android (`tasks.js`, `lessons.js`, `exam.js`), `AndroidStudio.jsx` (powłoka środowiska), `AndroidWorkspace.jsx` (treść i wymagania), `harness.js` (sprawdzanie zadań), `storage.js` (zapis plików) oraz moduły w `studio/`.
 - W folderze kursu `tasks.js` przechowuje zadania i kategorie, a `lessons.js` lekcje.
 - `tests/course-data.test.js` — sprawdzenia kompletności, kategorii i identyfikatorów zadań oraz lekcji.
 - `tests/inf04.test.js` — kod startowy i rozwiązania zadań INF.04 (Python, C#, WPF, MAUI), pytania i punktacja. Zadania React z tej ścieżki trzeba sprawdzić w przeglądarce.
 - `tests/wpf-studio.test.js` — testy interpretera C#, XAML, debuggera i wtyczki .NET.
 - `tests/python-course.test.js` — to samo dla zadań i lekcji Python (kilka sekund).
 - `tests/django-course.test.js` — uruchamia Django w Pyodide: kod startowy każdego zadania musi nie zaliczać, rozwiązanie musi zaliczać, a każdy projekt ma się uruchamiać.
+- `tests/android-course.test.js` — zadania, lekcje, interpreter Kotlina, analiza kodu, projektant i debugger kursu Android (kilka sekund).
 - `README.md` — podstawowe informacje i uruchomienie (może być mniej aktualny niż ten plik).
 
 ## Funkcje i zachowania, które trzeba zachować
@@ -69,19 +71,29 @@ Build działa. Znane ostrzeżenie: bundel `@babel/standalone` przekracza limit 5
     - `studio/runtime/django-5.2.20.zip` tworzy `tools/pack_django.py`; pliki Pyodide podaje `tools/vite-plugin-pyodide.js`.
 
 13. **INF.04:** `src/features/inf04/index.js` dokłada do każdego kursu te same zadania i lekcje (`withInf04`), z konsolą w Pythonie albo C# (kurs WPF). Wspólne obiekty mają te same id, więc zaliczenie działa we wszystkich kursach. Kategorie z przedrostkiem `inf04-` tworzą osobną grupę w sidebarze; kategoria `inf04` należy do kursu Bootstrap.
-    - Pole `workspace` zadania wybiera stanowisko niezależnie od kursu: `react`, `wpf`, `python`, `maui`, `csharp`, `quiz`, `article`, `exam` (`placeOf` w `App.jsx`).
-    - Warunki: `tests` (Python), `reactChecks` (React), `appChecks` (WPF, MAUI i C#). `appChecks` dostają uruchomioną aplikację z `features/maui/harness.js` i klikają w niej kontrolki — nie sprawdzaj zapisu kodu, jeśli da się sprawdzić działanie.
+    - Pole `workspace` zadania wybiera stanowisko niezależnie od kursu: `react`, `wpf`, `python`, `maui`, `csharp`, `quiz`, `article`, `exam`, `android` (`placeOf` w `App.jsx`).
+    - Warunki: `tests` (Python), `reactChecks` (React), `appChecks` (WPF, MAUI, C# i Android). `appChecks` dostają uruchomioną aplikację z `features/maui/harness.js` i klikają w niej kontrolki — nie sprawdzaj zapisu kodu, jeśli da się sprawdzić działanie.
     - Drugi plik zadania MAUI ma szkic pod kluczem `<id>#cs`. Podejścia do testów i egzaminów są w localStorage pod `programming-lab-exam-<id>`.
     - Pytania (`theory.js` i `bank.js`) mają poprawną odpowiedź na pierwszym miejscu; kolejność miesza widok. `draw.js` losuje je według liczby wyświetleń i zapisuje historię (`programming-lab-exam-historia`). Id pytania powstaje z jego treści, więc poprawka treści zeruje jego historię. Pytania z zawodowe.edu.pl importuje sam użytkownik (`importer.js`, `ImportPanel.jsx`, klucz `programming-lab-exam-baza`); nie dodawaj ich do repozytorium. `trener.js` to cudze pytania na CC BY-SA 4.0: zachowaj nagłówek z autorami i podpis w `SourcePicker.jsx`. Bazę wybiera `externalBank.js`. W pytaniach z kodem podaj język, żeby dało się potwierdzić odpowiedź uruchomieniem.
     - Egzamin pisemny i powtórka mają też własne strony `/egzamin-pisemny` i `/egzamin-pisemny/powtorka` (`WrittenExamPage.jsx`), otwierane ze strony głównej. To te same zadania co w kursach.
     - Próbny arkusz (`parts`) osadza zwykłe stanowiska i zbiera ich wyniki przez `report`; punkty liczy `inf04/exam.js`.
     - Treści zadań są własne. Nie kopiuj arkuszy CKE.
 14. **MAUI:** `features/maui/` korzysta z interpretera C# i silnika XAML z kursu WPF. Kontrolki mają wewnętrznie przedrostek `Maui`, a analiza błędów przełącza zestaw typów przez `mauiDialect`. Po zmianach w `wpf/studio/` uruchom też `tests/inf04.test.js`.
+15. **Android:** osobny kurs `/android` ze środowiskiem w układzie Android Studio (własne ikony, bez logo). Całość jest symulacją w JS; nie ma Android SDK ani kompilatora.
+    - Zadanie ma `main` (ścieżka pliku zapisywanego we wspólnym `drafts`), `code`, `files`, `open`, `solution` (pliki) i `appChecks`. Pozostałe pliki są różnicami w `android-files-<id>` (`storage.js`). Inne klucze: `android-breakpoints-<id>`, `android-data-<id>` (SharedPreferences i pliki aplikacji), `android-studio-layout-v1`. Zachowaj je.
+    - `kotlinParser.js`, `kotlinRuntime.js`, `kotlinLibrary.js`, `values.js` — parser i interpreter Kotlina na generatorach. `apiKotlin.js` i `apiAndroid.js` to deklaracje bibliotek; korzystają z nich analiza, podpowiedzi i interpreter. Nowa funkcja wymaga deklaracji oraz implementacji w `kotlinLibrary.js` albo `androidClasses.js`.
+    - `apiExtra.js` — klasy biblioteczne napisane w Kotlinie razem z działaniem (java.time, Timer, ListAdapter). Najprościej dodawać tam to, co nie wymaga dostępu do widoków. `MISSING` w `analysis.js` to lista bibliotek, których nie ma, z podpowiedzią zamiennika.
+    - `androidCore.js` — aktywności, pętla zdarzeń, timery, korutyny i okna; `views.js` i `androidLayout.js` — atrybuty i układ widoków; `AndroidView.jsx` — rysowanie. Testy używają `virtualClock`, więc czekanie nic nie trwa.
+    - `analysis.js` zgłasza błędy kompilacji. Wzorcowe rozwiązania i lekcje nie mogą mieć żadnych uwag.
+    - Projektant (`Designer.jsx`, `designModel.js`) zmienia tylko potrzebne fragmenty XML. Używaj `insertEdit` z `designModel.js`, bo wersja dla XAML ma inne wcięcia atrybutów.
+    - Liczby formatuje się jak w `en-US` (kropka dziesiętna). Zadania i arkusz `examAndroid` mają własne treści.
+
+16. **Wspólne udogodnienia:** `SearchDialog.jsx` (wyszukiwarka, Ctrl+K poza edytorami), `editorPrefs.js` (wielkość czcionki; każdy `monacoSetup.js` woła `connectEditors`), atrybut `data-syntax` na `<html>` (wyłączone kolorowanie), „Wróć do mojego kodu” (`replaced` w `App.jsx`), `useSplit.js` (klucz `programming-lab-split`).
 
 ## Wskazówki przy zmianach
 
 - Odpowiadaj użytkownikowi po polsku i zachowuj polski język interfejsu.
-- Trzymaj lekcje i zadania danego kursu w jego własnym folderze `src/features/{bootstrap,react,python,wpf,django}/`; współdzielone elementy UI umieszczaj w `src/components/`.
+- Trzymaj lekcje i zadania danego kursu w jego własnym folderze `src/features/{bootstrap,react,python,wpf,django,android}/`; współdzielone elementy UI umieszczaj w `src/components/`.
 - Przy dodawaniu kursu, kategorii lub zadań sprawdź konfigurację tras w `src/App.jsx`, funkcje `coursePath()`/`parseCoursePath()`, widoki kursu oraz liczniki progresu na stronie głównej i w sidebarze.
 - Nie zmieniaj slugów istniejących tras bez aktualizacji mapowania zgodności; istniejące linki i zakładki użytkownika powinny dalej działać.
 - Zachowuj niezapisane zmiany użytkownika. Nie przywracaj ani nie czyść `dist/` automatycznie; zawartość tego folderu jest generowana przez build i może być śledzona w Git.

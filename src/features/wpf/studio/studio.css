@@ -60,7 +60,7 @@
 .ws-hint{margin:0;padding:10px 12px;color:var(--ws-dim)}
 .ws-node{padding:3px 8px;white-space:nowrap}.ws-project{display:flex;justify-content:space-between;padding-left:20px;font-weight:600}
 .ws-project button{padding:0 6px;border:0;background:none}
-.ws-badge{display:inline-grid;min-width:18px;height:16px;margin-right:6px;place-items:center;color:var(--ws-dim);font:700 10px Consolas,monospace}.ws-cs{color:#57b95c}.ws-xaml{color:#4a9fe0}
+.ws-badge{display:inline-grid;min-width:18px;height:16px;margin-right:6px;place-items:center;color:var(--ws-dim);font:700 10px Consolas,monospace}.ws-cs{color:#57b95c}.ws-xaml{color:#4a9fe0}:root[data-theme="light"] .ws-cs{color:#237a28}:root[data-theme="light"] .ws-xaml{color:#1c66a8}
 .ws-rename{width:80%;border:1px solid var(--ws-accent);background:var(--ws-input)}
 .ws-property-head{display:grid;gap:5px;padding:7px 8px}
 .ws-property-head label{display:flex;align-items:center;gap:8px}

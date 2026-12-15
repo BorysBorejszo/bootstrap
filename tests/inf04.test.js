@@ -29,7 +29,7 @@ const check = (task, code, codeBehind) => task.workspace === 'csharp' ? checkCon
 test('każdy kurs zawiera całą ścieżkę INF.04', () => {
   for (const [track, course] of Object.entries(courses)) {
     const categories = categoriesOf(track, 'tasks').filter((entry) => isExamCategory(entry.id))
-    assert.equal(categories.length, 7, track)
+    assert.equal(categories.length, track === 'android' ? 8 : 7, track)
     for (const category of categories) assert.ok(itemsOf(track, 'tasks', category.id).length >= 2, `${track}/${category.id}`)
     const kinds = new Set(course.tasks.map((task) => task.workspace))
     for (const kind of ['react', 'wpf', 'maui', 'quiz', 'exam', track === 'wpf' ? 'csharp' : 'python']) assert.ok(kinds.has(kind), `${track}: brak zadań ${kind}`)

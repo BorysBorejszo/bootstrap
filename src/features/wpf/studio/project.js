@@ -55,7 +55,7 @@ export function makeZip(entries) {
   let offset = 0
   for (const [fileName, text] of entries) {
     const name = encoder.encode(fileName)
-    const content = encoder.encode(text)
+    const content = text instanceof Uint8Array ? text : encoder.encode(text)
     const header = (size, signature, shift) => { const bytes = new Uint8Array(size + name.length); const view = new DataView(bytes.buffer); view.setUint32(0, signature, true); view.setUint16(4, 20, true); if (shift) view.setUint16(6, 20, true); view.setUint16(6 + shift, 0x800, true); view.setUint16(12 + (shift ? 2 : 0), 0x21, true); view.setUint32(14 + shift, crc32(content), true); view.setUint32(18 + shift, content.length, true); view.setUint32(22 + shift, content.length, true); view.setUint16(26 + shift, name.length, true); bytes.set(name, size); return { bytes, view } }
     const local = header(30, 0x04034b50, 0)
     const central = header(46, 0x02014b50, 2)

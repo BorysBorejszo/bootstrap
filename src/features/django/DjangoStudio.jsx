@@ -1,5 +1,6 @@
 // Środowisko kursu Django w układzie PyCharma: edytor, terminal, serwer, przeglądarka i baza danych. Python działa w tle (studio/worker.js).
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useSplitterValue } from '../../components/useSplitterValue.js'
 import './studio/studio.css'
 import { Interrupted, call, onOutput, startPython, stopPython } from './studio/client.js'
 import { FileIcon, Icon } from './studio/icons.jsx'
@@ -30,7 +31,8 @@ function Splitter({ direction, onDrag, label }) {
     window.addEventListener('pointermove', move)
     window.addEventListener('pointerup', stop)
   }
-  return <div className={`ds-splitter ds-splitter-${direction}`} role="separator" aria-label={label} aria-orientation={direction === 'x' ? 'vertical' : 'horizontal'} tabIndex={0} onPointerDown={start} onKeyDown={(event) => { const step = { ArrowLeft: -16, ArrowUp: -16, ArrowRight: 16, ArrowDown: 16 }[event.key]; if (step) { event.preventDefault(); onDrag(step) } }} />
+  const own = useSplitterValue(direction)
+  return <div ref={own} className={`ds-splitter ds-splitter-${direction}`} role="separator" aria-label={label} aria-orientation={direction === 'x' ? 'vertical' : 'horizontal'} tabIndex={0} onPointerDown={start} onKeyDown={(event) => { const step = { ArrowLeft: -16, ArrowUp: -16, ArrowRight: 16, ArrowDown: 16 }[event.key]; if (step) { event.preventDefault(); onDrag(step) } }} />
 }
 
 function Popup({ className = '', style, close, children, label }) {
@@ -731,7 +733,7 @@ export default function DjangoStudio({ track, item, mode, itemIndex, itemList, c
         {popup?.name === 'menu' && <Popup close={closePopup} label="Menu główne"><MenuItems entries={actions} close={closePopup} /></Popup>}</div>
       <span className="ds-project"><b>{projectName[0].toUpperCase()}</b>{projectName}</span>
       <span className="ds-toolbar-gap" />
-      <div className="ds-anchor"><button type="button" className="ds-config" aria-label="Konfiguracja uruchomienia" aria-expanded={popup?.name === 'config'} onPointerDown={(event) => event.stopPropagation()} onClick={() => setPopup(popup?.name === 'config' ? null : { name: 'config' })}><i className={`ds-config-icon ds-config-${config}`}>{config === 'server' ? 'dj' : config === 'tests' ? '✓' : 'Py'}</i>{CONFIGS.find(([id]) => id === config)[1]}<Icon name="down" /></button>
+      <div className="ds-anchor"><button type="button" className="ds-config" title="Konfiguracja uruchomienia" aria-expanded={popup?.name === 'config'} onPointerDown={(event) => event.stopPropagation()} onClick={() => setPopup(popup?.name === 'config' ? null : { name: 'config' })}><i className={`ds-config-icon ds-config-${config}`}>{config === 'server' ? 'dj' : config === 'tests' ? '✓' : 'Py'}</i>{CONFIGS.find(([id]) => id === config)[1]}<Icon name="down" /></button>
         {popup?.name === 'config' && <Popup close={closePopup} className="ds-popup-right" label="Konfiguracje"><MenuItems close={closePopup} entries={CONFIGS.filter(([id]) => !plain || id === 'file').map(([id, label]) => ({ label, keys: { server: 'runserver', tests: 'test', file: active.split('/').at(-1) }[id], run: () => setConfig(id) }))} /></Popup>}</div>
       <button type="button" className={`ds-tool ds-run ${server === 'running' && config === 'server' ? 'ds-run-on' : ''}`} disabled={!ready || Boolean(busy)} onClick={() => run()} aria-label={server !== 'stopped' && config === 'server' ? 'Uruchom serwer ponownie' : 'Uruchom'} title="Uruchom (Shift+F10)"><Icon name={server !== 'stopped' && config === 'server' ? 'refresh' : 'run'} /></button>
       <button type="button" className="ds-tool ds-stop" disabled={!running} onClick={stop} aria-label="Zatrzymaj" title="Zatrzymaj (Ctrl+F2)"><Icon name="stop" /></button>
@@ -770,7 +772,7 @@ export default function DjangoStudio({ track, item, mode, itemIndex, itemList, c
             <div className="ds-right" style={{ width: layout.rightSize }}>
               {layout.top === 'task' && <div className="ds-slot" style={layout.side ? { flex: `0 0 ${layout.split}%` } : { flex: 1 }}>
                 <section className="ds-panel" aria-label={mode === 'tasks' ? 'Zadanie' : 'Lekcja'}><PanelHead title={mode === 'tasks' ? 'Zadanie' : 'Lekcja'} close={() => setLayout({ top: null })}><small>{itemIndex + 1} / {itemList.length}</small></PanelHead>
-                  <div className="ds-task ds-scroll">
+                  <div className="ds-task ds-scroll" tabIndex={0} role="region" aria-label="Opis zadania">
                     <small className="ds-task-kicker">{mode === 'tasks' ? categoryTitle : item.level}{passed && <b>Zaliczone</b>}</small>
                     <h1>{item.title}</h1>
                     <p>{mode === 'tasks' ? item.task : item.goal}</p>

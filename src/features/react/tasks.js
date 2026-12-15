@@ -1,78 +1,78 @@
 export const reactTasks = [
   {
-    id: 'react-task-jsx', category: 'react', level: '1 · ŁATWY', title: 'Pierwszy komponent',
+    id: 'react-task-jsx', category: 'react', level: 'ŁATWY', title: 'Pierwszy komponent',
     task: 'Uzupełnij komponent App: pokaż nagłówek h1 z nazwą swojego projektu oraz krótki opis w akapicie. Zwróć poprawny JSX.',
     hint: 'Komponent React jest funkcją, która zwraca JSX. Elementy umieść we wspólnym elemencie nadrzędnym.',
     code: `function App() {\n  return (\n    <main>\n      {/* Dodaj nagłówek h1 i krótki opis */}\n    </main>\n  )\n}`,
   },
   {
-    id: 'react-task-component', category: 'react', level: '2 · ŁATWY', title: 'Komponent z props',
+    id: 'react-task-component', category: 'react', level: 'ŁATWY', title: 'Komponent z props',
     task: 'Utwórz komponent Greeting, który przyjmuje imię przez props i wyświetla je w nagłówku. W komponencie App użyj Greeting co najmniej dwa razy z różnymi imionami.',
     hint: 'Przekaż dane do komponentu jako atrybuty JSX, a następnie odczytaj je w funkcji komponentu.',
     code: `function App() {\n  return (\n    <main className="card shadow-sm p-4 mx-auto">\n      {/* Użyj Greeting z dwoma różnymi imionami */}\n    </main>\n  )\n}\n\nfunction Greeting({ name }) {\n  return <h2>Witaj, {name}!</h2>\n}`,
   },
   {
-    id: 'react-task-state', category: 'react', level: '3 · ŚREDNI', title: 'Licznik z useState',
+    id: 'react-task-state', category: 'react', level: 'ŚREDNI', title: 'Licznik z useState',
     task: 'Dokończ licznik. Przycisk „Dodaj” ma zwiększać wartość, a „Odejmij” zmniejszać ją. Pokaż bieżący wynik w nagłówku.',
     hint: 'Oba przyciski powinny aktualizować ten sam stan. Kliknięcie powoduje ponowne renderowanie widoku.',
     code: `function App() {\n  const [count, setCount] = React.useState(0)\n\n  return (\n    <section className="card shadow-sm p-4 mx-auto">\n      <h2>Wynik: {count}</h2>\n      <button className="btn btn-primary">Odejmij</button>\n      <button className="btn btn-primary">Dodaj</button>\n    </section>\n  )\n}`,
   },
   {
-    id: 'react-task-map', category: 'react', level: '4 · ŚREDNI', title: 'Lista zadań przez map',
+    id: 'react-task-map', category: 'react', level: 'ŚREDNI', title: 'Lista zadań przez map',
     task: 'Wyświetl wszystkie pozycje z tablicy tasks jako elementy li. Każdy element listy ma mieć stabilny klucz key.',
     hint: 'Użyj map na tablicy i przekaż identyfikator elementu do atrybutu key.',
     code: `function App() {\n  const tasks = [\n    { id: 1, title: 'Poznaj JSX' },\n    { id: 2, title: 'Zbuduj komponent' },\n    { id: 3, title: 'Użyj stanu' },\n  ]\n\n  return (\n    <section className="card shadow-sm p-4 mx-auto">\n      <h2>Plan nauki</h2>\n      <ul className="list-group list-unstyled">\n        {/* Wygeneruj element li dla każdego zadania */}\n      </ul>\n    </section>\n  )\n}`,
   },
   {
-    id: 'react-task-filter', category: 'react', level: '5 · TRUDNY', title: 'Wyszukiwarka z filter',
+    id: 'react-task-filter', category: 'react', level: 'TRUDNY', title: 'Wyszukiwarka z filter',
     task: 'Dodaj pole wyszukiwania, które filtruje tablicę zadań po tytule. Wyniki wyrenderuj jako listę. Wyszukiwanie ma działać bez względu na wielkość liter.',
     hint: 'Przechowuj wpisany tekst w stanie, użyj filter przed map i porównuj tekst po zamianie na małe litery.',
     code: `function App() {\n  const [query, setQuery] = React.useState('')\n  const tasks = [\n    { id: 1, title: 'Poznaj JSX' },\n    { id: 2, title: 'Zbuduj komponent' },\n    { id: 3, title: 'Użyj stanu' },\n  ]\n  const visibleTasks = tasks\n\n  return (\n    <section className="card shadow-sm p-4 mx-auto">\n      <h2>Wyszukaj zadanie</h2>\n      <input className="form-control" value={query} placeholder="Wpisz tytuł" />\n      <ul className="list-group list-unstyled">{visibleTasks.map((task) => <li className="list-group-item" key={task.id}>{task.title}</li>)}</ul>\n    </section>\n  )\n}`,
   },
   {
-    id: 'react-task-app', category: 'react', level: '6 · PROJEKT', title: 'Mini aplikacja zadań',
+    id: 'react-task-app', category: 'react', level: 'PROJEKT', title: 'Mini aplikacja zadań',
     task: 'Rozbuduj listę do mini aplikacji: dodaj nowe zadanie z formularza, oznaczaj je jako wykonane i pozwól filtrować listę. Zachowaj renderowanie elementów przez map.',
     hint: 'Przechowuj listę i tekst formularza w stanie. Przy zmianach tablicy używaj aktualizatora stanu, a przyciski połącz z handlerami.',
     code: `function App() {\n  const [tasks, setTasks] = React.useState([\n    { id: 1, title: 'Poznaj useState', done: false },\n  ])\n  const [title, setTitle] = React.useState('')\n  const [showOpen, setShowOpen] = React.useState(false)\n  const visibleTasks = tasks\n\n  return (\n    <section className="card shadow-sm p-4 mx-auto">\n      <h2>Moje zadania</h2>\n      <form>\n        <input className="form-control" value={title} placeholder="Nowe zadanie" />\n        <button className="btn btn-primary" type="submit">Dodaj</button>\n      </form>\n      <button className="btn btn-primary" onClick={() => setShowOpen(!showOpen)}>Filtruj</button>\n      <ul className="list-group list-unstyled">{visibleTasks.map((task) => <li className="list-group-item" key={task.id}>{task.title} <button className="btn btn-primary">Gotowe</button></li>)}</ul>\n    </section>\n  )\n}`,
   },
   {
-    id: 'react-task-site', device: 'desktop', category: 'react', level: '7 · WYZWANIE', title: 'Strona kursu z Bootstrapem',
+    id: 'react-task-site', device: 'desktop', category: 'react', level: 'WYZWANIE', title: 'Strona kursu z Bootstrapem',
     task: 'Zbuduj responsywną stronę kursu w jednym komponencie App. Użyj wyłącznie klas Bootstrapa do stylowania: paska nawigacji, sekcji powitalnej, siatki kart kursów i stopki. Kursy renderuj z tablicy, a przycisk rozpoczęcia ma zmieniać etykietę przez useState.',
     hint: 'Połącz navbar, container, row, col-md-4, karty i przyciski Bootstrapa. Wyrenderuj kursy przez map z key={course.id}.',
     code: `function App() {\n  const [started, setStarted] = React.useState(false)\n  const courses = [\n    { id: 1, title: 'React od podstaw' },\n    { id: 2, title: 'Interfejsy webowe' },\n    { id: 3, title: 'JavaScript praktycznie' },\n  ]\n\n  return (\n    <div className="container-fluid bg-light min-vh-100 py-4">\n      <nav className="navbar navbar-dark bg-primary rounded px-3 mb-4">\n        <a className="navbar-brand fw-bold" href="#">ReactStart</a>\n        <span className="navbar-text text-white">Kurs · O nas</span>\n      </nav>\n      <main className="container">\n        <section className="card shadow-sm p-4 mb-4">\n          <p className="small text-primary fw-bold mb-2">NAUKA PRZEZ TWORZENIE</p>\n          <h1 className="display-6 fw-bold">Zbuduj swoją pierwszą aplikację</h1>\n          <p className="lead text-secondary">Poznaj React krok po kroku.</p>\n          <button className="btn btn-primary align-self-start" onClick={() => setStarted(!started)}>{started ? 'Kontynuuj' : 'Rozpocznij'}</button>\n        </section>\n        <section className="row g-3">\n          {/* Wyrenderuj karty kursów jako kolumny col-md-4 */}\n        </section>\n      </main>\n      <footer className="text-center text-secondary py-4">ReactStart · Twórz i ucz się</footer>\n    </div>\n  )\n}`,
   },
   {
-    id: 'react-task-conditional', category: 'react', level: '8 · ŚREDNI', title: 'Warunkowe renderowanie',
+    id: 'react-task-conditional', category: 'react', level: 'ŚREDNI', title: 'Warunkowe renderowanie',
     task: 'Po kliknięciu przycisku pokaż lub ukryj komunikat. Zmień jego etykietę zależnie od stanu.',
     hint: 'Przechowuj widoczność w useState i użyj warunku JSX do pokazania komunikatu.',
     code: `function App() {\n  const [visible, setVisible] = React.useState(false)\n\n  return (\n    <section className="card shadow-sm p-4 mx-auto">\n      <h2>Panel informacji</h2>\n      <button className="btn btn-primary" onClick={() => setVisible(!visible)}>\n        Zmień widok\n      </button>\n      {/* Pokaż komunikat tylko, gdy visible jest true */}\n    </section>\n  )\n}`,
   },
   {
-    id: 'react-task-form', category: 'react', level: '9 · ŚREDNI', title: 'Formularz z walidacją',
+    id: 'react-task-form', category: 'react', level: 'ŚREDNI', title: 'Formularz z walidacją',
     task: 'Zbuduj kontrolowany formularz imienia. Po wysłaniu pokaż komunikat powitalny, a dla pustej wartości wyświetl informację o błędzie.',
     hint: 'Połącz input z useState przez value i onChange. Formularz obsłuż przez onSubmit i sprawdź tekst po trim().',
     code: `function App() {\n  const [name, setName] = React.useState('')\n  const [message, setMessage] = React.useState('')\n\n  return (\n    <section className="card shadow-sm p-4 mx-auto">\n      <h2>Przywitaj się</h2>\n      <form>\n        <input className="form-control" value={name} placeholder="Twoje imię" />\n        <button className="btn btn-primary" type="submit">Wyślij</button>\n      </form>\n      <p>{message}</p>\n    </section>\n  )\n}`,
   },
   {
-    id: 'react-task-sort', category: 'react', level: '10 · TRUDNY', title: 'Sortowanie danych',
+    id: 'react-task-sort', category: 'react', level: 'TRUDNY', title: 'Sortowanie danych',
     task: 'Posortuj kursy alfabetycznie po tytule przed wyświetleniem ich na liście. Nie modyfikuj oryginalnej tablicy.',
     hint: 'Utwórz kopię tablicy, posortuj ją przez sort i localeCompare, a następnie wyrenderuj przez map.',
     code: `function App() {\n  const courses = [\n    { id: 1, title: 'React' },\n    { id: 2, title: 'CSS' },\n    { id: 3, title: 'JavaScript' },\n  ]\n\n  return (\n    <section className="card shadow-sm p-4 mx-auto">\n      <h2>Kursy alfabetycznie</h2>\n      <ul className="list-group list-unstyled">\n        {/* Posortuj kursy i pokaż każdy jako li */}\n      </ul>\n    </section>\n  )\n}`,
   },
   {
-    id: 'react-task-delete', category: 'react', level: '11 · TRUDNY', title: 'Usuwanie elementów z listy',
+    id: 'react-task-delete', category: 'react', level: 'TRUDNY', title: 'Usuwanie elementów z listy',
     task: 'Dodaj do każdego elementu listy przycisk „Usuń”. Kliknięcie ma usunąć tylko wybraną pozycję z tablicy przechowywanej w stanie.',
     hint: 'Przekaż id do handlera, utwórz nową tablicę przez filter i przekaż ją do setTasks.',
     code: `function App() {\n  const [tasks, setTasks] = React.useState([\n    { id: 1, title: 'Pierwsze zadanie' },\n    { id: 2, title: 'Drugie zadanie' },\n  ])\n\n  return (\n    <section className="card shadow-sm p-4 mx-auto">\n      <h2>Moje zadania</h2>\n      <ul className="list-group list-unstyled">\n        {tasks.map((task) => (\n          <li className="list-group-item" key={task.id}>{task.title} <button className="btn btn-primary">Usuń</button></li>\n        ))}\n      </ul>\n    </section>\n  )\n}`,
   },
   {
-    id: 'react-task-holiday-list', category: 'react', level: '12 · PROJEKT', title: 'Zadania przedświąteczne',
+    id: 'react-task-holiday-list', category: 'react', level: 'PROJEKT', title: 'Zadania przedświąteczne',
     task: 'W jednym komponencie App zbuduj aplikację „Zadania przedświąteczne”. Użyj początkowych zadań z kodu. Pokaż liczniki, kontrolowany formularz i listę. Dodawaj tekst po trim() tylko wtedy, gdy ma co najmniej 3 znaki; błąd pokaż pod formularzem, a po poprawnym dodaniu wyczyść pole. Checkbox ma przełączać done, przycisk Usuń usuwać wybrane zadanie, a pusta lista ma pokazywać komunikat. Do stylowania używaj Bootstrapa: jasne tło, wyśrodkowana treść, czerwony nagłówek, zielone przyciski, a wykonane zadania przekreśl klasą text-decoration-line-through i wyszarz klasą text-secondary. Zostaw komentarze z imieniem, nazwiskiem i klasą na początku oraz końcu kodu. Na koniec przygotuj folder IMIĘ NAZWISKO/web i skopiuj do niego projekt bez node_modules.',
     hint: 'W stanie trzymaj tablicę zadań, tekst inputa i błąd. Liczniki policz przez filter, formularz obsłuż onSubmit, a useRef(5) wykorzystaj do unikalnych id. Listę wyrenderuj przez map z key={zadanie.id}.',
     code: `// Imię Nazwisko, klasa\nfunction App() {\n  const [zadania, setZadania] = React.useState([\n    { id: 1, text: 'Kupić choinkę', done: true },\n    { id: 2, text: 'Upiec pierniki', done: false },\n    { id: 3, text: 'Wysłać kartki', done: false },\n    { id: 4, text: 'Posprzątać mieszkanie', done: false },\n  ])\n  const [tekst, setTekst] = React.useState('')\n  const [blad, setBlad] = React.useState('')\n\n  // Dodaj funkcje do dodawania, oznaczania i usuwania zadań\n  // Oblicz liczniki na podstawie tablicy zadania\n\n  return (\n    <main className="container py-4">\n      <section className="container col-lg-7 col-xl-6 mx-auto">\n        <h2 className="text-center">Zadania przedświąteczne</h2>\n        {/* Dodaj formularz, liczniki i listę zadań */}\n      </section>\n    </main>\n  )\n}\n// Imię Nazwisko, klasa`,
   },
   {
-    id: 'react-task-cart', category: 'react', level: '13 · PROJEKT', title: 'Świąteczne zakupy',
+    id: 'react-task-cart', category: 'react', level: 'PROJEKT', title: 'Świąteczne zakupy',
     task: `Zbuduj aplikację „Świąteczne zakupy” w jednym komponencie App. Użyj React, JSX i klas Bootstrapa do całego stylowania.\n\nDANE I STAN\n• Zapisz poza App stałą listę pięciu produktów z polami id, name, price: Choinka 120 cm — 100 zł, Lampki LED — 40 zł, Bombki (12 szt.) — 30 zł, Łańcuch — 15 zł, Skarpeta na prezenty — 10 zł.\n• W stanie React przechowuj wyłącznie koszyk: tablicę obiektów { productId, quantity }. Nazwy i ceny pobieraj z listy produktów, a liczbę sztuk i sumę obliczaj podczas renderowania.\n• Aktualizuj tablice niemutowalnie, zachowuj unikalne key niezależne od indeksu.\n\nWYGLĄD I DZIAŁANIE\n• Użyj Bootstrapowego jasnoniebieskiego tła, wyśrodkuj treść w kontenerze, a nagłówek wyróżnij niebieskim kolorem i wyśrodkuj.\n• Pokaż produkty jeden pod drugim: nazwę, cenę z dwoma miejscami po przecinku i czerwony przycisk „Dodaj do koszyka”.\n• Pusty koszyk pokazuje „Koszyk jest pusty”. Dodanie produktu dodaje go z ilością 1 albo zwiększa jego ilość.\n• W koszyku pokaż dla każdego produktu przyciski „−” i „+”, liczbę sztuk i wartość pozycji. „+” zwiększa ilość; „−” zmniejsza ją, a zejście do zera usuwa pozycję. Liczba sztuk i suma aktualizują się od razu; sumę pokaż pogrubioną.\n• Do odstępów użyj klas Bootstrapa m- i p-.\n\nODDANIE\nW pliku App.js (lub App.jsx) umieść komentarze z imieniem, nazwiskiem i klasą w pierwszej i ostatniej linii; wpisz tam własne dane. Utwórz folder o nazwie składającej się z imienia i nazwiska, w nim folder web, a gotowy projekt skopiuj do web bez node_modules.`,
     hint: 'Rozbij zadanie na trzy części: renderowanie produktów, dodawanie do koszyka i zmianę ilości. Każda zmiana stanu powinna tworzyć nową tablicę.',
     code: `// Imię Nazwisko, klasa: wpisz swoje dane
@@ -134,7 +134,7 @@ function App() {
 ]
 
 reactTasks.push({
-  id: 'react-task-form-validation', category: 'forms', level: '14 · ŚREDNI', title: 'Walidacja formularza kontaktowego',
+  id: 'react-task-form-validation', category: 'forms', level: 'ŚREDNI', title: 'Walidacja formularza kontaktowego',
   task: 'Zbuduj kontrolowany formularz kontaktowy z polami e-mail i wiadomość. Po wysłaniu zatrzymaj przeładowanie strony, sprawdź czy oba pola zawierają treść i pokaż komunikat sukcesu albo błędu.',
   hint: 'Przechowuj wartości w useState, podepnij value/onChange do pól, a walidację wykonaj w onSubmit po trim().',
   code: `function App() {\n  const [email, setEmail] = React.useState('')\n  const [message, setMessage] = React.useState('')\n  const [status, setStatus] = React.useState('')\n\n  function handleSubmit(event) {\n    // Zatrzymaj wysłanie i zwaliduj oba pola\n  }\n\n  return (\n    <form className="card p-4" onSubmit={handleSubmit}>\n      <label className="form-label" htmlFor="email">E-mail</label>\n      <input id="email" className="form-control mb-3" value={email} onChange={(event) => setEmail(event.target.value)} />\n      <label className="form-label" htmlFor="message">Wiadomość</label>\n      <textarea id="message" className="form-control mb-3" value={message} onChange={(event) => setMessage(event.target.value)} />\n      <button className="btn btn-primary" type="submit">Wyślij</button>\n      <p>{status}</p>\n    </form>\n  )\n}`,

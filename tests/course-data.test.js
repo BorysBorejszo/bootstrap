@@ -6,6 +6,8 @@ import { reactTasks, reactTaskCategories, reactSolutions } from '../src/features
 import { pythonTasks, pythonTaskCategories } from '../src/features/python/tasks.js'
 import { wpfTasks, wpfTaskCategories } from '../src/features/wpf/tasks.js'
 import { djangoTasks, djangoTaskCategories } from '../src/features/django/tasks.js'
+import { androidTasks, androidTaskCategories } from '../src/features/android/tasks.js'
+import { androidLessons } from '../src/features/android/lessons.js'
 import { studyLessons as bootstrapLessons } from '../src/features/bootstrap/lessons.js'
 import { reactLessons } from '../src/features/react/lessons.js'
 import { pythonLessons } from '../src/features/python/lessons.js'
@@ -21,6 +23,7 @@ const taskGroups = [
   ['Python', pythonTasks, pythonTaskCategories],
   ['WPF', wpfTasks, wpfTaskCategories],
   ['Django', djangoTasks, djangoTaskCategories],
+  ['Android', androidTasks, androidTaskCategories],
 ]
 
 test('każde zadanie ma komplet treści i unikalny identyfikator', () => {
@@ -34,7 +37,7 @@ test('każde zadanie ma komplet treści i unikalny identyfikator', () => {
       assert.ok(task.task, `${language}/${task.id}: brak treści zadania`)
       assert.ok(task.hint, `${language}/${task.id}: brak podpowiedzi`)
       assert.ok(task.code, `${language}/${task.id}: brak kodu startowego`)
-      assert.ok(task.requirements || task.tests || reactChecks[task.id] || (task.checks?.length ?? 0) > 0, `${language}/${task.id}: brak kryteriów zaliczenia`)
+      assert.ok(task.requirements || task.tests || task.appChecks?.length || reactChecks[task.id] || (task.checks?.length ?? 0) > 0, `${language}/${task.id}: brak kryteriów zaliczenia`)
       for (const [target] of task.checks ?? []) {
         assert.ok(task.code.includes(`data-lab-id="${target}"`), `${language}/${task.id}: brak elementu kontrolnego ${target}`)
       }
@@ -100,7 +103,7 @@ test('zadania i lekcje Django mają pliki, rozwiązania i kategorie', () => {
 })
 
 test('lekcje mają unikalne identyfikatory i wymagane treści', () => {
-  const lessons = [...bootstrapLessons, ...reactLessons, ...pythonLessons, ...wpfLessons, ...djangoLessons]
+  const lessons = [...bootstrapLessons, ...reactLessons, ...pythonLessons, ...wpfLessons, ...djangoLessons, ...androidLessons]
   const ids = lessons.map(({ id }) => id)
   assert.equal(new Set(ids).size, ids.length, 'Identyfikatory lekcji muszą być unikalne')
 

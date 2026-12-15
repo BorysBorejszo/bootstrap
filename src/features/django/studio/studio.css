@@ -105,7 +105,7 @@
 .ds-task-actions{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:12px 0}
 .ds-task-actions>button:not(.ds-tool),.ds-solution>button,.ds-modal form button{height:30px;padding:0 14px;border:1px solid var(--ds-border);border-radius:6px}
 .ds-task-actions>button:not(.ds-tool):hover:not(:disabled),.ds-solution>button:hover{background:var(--ds-hover)}
-.ds button.ds-primary.ds-primary{display:inline-flex;align-items:center;justify-content:center;gap:6px;height:30px;padding:0 16px;border:1px solid transparent;border-radius:6px;background:#3574f0;color:#fff}.ds button.ds-primary.ds-primary:hover:not(:disabled){background:#2a62d0}
+.ds button.ds-primary.ds-primary{display:inline-flex;align-items:center;justify-content:center;gap:6px;height:30px;padding:0 16px;border:1px solid transparent;border-radius:6px;background:#2f6ae0;color:#fff}.ds button.ds-primary.ds-primary:hover:not(:disabled){background:#2559c4}
 .ds-results strong{display:block;margin-bottom:6px}.ds-results-stale ul{opacity:.6}.ds-results ul{margin:8px 0 0;padding:0;list-style:none}.ds-results li{display:flex;gap:8px}.ds-results li>i{display:grid;height:21px;flex:none;place-items:center}
 .ds-results li>div{min-width:0}.ds-results li small{display:block;color:var(--ds-red);font-size:13px;white-space:pre-wrap;overflow-wrap:anywhere}
 .ds-results pre,.ds-solution pre,.ds-page-error pre,.ds-failure pre{max-height:320px;margin:0 0 8px;overflow:auto;padding:10px;border:1px solid var(--ds-border);border-radius:6px;background:var(--ds-bg);color:inherit;font:12px/1.5 "JetBrains Mono",Consolas,monospace;white-space:pre-wrap;overflow-wrap:anywhere}

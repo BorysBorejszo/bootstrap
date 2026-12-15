@@ -4,7 +4,7 @@ import { courses, parsePath } from './courses.js'
 const KEY = 'bootstrap-react-lab-progress-v1'
 const THEME = 'programming-lab-theme'
 const EDITOR = 'programming-lab-editor'
-const OWN = /^(bootstrap-react-lab-progress-v1|programming-lab-|django-|wpf-)/
+const OWN = /^(bootstrap-react-lab-progress-v1|programming-lab-|django-|wpf-|android-)/
 
 // Skróty dawnych wersji kodu startowego. Nieruszony stary szkic zastępujemy poprawioną wersją zadania.
 const RETIRED = { inf04Gallery: 'krn9rp', inf04Utilities: '900epi', 'python-exam-mail': 'xbsebj', 'python-polymorphism': '1s6wp4t', 'wpf-hello-window': '1gf5y82', 'wpf-window-properties': 'iylz4a', 'wpf-grid': '1ows95m', 'wpf-button-event': '1cpks2c', 'wpf-checkbox': 'mc9v2s' }

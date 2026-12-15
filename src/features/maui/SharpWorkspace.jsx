@@ -1,5 +1,6 @@
 // Stanowisko do zadań C#: program konsolowy albo aplikacja mobilna .NET MAUI z podglądem telefonu.
 import React, { useEffect, useMemo, useRef, useState } from 'react'
+import { useSplit } from '../../components/useSplit.js'
 import { LessonBrief, Requirements } from '../../components/WorkspaceComponents.jsx'
 import CodeEditor from '../../components/jsx/CodeEditor.jsx'
 import { analyzeProject } from '../wpf/studio/analysis.js'
@@ -34,7 +35,7 @@ export default function SharpWorkspace({ track, mode, item, code, updateCode, co
   const [output, setOutput] = useState('')
   const [consoleRun, setConsoleRun] = useState({ program: null, ended: false, failed: '' })
   const [caret, setCaret] = useState({ line: 1, column: 1 })
-  const [split, setSplit] = useState(50)
+  const [split, setSplit] = useSplit(50, 28, 72)
   const [jump, setJump] = useState(null)
   const panels = useRef(null)
   const codeBehind = codeOf(item, 'cs')
@@ -114,7 +115,7 @@ export default function SharpWorkspace({ track, mode, item, code, updateCode, co
         {kind === 'maui' && output.trim() && <details className="lab-console" open><summary>Dane wyjściowe</summary><div><code>{output}</code></div></details>}
         {mode === 'tasks' && <Requirements list={requirements} />}
       </div>
-      <div className="lab-splitter" role="separator" aria-orientation="vertical" aria-label="Podział podglądu i edytora" tabIndex={0} onPointerDown={drag} onKeyDown={(event) => { const step = { ArrowLeft: -3, ArrowRight: 3 }[event.key]; if (step) setSplit((current) => Math.max(28, Math.min(72, current + step))) }} />
+      <div className="lab-splitter" role="separator" aria-orientation="vertical" aria-label="Podział podglądu i edytora" aria-valuenow={Math.round(split)} tabIndex={0} onPointerDown={drag} onKeyDown={(event) => { const step = { ArrowLeft: -3, ArrowRight: 3 }[event.key]; if (step) setSplit((current) => Math.max(28, Math.min(72, current + step))) }} />
       <div className="pane editor-pane cs-editor-pane">
         <div className="pane-title"><div className="cs-tabs" role="tablist" aria-label="Pliki">{list.map(([file], index) => { const count = problems.filter((entry) => entry.file === file).length; return <button type="button" role="tab" key={file} aria-selected={index === active} onClick={() => setActive(index)}>{file}{count > 0 && <b title="Liczba błędów">{count}</b>}</button> })}</div><div className="editor-actions"><button type="button" onClick={() => save(starter)} disabled={value === starter} title="Przywróć początkowy kod (można cofnąć: Ctrl+Z)" aria-label="Przywróć początkowy kod">↺</button></div></div>
         <CodeEditor readOnly={ready !== undefined} id={`${item.id}-${name}`} language={language} value={value} onChange={save} problem={here} jump={jump?.file === name ? jump : null} autocomplete={autocompleteEnabled} syntax={syntaxEnabled} theme={theme} onCaret={setCaret} />

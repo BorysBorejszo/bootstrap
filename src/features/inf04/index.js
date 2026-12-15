@@ -4,6 +4,7 @@ import { consolePython, docsPython, examPython } from './console.js'
 import { consoleCs, docsCs, examCs } from './consoleCs.js'
 import { examWeb, webTasks } from './web.js'
 import { desktopTasks, examDesktop } from './desktop.js'
+import { examAndroid } from '../android/exam.js'
 import { examMobile, mobileTasks } from './mobile.js'
 import { reviewTask, theoryTasks } from './theory.js'
 import { inf04Lessons } from './lessons.js'
@@ -38,17 +39,19 @@ const exams = (language) => [
   exam(language, 'desktopowy', 'Próbny arkusz: wariant desktopowy', examDesktop, 'szyfr'),
   exam(language, 'webowy', 'Próbny arkusz: wariant webowy', examWeb, 'sito'),
 ]
+// Arkusz z częścią mobilną w Android Studio, dostępny tylko w kursie Android.
+export const androidSheet = exam('python', 'android', 'Próbny arkusz: wariant Android', examAndroid, 'film')
 const paths = {
   python: [...consolePython, ...docsPython, ...webTasks, ...desktopTasks, ...mobileTasks, ...theoryTasks, ...exams('python'), reviewTask],
   csharp: [...consoleCs, ...docsCs, ...webTasks, ...desktopTasks, ...mobileTasks, ...theoryTasks, ...exams('csharp'), reviewTask],
 }
 const lessons = { python: inf04Lessons('python'), csharp: inf04Lessons('csharp') }
 
-// Dokłada ścieżkę egzaminacyjną do kursu. language to język części konsolowej: „python” albo „csharp”.
-export const withInf04 = (course, language) => ({
+// Dokłada ścieżkę egzaminacyjną do kursu. language to język części konsolowej: „python” albo „csharp”, a sheets to dodatkowe arkusze kursu.
+export const withInf04 = (course, language, sheets = []) => ({
   ...course,
   categories: [...course.categories, ...inf04Categories],
-  tasks: [...course.tasks, ...paths[language]],
+  tasks: [...course.tasks, ...sheets, ...paths[language]],
   studyCategories: [...course.studyCategories, ...inf04StudyCategories],
   lessons: [...course.lessons, ...lessons[language]],
 })

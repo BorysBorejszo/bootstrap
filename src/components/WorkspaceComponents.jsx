@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react'
 import { strongerHints } from '../hints.js'
 import { isExamCategory } from '../features/inf04/index.js'
+import { FONT_SIZES } from './editorPrefs.js'
 
 const GEAR = 'M12 8.5a3.5 3.5 0 1 0 0 7 3.5 3.5 0 0 0 0-7Zm7.4 6.5.1.1a1.8 1.8 0 1 1-2.5 2.5l-.1-.1a1.8 1.8 0 0 0-3 .9v.2a1.8 1.8 0 1 1-3.6 0v-.2a1.8 1.8 0 0 0-3-.9l-.1.1a1.8 1.8 0 1 1-2.5-2.5l.1-.1a1.8 1.8 0 0 0-.9-3H3.700a1.8 1.8 0 1 1 0-3.600h.2a1.8 1.8 0 0 0 .9-3l-.1-.1a1.8 1.8 0 1 1 2.5-2.500l.1.1a1.8 1.8 0 0 0 3-.9v-.2a1.8 1.8 0 1 1 3.6 0v.2a1.8 1.8 0 0 0 3 .9l.1-.1a1.8 1.8 0 1 1 2.5 2.500l-.1.1a1.8 1.8 0 0 0 .9 3h.2a1.8 1.8 0 1 1 0 3.600h-.2a1.8 1.8 0 0 0-.9 3Z'
 
@@ -36,6 +37,7 @@ export function SettingsMenu({ theme, chooseTheme, editor, setEditor, backup }) 
       <span className="settings-section-label">Edytor</span>
       <label><span>Podpowiedzi kodu</span><input type="checkbox" checked={editor.autocomplete} onChange={(event) => setEditor({ ...editor, autocomplete: event.target.checked })} /></label>
       <label><span>Kolorowanie składni</span><input type="checkbox" checked={editor.syntax} onChange={(event) => setEditor({ ...editor, syntax: event.target.checked })} /></label>
+      <label><span>Wielkość czcionki</span><select value={editor.font || 0} onChange={(event) => setEditor({ ...editor, font: Number(event.target.value) })}>{FONT_SIZES.map(([size, label]) => <option key={size} value={size}>{label}</option>)}</select></label>
       <span className="settings-section-label">Postęp</span>
       <div className="settings-actions">
         <button type="button" onClick={backup.save}>Pobierz kopię</button>
@@ -47,6 +49,11 @@ export function SettingsMenu({ theme, chooseTheme, editor, setEditor, backup }) 
   </div>
 }
 
+const LOUPE = 'M10.5 4a6.5 6.5 0 1 0 0 13 6.500 6.500 0 0 0 0-13Zm4.700 11.200L20 20'
+export function SearchButton({ onClick }) {
+  return <button type="button" className="settings-trigger search-trigger" title="Szukaj zadania lub lekcji (Ctrl+K)" onClick={onClick}><svg viewBox="0 0 24 24" aria-hidden="true"><path d={LOUPE} /></svg><span>Szukaj</span></button>
+}
+
 export function ConfirmDialog({ title, text, action, danger, run, close }) {
   useEscape(close)
   return <div className="solution-layer"><button className="solution-backdrop" aria-label="Zamknij" onClick={close} tabIndex={-1} />
@@ -54,7 +61,7 @@ export function ConfirmDialog({ title, text, action, danger, run, close }) {
       <div><button type="button" onClick={close} autoFocus={!action || danger}>{action ? 'Anuluj' : 'Zamknij'}</button>{action && <button type="button" autoFocus={!danger} className={danger ? 'confirm-danger' : 'confirm-primary'} onClick={() => { close(); run() }}>{action}</button>}</div></section></div>
 }
 
-export function WorkspaceTopbar({ track, course, item, itemIndex, itemList, settings, sidebarOpen, setSidebarOpen, mode, completed, openItem }) {
+export function WorkspaceTopbar({ track, course, item, itemIndex, itemList, settings, sidebarOpen, setSidebarOpen, mode, completed, openItem, openSearch }) {
   const active = useRef(null)
   const hover = useRef(0)
   useEffect(() => { active.current?.scrollIntoView({ block: 'nearest', inline: 'nearest' }) }, [item])
@@ -66,6 +73,7 @@ export function WorkspaceTopbar({ track, course, item, itemIndex, itemList, sett
       <button className="sidebar-trigger" onClick={() => setSidebarOpen(true)} aria-expanded={sidebarOpen} aria-controls="learning-sidebar"><span aria-hidden="true">☰</span> Kategorie i lekcje</button>
       <div className="workspace-current"><strong>{course.name}</strong><span> / </span>{item.title}</div>
       <span className="workspace-count">{itemIndex + 1} / {itemList.length}</span>
+      <SearchButton onClick={openSearch} />
       <SettingsMenu {...settings} />
     </header>
     {mode === 'tasks' && <nav className="open-task-tabs" aria-label="Zadania w kategorii">
@@ -107,7 +115,7 @@ export function LearningSidebar({ open, setOpen, track, mode, openMode, category
 }
 
 export function LessonBrief({ mode, track, itemIndex, itemList, categoryTitle, item, taskDescriptionOpen, setTaskDescriptionOpen, passed, compileError }) {
-  const name = { react: 'React', wpf: 'WPF', maui: '.NET MAUI', csharp: 'C#', quiz: 'Część pisemna', article: 'Do czytania', exam: 'Część praktyczna' }[track] || 'Bootstrap'
+  const name = { react: 'React', wpf: 'WPF', android: 'Android', maui: '.NET MAUI', csharp: 'C#', quiz: 'Część pisemna', article: 'Do czytania', exam: 'Część praktyczna' }[track] || 'Bootstrap'
   const tasks = mode === 'tasks'
   return <section className={`lesson-brief ${tasks && !taskDescriptionOpen ? 'lesson-brief-collapsed' : ''}`}>
     <div className="lesson-brief-copy"><div className="brief-eyebrow">{tasks ? `Zadanie ${itemIndex + 1} z ${itemList.length}` : `Lekcja ${itemIndex + 1} z ${itemList.length}`} · {name}{tasks ? ` · ${categoryTitle}` : ''} · {item.level}</div>
@@ -141,7 +149,7 @@ export function SolutionDialog({ item, files, insert, close }) {
 }
 
 const BULB = 'M9 18h6M10 21h4m-2-19a7 7 0 0 0-4 12.75c.6.4 1 1.05 1 1.75h6c0-.7.4-1.35 1-1.75A7 7 0 0 0 12 2Z'
-export function BottomBar({ course, mode, item, passed, previous, next, openItem, showSolution }) {
+export function BottomBar({ course, mode, item, passed, previous, next, openItem, showSolution, undoSolution }) {
   const [level, setLevel] = useState(0)
   const strong = item.strongHint || strongerHints[item.id]
   const tasks = mode === 'tasks'
@@ -150,5 +158,5 @@ export function BottomBar({ course, mode, item, passed, previous, next, openItem
       <button className={`hint-toggle ${level ? 'hint-open' : ''}`} onClick={() => setLevel(level ? 0 : 1)} aria-expanded={level > 0} aria-controls="task-hint"><svg viewBox="0 0 24 24" aria-hidden="true"><path d={BULB} /></svg>Podpowiedź</button>
       {level > 0 && <span id="task-hint">{level === 2 ? <b>{strong}</b> : item.hint} {strong && <button type="button" className="hint-more" onClick={() => setLevel(level === 1 ? 2 : 1)}>{level === 1 ? 'Pokaż dokładniejszą' : 'Pokaż pierwszą'}</button>}</span>}
     </div> : <span className="bottom-hint">{item.hint}</span>}
-    <div className="bottom-controls">{showSolution && <button className="solution-trigger" onClick={showSolution}>Pokaż rozwiązanie</button>}<button onClick={() => openItem(previous)} disabled={!previous}>← Poprzednie</button><button className="next-task" onClick={() => openItem(next)} disabled={!next} title={next ? next.title : 'To ostatnia pozycja w kursie'}>{tasks ? passed ? 'Następne zadanie' : 'Pomiń zadanie' : 'Następna lekcja'} →</button></div></footer>
+    <div className="bottom-controls">{undoSolution && <button onClick={undoSolution} title="Przywraca kod sprzed wstawienia rozwiązania">Wróć do mojego kodu</button>}{showSolution && <button className="solution-trigger" onClick={showSolution}>Pokaż rozwiązanie</button>}<button onClick={() => openItem(previous)} disabled={!previous}>← Poprzednie</button><button className="next-task" onClick={() => openItem(next)} disabled={!next} title={next ? next.title : 'To ostatnia pozycja w kursie'}>{tasks ? passed ? 'Następne zadanie' : 'Pomiń zadanie' : 'Następna lekcja'} →</button></div></footer>
 }

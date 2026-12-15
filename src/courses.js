@@ -9,7 +9,9 @@ import { wpfLessons } from './features/wpf/lessons.js'
 import { wpfTasks, wpfTaskCategories } from './features/wpf/tasks.js'
 import { djangoLessons, djangoStudyCategories } from './features/django/lessons.js'
 import { djangoTasks, djangoTaskCategories } from './features/django/tasks.js'
-import { isExamCategory, withInf04 } from './features/inf04/index.js'
+import { androidLessons, androidStudyCategories } from './features/android/lessons.js'
+import { androidTasks, androidTaskCategories } from './features/android/tasks.js'
+import { androidSheet, isExamCategory, withInf04 } from './features/inf04/index.js'
 
 const basics = [{ id: 'basics', title: 'Podstawy' }]
 const base = {
@@ -18,10 +20,11 @@ const base = {
   python: { name: 'Python', icon: '🐍', short: 'Py', description: 'Pisz i uruchamiaj programy: algorytmy, klasy, pliki i testy z zakresu INF.04.', categories: pythonTaskCategories, tasks: pythonTasks, lessons: pythonLessons, studyCategories: [{ id: 'oop', title: 'Python i OOP' }, { id: 'unit-tests', title: 'Testy jednostkowe' }] },
   wpf: { name: 'WPF', icon: '▦', short: 'X', description: 'Twórz aplikacje desktopowe w C# i XAML, układaj kontrolki i poznawaj projektowanie okien.', categories: wpfTaskCategories, tasks: wpfTasks, lessons: wpfLessons, studyCategories: wpfTaskCategories },
   django: { name: 'Django', icon: '🦄', short: 'dj', description: 'Twórz strony i API w Pythonie: widoki, szablony, modele, formularze i testy w środowisku podobnym do PyCharma.', categories: djangoTaskCategories, tasks: djangoTasks, lessons: djangoLessons, studyCategories: djangoStudyCategories },
+  android: { name: 'Android', icon: '🤖', short: 'Kt', description: 'Twórz aplikacje mobilne w Kotlinie i XML: układy, listy, ekrany i korutyny w środowisku podobnym do Android Studio, z emulatorem.', categories: androidTaskCategories, tasks: androidTasks, lessons: androidLessons, studyCategories: androidStudyCategories },
 }
 
-// Arkusz INF.04 narzuca rodzaj aplikacji, więc każdy kurs dostaje całą ścieżkę egzaminacyjną. Kurs WPF ma część konsolową w C#.
-export const courses = Object.fromEntries(Object.entries(base).map(([id, course]) => [id, withInf04(course, id === 'wpf' ? 'csharp' : 'python')]))
+// Arkusz INF.04 narzuca rodzaj aplikacji, więc każdy kurs dostaje całą ścieżkę egzaminacyjną. Kurs WPF ma część konsolową w C#, a kurs Android dodatkowy arkusz w Kotlinie.
+export const courses = Object.fromEntries(Object.entries(base).map(([id, course]) => [id, withInf04(course, id === 'wpf' ? 'csharp' : 'python', id === 'android' ? [androidSheet] : [])]))
 export { isExamCategory }
 
 const categoryOf = (track, mode, item) => mode === 'tasks' ? item.category : courses[track].studyCategories.some((entry) => entry.id === item.category) ? item.category : courses[track].studyCategories[0].id

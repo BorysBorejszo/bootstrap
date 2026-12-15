@@ -1,10 +1,10 @@
 import React from 'react'
-import { SettingsMenu } from './WorkspaceComponents.jsx'
+import { SearchButton, SettingsMenu } from './WorkspaceComponents.jsx'
 import WrittenExamCard from './inf04/WrittenExamCard.jsx'
 
-export default function HomePage({ paths, chooseTrack, openWritten, settings }) {
+export default function HomePage({ paths, chooseTrack, openWritten, openSearch, settings }) {
   return <main className="home-page">
-    <div className="home-settings"><SettingsMenu {...settings} /></div>
+    <div className="home-settings"><SearchButton onClick={openSearch} /><SettingsMenu {...settings} /></div>
     <header className="home-hero">
       <div className="home-eyebrow"><span /> PROGRAMMING STUDY STUDIO</div>
       <h1>Wybierz swoją ścieżkę nauki</h1>
