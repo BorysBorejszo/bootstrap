@@ -116,6 +116,7 @@ export class ProjectResources {
     const own = colorInt(value)
     if (own !== null) return own
     const attribute = this.attribute(value)
+    if (attribute === 'listDivider') return colorInt(this.dark ? '#1FFFFFFF' : '#1F000000')
     if (attribute) return this.theme?.[attribute] ? this.color(this.theme[attribute], depth + 1) : null
     const ref = this.reference(value)
     if (!ref || ref.type !== 'color') return null
@@ -123,7 +124,7 @@ export class ProjectResources {
   }
   string(value) { const ref = this.reference(value); if (!ref) return /^\\[@?]/.test(value) ? value.slice(1) : unescape(String(value)); if (ref.type === 'string') { if (ref.android) return { ok: 'OK', cancel: 'Cancel', yes: 'OK', no: 'Cancel' }[ref.name] ?? ref.name; const found = this.values.string.get(ref.name); return found === undefined ? null : this.reference(found) ? this.string(found) : found } return null }
   // Wymiar w dp; sp przy standardowej wielkości tekstu ma tę samą wartość.
-  dimen(value) { const ref = this.reference(value); if (ref?.type === 'dimen') return this.values.dimen.has(ref.name) ? this.dimen(this.values.dimen.get(ref.name)) : null; const match = /^(-?[\d.]+)(dp|dip|sp|px|pt|in|mm)$/.exec(String(value).trim()); if (!match) return null; const number = Number(match[1]); return { dp: 1, dip: 1, sp: 1, px: 1 / DENSITY, pt: 160 / 72, in: 160, mm: 160 / 25.4 }[match[2]] * number }
+  dimen(value) { if (this.attribute(value) === 'actionBarSize') return 56; const ref = this.reference(value); if (ref?.type === 'dimen') return this.values.dimen.has(ref.name) ? this.dimen(this.values.dimen.get(ref.name)) : null; const match = /^(-?[\d.]+)(dp|dip|sp|px|pt|in|mm)$/.exec(String(value).trim()); if (!match) return null; const number = Number(match[1]); return { dp: 1, dip: 1, sp: 1, px: 1 / DENSITY, pt: 160 / 72, in: 160, mm: 160 / 25.4 }[match[2]] * number }
   idOf(type, name) { return this.ids[type]?.get(name) }
   nameOf(id) { return this.byId.get(id) || null }
   layout(name, android = false) { if (android) return ANDROID_LAYOUTS[name] ?? null; return this.values.layout.get(name)?.content ?? null }

@@ -324,7 +324,8 @@ export class LayoutEngine {
           from = low + (high - low - child.n[sizeName]) * bias
         } else {
           if (flexible(child)) { const shape = ratio(child); const { c } = child.n.lp; const part = x ? c.widthPercent : c.heightPercent; sized(child, part !== undefined ? size * part : shape ? x ? (child.n.lp.h > 0 ? child.n.lp.h : child.n.mh) * shape : child.n.mw / shape : child.n[sizeName]) }
-          from = start ? value(start) + gap(child, false, start) : end ? value(end) - gap(child, true, end) - child.n[sizeName] : margin(child, false)
+          // Bez ograniczeń projektant pokazuje widok w miejscu z tools:layout_editor_absolute*, a aplikacja w rogu.
+          from = start ? value(start) + gap(child, false, start) : end ? value(end) - gap(child, true, end) - child.n[sizeName] : child.n.lp.editor?.[x ? 'X' : 'Y'] ?? margin(child, false)
           if (!start && !end) child.n.loose = { ...child.n.loose, [x ? 'x' : 'y']: true }
         }
         const result = { from, to: from + child.n[sizeName] }

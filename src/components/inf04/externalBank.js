@@ -1,16 +1,32 @@
 // Bazy pytań do egzaminu pisemnego i wybór jednej z nich. Pytania zaimportowane zostają w przeglądarce ucznia i w kopii postępu.
-import { useCallback, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
 import { EXAM, questionBank } from '../../features/inf04/theory.js'
 import { trainerQuestions } from '../../features/inf04/trener.js'
-import { mergeQuestions, pageText, parsePage } from '../../features/inf04/importer.js'
+import { zpeQuestions } from '../../features/inf04/zpe.js'
+import { javascriptQuestions } from '../../features/inf04/javascript.js'
+import { mergeQuestions, pageText, parsePage, parseWorkshop } from '../../features/inf04/importer.js'
 
+// Pytania z internetu na otwartych licencjach. Wolno je mieć w repozytorium, jeśli zostaje podpis autorów.
+const openQuestions = [...trainerQuestions, ...zpeQuestions, ...javascriptQuestions]
 const KEY = 'programming-lab-exam-baza'
 const SOURCE = 'programming-lab-exam-zrodlo'
 const loadSource = () => { try { return JSON.parse(localStorage.getItem(SOURCE)) } catch { return null } }
 const load = () => { try { const saved = JSON.parse(localStorage.getItem(KEY)); return Array.isArray(saved?.questions) ? saved : { questions: [] } } catch { return { questions: [] } } }
+const isWorkshop = (entry) => String(entry.id).startsWith('pra-')
 const readHtml = (html) => parsePage(pageText(new DOMParser().parseFromString(html, 'text/html').body))
 
+// Pliki z folderu `pytania` trafiają do aplikacji razem z nią, więc nikt nie musi ich wczytywać.
+const files = import.meta.glob('/pytania/*', { query: '?raw', import: 'default' })
+let bundled = []
+let pending = null
+export const loadBundled = () => pending ||= Promise.all(Object.entries(files).filter(([path]) => !path.endsWith('.txt')).map(([, read]) => read()))
+  .then((texts) => { bundled = parseWorkshop(texts)?.questions || [] })
+  .catch(() => {})
+  .then(() => bundled)
+
 export function useQuestionBank() {
+  const [built, setBuilt] = useState(bundled)
+  useEffect(() => { let active = true; loadBundled().then((questions) => { if (active) setBuilt(questions) }); return () => { active = false } }, [])
   const [bank, setBank] = useState(load)
   const [chosen, setChosen] = useState(loadSource)
   const store = useCallback((next) => {
@@ -36,18 +52,31 @@ export function useQuestionBank() {
     if (result.added && !store({ ...current, questions })) return { ...result, added: 0, problem: 'Przeglądarka nie ma miejsca na zapis pytań.' }
     return result
   }, [store])
+  // Pracownia INF.04: nowy plik zastępuje poprzednią wersję tej bazy, a pytania z zawodowe.edu.pl zostają.
+  const addWorkshop = useCallback((texts) => {
+    const parsed = parseWorkshop(texts)
+    if (!parsed || parsed.problem) return { added: 0, problem: parsed?.problem || 'To nie są pliki z tej strony. Potrzebne są pliki catalog i bank.js.' }
+    const current = load()
+    if (!store({ ...current, questions: [...current.questions.filter((entry) => !isWorkshop(entry)), ...parsed.questions] })) return { added: 0, problem: 'Przeglądarka nie ma miejsca na zapis pytań.' }
+    return { added: parsed.questions.length, skipped: parsed.skipped, problem: '' }
+  }, [store])
   const choose = useCallback((id) => { setChosen(id); try { localStorage.setItem(SOURCE, JSON.stringify(id)) } catch { /* Wybór obowiązuje do zamknięcia karty. */ } }, [])
-  const clear = useCallback(() => store({ questions: [] }), [store])
+  const clear = useCallback((workshop = false) => { const current = load(); store({ ...current, questions: current.questions.filter((entry) => isWorkshop(entry) !== workshop) }) }, [store])
   return useMemo(() => {
-    const imported = bank.questions
+    const imported = bank.questions.filter((entry) => !isWorkshop(entry))
+    const workshop = built.length ? built : bank.questions.filter(isWorkshop)
     const ready = imported.length >= EXAM.count
     const sources = [
-      { id: 'trener', name: 'INF.04 Trener', questions: trainerQuestions },
+      { id: 'pracownia', name: 'Pracownia INF.04', questions: workshop, disabled: workshop.length < EXAM.count },
+      { id: 'otwarte', name: 'Zebrane z internetu', questions: openQuestions },
+      { id: 'trener', name: 'Tylko INF.04 Trener', questions: trainerQuestions },
+      { id: 'zpe', name: 'Tylko e-materiały ZPE', questions: zpeQuestions },
+      { id: 'javascript', name: 'Tylko JavaScript', questions: javascriptQuestions },
       { id: 'zawodowe', name: 'zawodowe.edu.pl (wklejone)', questions: imported, disabled: !ready },
       { id: 'aplikacja', name: 'Pytania tej aplikacji', questions: questionBank },
-      { id: 'wszystkie', name: 'Wszystkie razem', questions: [...trainerQuestions, ...imported, ...questionBank] },
+      { id: 'wszystkie', name: 'Wszystkie razem', questions: [...openQuestions, ...workshop, ...imported, ...questionBank] },
     ]
-    const source = sources.find((entry) => entry.id === chosen && !entry.disabled) || (ready ? sources[1] : sources[0])
-    return { sources, source, imported, ready, all: sources[3].questions, add, choose, clear }
-  }, [bank, chosen, add, choose, clear])
+    const source = sources.find((entry) => entry.id === chosen && !entry.disabled) || sources.find((entry) => entry.id === (workshop.length >= EXAM.count ? 'pracownia' : ready ? 'zawodowe' : 'otwarte'))
+    return { sources, source, imported, workshop, bundled: built.length > 0, ready, all: sources.at(-1).questions, add, addWorkshop, choose, clear }
+  }, [bank, built, chosen, add, addWorkshop, choose, clear])
 }

@@ -2,6 +2,7 @@
 import { G, MATCH, WRAP } from './androidLayout.js'
 import { attrOf, drawableOf, drawableSize, parseXml } from './resources.js'
 import { Obj } from './values.js'
+import { isKnownAttribute } from './layoutInfo.js'
 
 export const VIEW_PACKAGES = { '': ['android.widget', 'android.view', 'android.webkit'] }
 // Znaczniki, których klasa w kodzie ma inną nazwę albo pochodzi z biblioteki.
@@ -158,6 +159,8 @@ export function applyAttribute(app, view, name, value, { design = false } = {}) 
     case 'visibility': n.visibility = value; return true
     case 'alpha': n.alpha = Number(value); return true
     case 'rotation': n.rotation = Number(value) || 0; return true
+    case 'rotationX': n.rotationX = Number(value) || 0; return true
+    case 'rotationY': n.rotationY = Number(value) || 0; return true
     case 'scaleX': n.scaleX = Number(value); return true
     case 'scaleY': n.scaleY = Number(value); return true
     case 'translationX': n.tx = dp(); return true
@@ -239,7 +242,8 @@ export function applyAttribute(app, view, name, value, { design = false } = {}) 
     case 'constraint_referenced_ids': (n.lp.c ||= {}).barrier = { ...n.lp.c?.barrier, ids: value.split(',').map((entry) => entry.trim()) }; return true
     case 'format': case 'countDown': case 'calendarViewShown': case 'datePickerMode': case 'timePickerMode': case 'startYear': case 'endYear': return true
     case 'app:layout_constraintTag': return true
-    default: return false
+    // Pozostałe atrybuty z Android SDK są poprawne, choć podgląd ich nie rysuje.
+    default: return isKnownAttribute(name)
   }
 }
 export function setImage(n, drawable) { n.src = drawable; const size = drawableSize(drawable); n.natural = size || (drawable?.kind === 'image' ? imageSize(drawable.src) : null) }

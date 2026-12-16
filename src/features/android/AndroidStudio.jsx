@@ -8,8 +8,14 @@ import { Debugger } from './studio/debugger.js'
 import { Emulator, measureText } from './studio/AndroidView.jsx'
 import Designer from './studio/Designer.jsx'
 import { Icon } from './studio/icons.jsx'
-import { Attributes, ComponentTree, DebugPanel, Logcat, Palette, Problems, ProjectTree, ResourceManager, Structure, baseName, paletteItem, showValue } from './studio/panels.jsx'
-import { containerOf, ensureNamespace, insertEdit, insertView, setAttributes } from './studio/designModel.js'
+import Attributes from './studio/AttributesPanel.jsx'
+import ContextMenu from './studio/ContextMenu.jsx'
+import ResourcePicker, { resourceTypes } from './studio/ResourcePicker.jsx'
+import { componentMenu, constraintActions, linearActions } from './studio/designMenu.js'
+import { convertToConstraint } from './studio/arrange.js'
+import { PALETTE, isContainerTag, shortTag, specOf } from './studio/layoutInfo.js'
+import { ComponentTree, DebugPanel, Logcat, Palette, Problems, ProjectTree, ResourceManager, Structure, baseName, paletteItem, showValue } from './studio/panels.jsx'
+import { ViewMap, containerOf, ensureNamespace, forgetTargets, freeId, idOf, insertEdit, insertView, isConstraintLayout, setAttributes } from './studio/designModel.js'
 import { LAYOUT, MAIN, PACKAGE, SOURCE, activity, asList, exportFiles, isImage, linear, onCreate, starterFiles } from './studio/project.js'
 import { MANIFEST, ProjectResources, RES, attrOf, parseXml } from './studio/resources.js'
 import { applyEdits, nodeAt, nodeAtOffset, pathOf, removeEdit, sourceOf } from '../wpf/studio/xaml.js'
@@ -20,7 +26,7 @@ const read = (key, fallback) => { try { return JSON.parse(localStorage.getItem(k
 const write = (key, value) => { try { if (value === null) localStorage.removeItem(key); else localStorage.setItem(key, JSON.stringify(value)); return true } catch { return false } }
 const clean = (text) => String(text ?? '').replace(/\r\n?/g, '\n')
 const LAYOUT_KEY = 'android-studio-layout-v1'
-const DEFAULTS = { left: 220, right: 330, bottom: 190, split: 46, attributes: 250, palette: 190, leftTab: 'project', bottomTab: 'logcat', showLeft: true, showRight: true, showBottom: true, tree: 'android', view: 'split', surface: 'design', device: 'pixel8', dark: false, minimap: false }
+const DEFAULTS = { left: 220, right: 330, bottom: 190, split: 46, attributes: 290, palette: 190, autoconnect: false, margin: 0, showAll: false, showMargins: true, fade: false, leftTab: 'project', bottomTab: 'logcat', showLeft: true, showRight: true, showBottom: true, tree: 'android', view: 'split', surface: 'design', device: 'pixel8', dark: false, minimap: false }
 const KIND = { class: 'Klasa Kotlina', data: 'Klasa danych', activity: 'Empty Views Activity', layout: 'Plik układu', menu: 'Plik menu', shape: 'Kształt (drawable)', dimens: 'dimens.xml' }
 const language = (name) => /\.kts?$/.test(name) ? 'kotlin' : name.endsWith('.xml') ? 'xml' : 'plaintext'
 const isLayout = (name) => /\/res\/layout[^/]*\//.test(name)
@@ -58,6 +64,9 @@ export default function AndroidStudio({ item, code, updateCode, onFiles, autocom
   const [editorReady, setEditorReady] = useState(false)
   const [caret, setCaret] = useState([1, 1])
   const [selection, setSelection] = useState([])
+  const [constraint, setConstraint] = useState(null)
+  const [baseline, setBaseline] = useState(null)
+  const [designHost, setDesignHost] = useState(null)
   const [zoom, setZoom] = useState(0)
   const [landscape, setLandscape] = useState(false)
   const [breakpoints, setBreakpoints] = useState(() => read(`android-breakpoints-${item.id}`, []))
@@ -227,40 +236,104 @@ export default function AndroidStudio({ item, code, updateCode, onFiles, autocom
   // --- projektant ---
   const nodes = parsed?.root && !parsed.errors.length ? selection.map((path) => nodeAt(parsed.root, path)).filter(Boolean) : []
   const [primary] = nodes
-  const tidy = (name, next) => { const { root: top, errors: broken } = parseXml(next); if (top && !broken.length) { const missing = ensureNamespace(next, top); if (missing.length) edit(name, missing) } }
-  const editNode = (path, values, named = null) => { const node = nodeAt(parsed.root, path); if (!node) return; const edits = setAttributes(text, node, values); if (named) edits.push(...setAttributes(text, nodeAt(parsed.root, named.path), { id: `@+id/${named.id}` })); tidy(active, edit(active, edits)) }
+  // Zmiana układu z projektanta to jeden krok cofania, razem z brakującymi przestrzeniami nazw.
+  const designEdit = (edits) => {
+    let next = applyEdits(text, edits)
+    const { root: top, errors: broken } = parseXml(next)
+    if (top && !broken.length) next = applyEdits(next, ensureNamespace(next, top))
+    if (next === text) return text
+    let s = 0
+    while (s < text.length && text[s] === next[s]) s += 1
+    let e = 0
+    while (e < text.length - s && e < next.length - s && text[text.length - 1 - e] === next[next.length - 1 - e]) e += 1
+    edit(active, [{ s, e: text.length - e, text: next.slice(s, next.length - e) }])
+    return next
+  }
+  const changeEdits = (changes) => [...changes].flatMap(([path, values]) => { const node = nodeAt(parsed.root, path); return node ? setAttributes(text, node, values) : [] })
+  const applyChanges = (changes) => { if (parsed?.root && !parsed.errors.length) designEdit(changeEdits(changes)) }
+  const viewMap = useMemo(() => new ViewMap(designHost), [designHost])
+  const selectIn = (next, test) => { const { root: top } = parseXml(next); let found = null; const visit = (node) => { if (test(node)) found = node; node.children.forEach(visit) }; if (top) visit(top); setConstraint(null); setSelection(found ? [pathOf(found)] : []) }
   const insert = (key, place = {}) => {
     if (!parsed?.root || parsed.errors.length) { setNotice('Popraw błędy w XML, zanim dodasz widok.'); return }
     const container = place.container || containerOf(primary || parsed.root)
     if (!container) { setNotice('Ten widok nie może zawierać innych. Zaznacz kontener, np. LinearLayout.'); return }
-    const { edits, id } = insertView(text, container, paletteItem(key), place)
-    const next = edit(active, edits)
-    tidy(active, next)
-    const { root: top } = parseXml(latest.current.files[active])
-    let found = null
-    const visit = (node) => { if (id && attrOf(node, 'android:id') === `@+id/${id}`) found = node; node.children.forEach(visit) }
-    if (top) visit(top)
-    if (found) setSelection([pathOf(found)])
+    const view = paletteItem(key)
+    // Obraz i <include> wymagają zasobu, więc najpierw otwiera się okno Pick a Resource.
+    if (view.pick && !place.values?.[view.pick]) { setDialog({ type: 'resource', types: resourceTypes(view.pick, specOf(view.pick)), done: (value) => latest.current.insert(key, { ...place, container: undefined, at: pathOf(container), before: undefined, beforeAt: place.before ? pathOf(place.before) : null, values: { ...place.values, [view.pick]: value } }) }); return }
+    const { edits, id } = insertView(text, place.at !== undefined ? nodeAt(parsed.root, place.at) : container, view, { ...place, before: place.beforeAt ? nodeAt(parsed.root, place.beforeAt) : place.before || null })
+    const known = new Set([...text.matchAll(/android:id="@\+id\/([\w.]+)"/g)].map((match) => match[1]))
+    const next = designEdit([...edits, ...(place.extra ? changeEdits(place.extra) : [])])
+    const parent = place.at ?? pathOf(container)
+    if (id && !known.has(id)) selectIn(next, (node) => attrOf(node, 'android:id') === `@+id/${id}`)
+    else { const top = parseXml(next).root; const own = nodeAt(top, parent); const before = place.beforeAt ?? (place.before ? pathOf(place.before) : null); setConstraint(null); setSelection(own?.children.length ? [before || pathOf(own.children.at(-1))] : []) }
   }
+  latest.current.insert = insert
   const command = (name, payload) => {
     const movable = nodes.filter((node) => node.parent)
+    setConstraint(null)
     if (name === 'undo' || name === 'redo') { models.current.get(active)?.model[name](); setSelection([]); return }
-    if (name === 'move') { edit(active, payload.edits); setSelection([]); return }
+    if (name === 'move') { const next = designEdit(payload.edits); if (payload.id) selectIn(next, (node) => attrOf(node, 'android:id') === payload.id); else setSelection([]); return }
     if (name === 'selectAll') { if (parsed?.root) setSelection(parsed.root.children.map(pathOf)); return }
     if ((name === 'copy' || name === 'cut') && movable.length) { clipboard.current = movable.map((node) => sourceOf(text, node)).join('\n'); navigator.clipboard?.writeText(clipboard.current).catch(() => {}) }
-    if ((name === 'delete' || name === 'cut') && movable.length) { edit(active, movable.filter((node) => !movable.some((other) => other !== node && other.start < node.start && other.end > node.end)).flatMap((node) => removeEdit(text, node))); setSelection([]) }
+    if ((name === 'delete' || name === 'cut') && movable.length) {
+      const gone = movable.filter((node) => !movable.some((other) => other !== node && other.start < node.start && other.end > node.end))
+      const names = new Set(gone.map(idOf).filter(Boolean))
+      // Połączenia innych widoków z usuwanym też znikają.
+      const left = new Map()
+      for (const container of new Set(gone.map((node) => node.parent))) if (isConstraintLayout(container)) for (const node of container.children) if (!gone.includes(node)) { const values = forgetTargets(node, viewMap.box(node) || { x: 0, y: 0 }, names); if (Object.keys(values).length) left.set(pathOf(node), values) }
+      designEdit([...gone.flatMap((node) => removeEdit(text, node)), ...changeEdits(left)])
+      setSelection([])
+    }
     if (name === 'paste' || name === 'duplicate') {
       const snippet = name === 'duplicate' ? movable.map((node) => sourceOf(text, node)).join('\n') : clipboard.current
       const container = name === 'duplicate' ? movable[0]?.parent : containerOf(primary || parsed?.root)
       if (!snippet || !container) return
-      const used = new Set([...text.matchAll(/@\+id\/([\w.]+)/g)].map((match) => match[1]))
-      const renamed = snippet.replace(/@\+id\/([\w.]+)/g, (_, id) => { let next = id; let number = 2; while (used.has(next)) { next = `${id.replace(/\d+$/, '')}${number}`; number += 1 } used.add(next); return `@+id/${next}` })
-      edit(active, insertEdit(text, container, renamed))
+      let renamed = snippet
+      if (payload !== 'ids') {
+        let used = text + snippet
+        const names = new Map()
+        for (const [, id] of snippet.matchAll(/android:id="@\+id\/([\w.]+)"/g)) { if (!new RegExp(`android:id="@\\+id/${id}"`).test(text)) continue; const next = freeId(used, id.replace(/\d+$/, '') || id); names.set(id, next); used += ` @+id/${next}` }
+        renamed = snippet.replace(/@(\+?)id\/([\w.]+)/g, (token, plus, id) => names.has(id) ? `@${plus}id/${names.get(id)}` : token)
+      }
+      designEdit(insertEdit(text, container, renamed))
     }
-    if (name === 'wrap' && movable.length) { const [first] = movable; const inner = sourceOf(text, first); edit(active, [{ s: first.start, e: first.end, text: `<${payload}\n    android:layout_width="match_parent"\n    android:layout_height="wrap_content"${payload === 'LinearLayout' ? '\n    android:orientation="vertical"' : ''}>\n${inner.split('\n').map((line) => `    ${line}`).join('\n')}\n</${payload}>`.split('\n').map((line, index) => index ? `${/^[ \t]*/.exec(text.slice(text.lastIndexOf('\n', first.start - 1) + 1))[0]}${line}` : line).join('\n') }]); setSelection([]) }
+    if (name === 'wrap' && movable.length) { const [first] = movable; const inner = sourceOf(text, first); designEdit([{ s: first.start, e: first.end, text: `<${payload}\n    android:layout_width="match_parent"\n    android:layout_height="wrap_content"${payload === 'LinearLayout' ? '\n    android:orientation="vertical"' : ''}>\n${inner.split('\n').map((line) => `    ${line}`).join('\n')}\n</${payload}>`.split('\n').map((line, index) => index ? `${/^[ \t]*/.exec(text.slice(text.lastIndexOf('\n', first.start - 1) + 1))[0]}${line}` : line).join('\n') }]); setSelection([]) }
   }
+  const menuContext = (paths = selection) => ({ text, nodes: parsed?.root && !parsed.errors.length ? paths.map((path) => nodeAt(parsed.root, path)).filter(Boolean) : [], map: viewMap, margin: layout.margin, apply: applyChanges, insert, baseline, setBaseline })
+  // Zamiana znacznika bez zmiany atrybutów i dzieci.
+  const convertView = (node) => setDialog({ type: 'prompt', title: 'Convert view', label: 'Nowy znacznik', value: node.name, action: 'Apply', options: [...new Set(PALETTE.flatMap((group) => group.items.map((entry) => entry.tag)))].filter((tag) => tag !== 'include' && tag !== node.name && (!node.children.length || isContainerTag(tag))), run: (tag) => { if (!/^[A-Za-z][\w.]*$/.test(tag)) return 'Wpisz nazwę widoku, np. Button.'; const edits = [{ s: node.nameStart, e: node.nameEnd, text: tag }]; if (!node.selfClosing) { const at = text.lastIndexOf('</', node.end); edits.push({ s: at + 2, e: at + 2 + node.name.length, text: tag }) } designEdit(edits); return '' } })
+  const extractLayout = (node) => setDialog({ type: 'prompt', title: 'Extract Layout', label: 'Nazwa pliku', value: '', placeholder: 'naglowek', action: 'OK', run: (name) => {
+    if (!/^[a-z][a-z0-9_]*$/.test(name)) return 'Nazwa pliku może mieć tylko małe litery, cyfry i znak _.'
+    const file = `${RES}layout/${name}.xml`
+    if (file in latest.current.files) return `Plik ${name}.xml już istnieje.`
+    let code = sourceOf(text, node)
+    const own = parseXml(code).root
+    code = applyEdits(code, [{ s: own.nameEnd, e: own.nameEnd, text: ' xmlns:android="http://schemas.android.com/apk/res/android"' }])
+    code = applyEdits(code, ensureNamespace(code, parseXml(code).root))
+    const place = node.attrs.filter((entry) => /^(android:id|android:layout_|app:layout_|tools:layout_editor)/.test(entry.name)).map((entry) => `\n    ${entry.name}="${text.slice(entry.valueStart, entry.valueEnd)}"`).join('')
+    const line = text.slice(text.lastIndexOf('\n', node.start - 1) + 1, node.start)
+    const next = applyEdits(text, [{ s: node.start, e: node.end, text: `<include\n    layout="@layout/${name}"${place} />`.replace(/\n/g, `\n${/^[ \t]*/.exec(line)[0]}`) }])
+    replaceAll({ ...latest.current.files, [file]: `<?xml version="1.0" encoding="utf-8"?>\n${code}\n`, [active]: next })
+    return ''
+  } })
+  const extractStyle = (node) => setDialog({ type: 'prompt', title: 'Extract Android Style', label: 'Nazwa stylu', value: '', placeholder: 'MojStyl', action: 'OK', run: (name) => {
+    if (!/^[A-Z][\w.]*$/.test(name)) return 'Nazwa stylu musi zaczynać się wielką literą i zawierać tylko litery, cyfry, kropkę i znak _.'
+    const moved = node.attrs.filter((entry) => /^(android|app):/.test(entry.name) && !/:(id|text|contentDescription|onClick|layout_\w+|orientation|srcCompat|src)$/.test(entry.name))
+    const file = [`${RES}values/styles.xml`, `${RES}values/themes.xml`].find((entry) => entry in latest.current.files) || `${RES}values/styles.xml`
+    const source = latest.current.files[file] || '<resources>\n</resources>\n'
+    const top = parseXml(source).root
+    if (!top) return 'Popraw błędy w pliku stylów.'
+    if (top.children.some((entry) => attrOf(entry, 'name') === name)) return `Styl ${name} już istnieje.`
+    const before = attrOf(node, 'style')
+    const code = `<style name="${name}"${before?.startsWith('@style/') ? ` parent="${before.slice(7)}"` : ''}>\n${moved.map((entry) => `    <item name="${entry.name.replace(/^app:/, '')}">${text.slice(entry.valueStart, entry.valueEnd)}</item>`).join('\n')}\n</style>`
+    replaceAll({ ...latest.current.files, [file]: applyEdits(source, insertEdit(source, top, code)), [active]: applyEdits(text, setAttributes(text, node, { ...Object.fromEntries(moved.map((entry) => [entry.name, null])), style: `@style/${name}` })) })
+    return ''
+  } })
+  const zoomTo = (node) => { const box = viewMap.box(node); if (!box) return; const next = Math.max(0.2, Math.min(2.5, Math.min((stageSize[0] - 60) / box.w, (stageSize[1] - 60) / box.h))); setZoom(next); setTimeout(() => stage.current?.querySelector('.as-selection')?.scrollIntoView({ block: 'center', inline: 'center' }), 60) }
+  const showDesignMenu = (event, paths) => setContext({ x: event.clientX, y: event.clientY, entries: componentMenu(menuContext(paths || selection), { command, convert: convertView, toConstraint: (node) => { const next = convertToConstraint(text, node, viewMap); designEdit([{ s: 0, e: text.length, text: next }]) }, extractLayout, extractStyle, zoom: zoomTo, goToXml: (node) => { if (layout.view === 'design') setLayout({ view: 'split' }); openFile(active, { line: node.line }) }, pasted: Boolean(clipboard.current) }) })
+  const showMenu = (event, entries) => { const box = event.currentTarget.getBoundingClientRect(); setContext({ x: box.left, y: box.bottom + 2, entries }) }
   latest.current.caretMoved = (position) => { if (!designing || layout.view === 'design' || !parsed?.root || parsed.errors.length) return; const model = editor.current.getModel(); const node = nodeAtOffset(parsed.root, model.getOffsetAt(position)); if (node) setSelection([pathOf(node)]) }
-  const selectNodes = (paths) => { setSelection(paths); const node = paths.length === 1 && parsed?.root && !parsed.errors.length ? nodeAt(parsed.root, paths[0]) : null; if (node && layout.view === 'split') editor.current?.revealLineInCenterIfOutsideViewport(node.line) }
+  const selectNodes = (paths) => { setSelection(paths); setConstraint(null); const node = paths.length === 1 && parsed?.root && !parsed.errors.length ? nodeAt(parsed.root, paths[0]) : null; if (node && layout.view === 'split') editor.current?.revealLineInCenterIfOutsideViewport(node.line) }
 
   // --- punkty przerwania ---
   latest.current.toggleBreakpoint = (line) => { if (!active.endsWith('.kt')) return; setBreakpoints((current) => current.some((entry) => entry.file === active && entry.line === line) ? current.filter((entry) => !(entry.file === active && entry.line === line)) : [...current, { file: active, line }]) }
@@ -404,11 +477,12 @@ export default function AndroidStudio({ item, code, updateCode, onFiles, autocom
               {isImage(active) && <div className="as-image"><img src={text} alt={baseName(active)} /><p>{baseName(active)}</p></div>}
               {!active && <p className="as-empty as-welcome">Otwórz plik z panelu Project albo naciśnij dwa razy Shift.</p>}
               {showDesign && showCode && <Splitter direction="x" label="Podział kodu i projektu" onDrag={(delta) => setLayout((current) => ({ split: Math.max(20, Math.min(75, current.split + delta / (root.current?.querySelector('.as-document')?.clientWidth || 800) * 100)) }))} />}
-              {showDesign && <div className="as-design">
-                {layout.view === 'design' && <div className="as-design-side" style={{ width: layout.palette }}><Palette onInsert={insert} /><ComponentTree root={parsed?.root && !parsed.errors.length ? parsed.root : null} selection={selection} problems={problems.filter((entry) => entry.file === active)} onSelect={selectNodes} onContext={(event) => setContext({ x: event.clientX, y: event.clientY, entries: designEntries() })} /></div>}
+              {showDesign && <div className={`as-design ${layout.view === 'split' ? 'as-design-split' : ''}`}>
+                {layout.view === 'design' && <div className="as-design-side" style={{ width: layout.palette }}><Palette onInsert={insert} /><ComponentTree root={parsed?.root && !parsed.errors.length ? parsed.root : null} selection={selection} problems={problems.filter((entry) => entry.file === active)} onSelect={selectNodes} onContext={showDesignMenu} /></div>}
                 <div className="as-design-center"><div className="as-bar" role="toolbar" aria-label="Projektant"><select aria-label="Powierzchnia" value={layout.surface} onChange={(event) => setLayout({ surface: event.target.value })}><option value="design">Design</option><option value="blueprint">Blueprint</option><option value="both">Design + Blueprint</option></select><button type="button" title="Orientacja podglądu" aria-label="Obróć podgląd" aria-pressed={landscape} onClick={() => setLandscape(!landscape)}><Icon name="rotate" size={14} /></button><button type="button" title="Tryb nocny" aria-label="Tryb nocny" aria-pressed={layout.dark} onClick={() => setLayout({ dark: !layout.dark })}><Icon name="moon" size={14} /></button><span className="as-grow" /><button type="button" aria-label="Pomniejsz" onClick={() => setZoom(Math.max(0.2, scale - 0.1))}>−</button><button type="button" title="Dopasuj do okna" onClick={() => setZoom(0)}>{Math.round(scale * 100)}%</button><button type="button" aria-label="Powiększ" onClick={() => setZoom(Math.min(2.5, scale + 0.1))}>+</button></div>
-                  <div className="as-stage" ref={stage}><Designer files={list} text={text} parsed={parsed} device={device} landscape={landscape} dark={layout.dark} surface={layout.surface} zoom={scale} selection={selection} onSelect={selectNodes} onEdit={editNode} onInsert={(key, place) => insert(key, place)} onCommand={command} onContext={(event) => setContext({ x: event.clientX, y: event.clientY, entries: designEntries() })} /></div></div>
-                {layout.view === 'design' && <div className="as-design-attributes" style={{ width: layout.attributes }}><Attributes node={primary || null} text={text} res={res || new ProjectResources(list)} onChange={(values) => editNode(selection[0], Object.fromEntries(Object.entries(values).map(([key, value]) => [key, (key === 'id' || key === 'android:id') && value && !/^@/.test(value) ? `@+id/${value}` : value])))} /></div>}
+                  {!parsed?.errors.length && <LayoutBar context={menuContext(selection.length ? selection : [''])} active={selection.length > 0} layout={layout} setLayout={setLayout} showMenu={showMenu} />}
+                  <div className="as-stage" ref={stage}><Designer files={list} text={text} parsed={parsed} device={device} landscape={landscape} dark={layout.dark} surface={layout.surface} zoom={scale} selection={selection} autoconnect={layout.autoconnect} margin={layout.margin} options={{ showAll: layout.showAll, margins: layout.showMargins, fade: layout.fade }} constraint={constraint} setConstraint={setConstraint} baseline={baseline} onSelect={selectNodes} onChanges={applyChanges} onInsert={insert} onCommand={command} onHost={setDesignHost} onContext={showDesignMenu} onMenu={(x, y, entries) => setContext({ x, y, entries })} /></div></div>
+                {(layout.view === 'design' || nodes.length > 0) && <>{layout.view === 'design' && <Splitter direction="x" label="Szerokość okna Attributes" onDrag={(delta) => setLayout((current) => ({ attributes: Math.max(220, Math.min(560, current.attributes - delta)) }))} />}<div className="as-design-attributes" style={layout.view === 'design' ? { width: layout.attributes } : undefined}><Attributes nodes={nodes} text={text} files={list} host={designHost} res={res || new ProjectResources(list)} boxOf={(node) => viewMap.box(node)} constraint={constraint} setConstraint={setConstraint} onChange={(values) => applyChanges(new Map(nodes.map((node) => [pathOf(node), values])))} onAttach={(side) => constraintActions(menuContext())?.attach(side)} /></div></>}
               </div>}
             </div>
           </div>
@@ -425,18 +499,37 @@ export default function AndroidStudio({ item, code, updateCode, onFiles, autocom
       </div>
     </div>
     <footer className="as-status"><span>{active.split('/').slice(-3).join(' › ')}</span><span className="as-grow" />{notice && <b role="status">{notice}</b>}{!saved && <b className="as-error">Przeglądarka nie zapisała zmian</b>}<button type="button" onClick={() => bottom('problems')}>{errors.length ? `Błędy: ${errors.length}` : 'Bez błędów'}{problems.length > errors.length ? `, ostrzeżenia: ${problems.length - errors.length}` : ''}</button><span>{caret[0]}:{caret[1]}</span><span>{active.endsWith('.xml') ? 'XML' : 'Kotlin'}</span></footer>
-    {context && <div className="as-menu as-context" role="menu" style={{ left: Math.min(context.x, window.innerWidth - 240), top: Math.min(context.y, window.innerHeight - context.entries.length * 30 - 16) }} onPointerDown={(event) => event.stopPropagation()}>{context.entries.map((entry) => <button type="button" role="menuitem" key={entry.label} disabled={entry.disabled} onClick={() => { setContext(null); entry.run() }}><span>{entry.label}</span>{entry.keys && <kbd>{entry.keys}</kbd>}</button>)}</div>}
-    {dialog && <StudioDialog key={dialog.type + (dialog.kind || '')} dialog={dialog} close={() => setDialog(null)} create={create} addValue={addValue} files={latest.current.files} open={openFile} />}
+    {context && <ContextMenu x={context.x} y={context.y} entries={context.entries} close={() => setContext(null)} />}
+    {dialog?.type === 'resource' && <ResourcePicker types={dialog.types} res={designHost?.res || res || new ProjectResources(list)} onPick={dialog.done} close={() => setDialog(null)} />}
+    {dialog && dialog.type !== 'resource' && <StudioDialog key={dialog.type + (dialog.kind || '')} dialog={dialog} close={() => setDialog(null)} create={create} addValue={addValue} files={latest.current.files} open={openFile} />}
     {library && <div className="as-layer" onPointerDown={(event) => { if (event.target === event.currentTarget) setLibrary(null) }}><div className="as-window" role="dialog" aria-label={library.name}><h3>{library.name}</h3><p>Deklaracje dostępne w symulacji.</p><pre tabIndex={0}>{library.text}</pre><footer><button type="button" className="as-primary" autoFocus onClick={() => setLibrary(null)}>Zamknij</button></footer></div></div>}
   </section>
 
-  function designEntries() { const movable = nodes.some((node) => node.parent); return [{ label: 'Cut', keys: 'Ctrl+X', disabled: !movable, run: () => command('cut') }, { label: 'Copy', keys: 'Ctrl+C', disabled: !movable, run: () => command('copy') }, { label: 'Paste', keys: 'Ctrl+V', disabled: !clipboard.current, run: () => command('paste') }, { label: 'Duplicate', keys: 'Ctrl+D', disabled: !movable, run: () => command('duplicate') }, { label: 'Delete', keys: 'Delete', disabled: !movable, run: () => command('delete') }, { label: 'Wrap in LinearLayout', disabled: !movable, run: () => command('wrap', 'LinearLayout') }, { label: 'Wrap in ScrollView', disabled: !movable, run: () => command('wrap', 'ScrollView') }, { label: 'Go to XML', disabled: !primary, run: () => { setLayout({ view: 'split' }); openFile(active, { line: primary.line }) } }] }
 }
 
-const SHORTCUTS = [['Shift+F10', 'uruchom aplikację'], ['Shift+F9', 'uruchom z debuggerem'], ['Ctrl+F2', 'zatrzymaj'], ['Ctrl+F9', 'sprawdź projekt'], ['Ctrl+F8', 'punkt przerwania w wierszu'], ['F8 / F7 / Shift+F8', 'następny wiersz / wejdź do funkcji / wyjdź z funkcji'], ['F9', 'wznów program'], ['Ctrl+Spacja', 'podpowiedzi'], ['Alt+Enter', 'szybkie poprawki, np. brakujący import'], ['Ctrl+P', 'parametry funkcji'], ['Ctrl+B', 'przejdź do definicji'], ['Alt+F7', 'miejsca użycia'], ['Shift+F6', 'zmień nazwę wszędzie'], ['Ctrl+Alt+L', 'popraw wcięcia'], ['Ctrl+D / Ctrl+Y', 'powiel wiersz / usuń wiersz'], ['Ctrl+/', 'zakomentuj'], ['Ctrl+Shift+F', 'szukaj w projekcie'], ['Shift, Shift', 'szukaj wszędzie']]
+// Pasek zależny od zaznaczonego układu: ConstraintLayout albo LinearLayout, jak w Android Studio.
+function LayoutBar({ context, active, layout, setLayout, showMenu }) {
+  const constraints = constraintActions(context)
+  const linear = linearActions(context)
+  const view = [{ label: 'Show All Constraints', checked: layout.showAll, run: () => setLayout({ showAll: !layout.showAll }) }, { label: 'Show Margins', checked: layout.showMargins, run: () => setLayout({ showMargins: !layout.showMargins }) }, { label: 'Fade Unselected Views', checked: layout.fade, run: () => setLayout({ fade: !layout.fade }) }]
+  const button = (name, icon, title, entries) => <button type="button" key={name} title={title} aria-label={name} aria-haspopup="menu" onClick={(event) => showMenu(event, entries)}><Tool name={icon} /><i>▾</i></button>
+  return <div className="as-bar as-layout-bar" role="toolbar" aria-label="Układ">
+    {button('View Options', 'eye', 'View Options: co pokazuje projektant', view)}
+    {constraints && <><button type="button" aria-label="Autoconnect" aria-pressed={layout.autoconnect} title={layout.autoconnect ? 'Disable Autoconnection to Parent: wyłącz automatyczne łączenie' : 'Enable Autoconnection to Parent: włącz automatyczne łączenie'} onClick={() => setLayout({ autoconnect: !layout.autoconnect })}><Tool name={layout.autoconnect ? 'magnet' : 'magnetOff'} /></button>
+      <button type="button" className="as-margin" title="Default Margins: margines nowych połączeń" aria-label="Default Margins" aria-haspopup="menu" onClick={(event) => showMenu(event, [0, 8, 16, 24, 32].map((value) => ({ label: `${value}dp`, checked: layout.margin === value, run: () => setLayout({ margin: value }) })))}>{layout.margin}dp</button>
+      <button type="button" title="Clear All Constraints: usuń wszystkie ograniczenia" aria-label="Clear All Constraints" onClick={constraints.clearAll}><Tool name="clear" /></button>
+      <button type="button" title="Infer Constraints: dodaj brakujące ograniczenia" aria-label="Infer Constraints" onClick={constraints.infer}><Tool name="infer" /></button><span className="as-line" />
+      {button('Pack', 'pack', 'Pack: rozmieszczenie zaznaczonych widoków', [...constraints.organize, ...constraints.distribute])}{button('Align', 'align', 'Align: wyrównanie zaznaczonych widoków', [...constraints.align, '-', ...constraints.center.map((entry) => ({ ...entry, label: `Center ${entry.label}` }))])}{button('Guidelines', 'guide', 'Guidelines: prowadnice, bariery i grupy', constraints.helpers)}</>}
+    {linear && <><span className="as-line" />{linear.items.map((entry, index) => entry === '-' ? <span key={index} className="as-line" /> : <button type="button" key={entry.label} title={entry.label} aria-label={entry.label} disabled={entry.disabled} onClick={entry.run}><Tool name={/orientation/.test(entry.label) ? linear.vertical ? 'toRow' : 'toColumn' : /baseline/.test(entry.label) ? 'baseline' : /Distribute/.test(entry.label) ? 'weights' : /Clear/.test(entry.label) ? 'noWeights' : /width/.test(entry.label) ? 'wide' : 'tall'} /></button>)}</>}
+    {!active && <small>Zaznacz widok, żeby zobaczyć jego atrybuty.</small>}
+  </div>
+}
+const TOOLS = { eye: 'M2 12s4-6 10-6 10 6 10 6-4 6-10 6S2 12 2 12zM12 9a3 3 0 100 6 3 3 0 000-6z', magnet: 'M5 4v8a7 7 0 0014 0V4h-4v8a3 3 0 01-6 0V4zM5 8h4M15 8h4', magnetOff: 'M5 4v8a7 7 0 0014 0V4h-4v8a3 3 0 01-6 0V4zM3 3l18 18', clear: 'M3 8h6M15 8h6M12 3v5M9 14l6 6M15 14l-6 6', infer: 'M5 19L16 8M14 4v4M12 6h4M19 11v4M17 13h4M6 5v3M4.5 6.5h3', pack: 'M3 4v16M21 4v16M7 8h4v8H7zM13 8h4v8h-4z', align: 'M4 3v18M7 6h12v4H7zM7 14h7v4H7z', guide: 'M12 3v3M12 8v3M12 13v3M12 18v3M4 6h4v12H4zM16 6h4v12h-4z', toRow: 'M3 6h5v12H3zM10 6h5v12h-5zM17 6h4v12h-4z', toColumn: 'M5 3h14v5H5zM5 10h14v5H5zM5 17h14v4H5z', baseline: 'M3 18h18M6 15l4-10 4 10M7.5 11h5', weights: 'M3 5v14M21 5v14M12 5v14M5 12h5M14 12h5', noWeights: 'M3 5v14M21 5v14M8 9l8 6M16 9l-8 6', wide: 'M3 5v14M21 5v14M6 12h12M9 9l-3 3 3 3M15 9l3 3-3 3', tall: 'M5 3h14M5 21h14M12 6v12M9 9l3-3 3 3M9 15l3 3 3-3' }
+const Tool = ({ name }) => <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round"><path d={TOOLS[name]} /></svg>
+const SHORTCUTS = [['Shift+F10', 'uruchom aplikację'], ['Shift+F9', 'uruchom z debuggerem'], ['Ctrl+F2', 'zatrzymaj'], ['Ctrl+F9', 'sprawdź projekt'], ['Ctrl+F8', 'punkt przerwania w wierszu'], ['F8 / F7 / Shift+F8', 'następny wiersz / wejdź do funkcji / wyjdź z funkcji'], ['F9', 'wznów program'], ['Ctrl+Spacja', 'podpowiedzi'], ['Alt+Enter', 'szybkie poprawki, np. brakujący import'], ['Ctrl+P', 'parametry funkcji'], ['Ctrl+B', 'przejdź do definicji'], ['Alt+F7', 'miejsca użycia'], ['Shift+F6', 'zmień nazwę wszędzie'], ['Ctrl+Alt+L', 'popraw wcięcia'], ['Ctrl+D / Ctrl+Y', 'powiel wiersz / usuń wiersz'], ['Ctrl+/', 'zakomentuj'], ['Ctrl+Shift+F', 'szukaj w projekcie'], ['Shift, Shift', 'szukaj wszędzie'], ['Design: Esc, strzałki', 'zaznacz rodzica, następny lub poprzedni widok'], ['Design: Alt + strzałki', 'przesuń widok w ConstraintLayout'], ['Design: Ctrl + kliknięcie kółka', 'usuń połączenie']]
 
 function StudioDialog({ dialog, close, create, addValue, files, open }) {
-  const [name, setName] = useState('')
+  const [name, setName] = useState(dialog.value || '')
   const [value, setValue] = useState('')
   const [error, setError] = useState('')
   const [index, setIndex] = useState(0)
@@ -444,6 +537,7 @@ function StudioDialog({ dialog, close, create, addValue, files, open }) {
   if (dialog.type === 'keys' || dialog.type === 'about') return <div className="as-layer" onKeyDown={key} onPointerDown={(event) => { if (event.target === event.currentTarget) close() }}><div className="as-window as-help" role="dialog" aria-label={dialog.type === 'keys' ? 'Skróty klawiszowe' : 'Co obsługuje symulacja'}><h3>{dialog.type === 'keys' ? 'Skróty klawiszowe' : 'Co obsługuje symulacja'}</h3>
     {dialog.type === 'keys' ? <dl>{SHORTCUTS.map(([keys, text]) => <React.Fragment key={keys}><dt>{keys}</dt><dd>{text}</dd></React.Fragment>)}</dl> : <><p><b>Działa:</b> język Kotlin, układy XML, popularne widoki i Material Design, listy (ListView, RecyclerView), Intent i wyniki ekranów, menu, okna dialogowe, Toast i Snackbar, cykl życia, ViewModel i LiveData, SharedPreferences, pliki, timery, wątki, korutyny, daty (java.time).</p><p><b>Nie działa:</b> Java, Jetpack Compose, fragmenty, bazy SQLite i Room, internet, dźwięk, wideo, czujniki, powiadomienia, rysowanie na Canvas.</p><p>Kod wykonuje interpreter w przeglądarce, a nie Android SDK. Drobne różnice w wyglądzie i komunikatach są możliwe. Projekt z menu File → Export to Zip File uruchomisz w prawdziwym Android Studio.</p></>}
     <footer><button type="button" className="as-primary" autoFocus onClick={close}>Zamknij</button></footer></div></div>
+  if (dialog.type === 'prompt') return <div className="as-layer" onKeyDown={key}><form className="as-window" role="dialog" aria-label={dialog.title} onSubmit={(event) => { event.preventDefault(); const problem = dialog.run(name.trim()); if (problem) setError(problem); else close() }}><h3>{dialog.title}</h3><label>{dialog.label}<input autoFocus value={name} placeholder={dialog.placeholder} onFocus={(event) => event.target.select()} onChange={(event) => { setName(event.target.value); setError('') }} /></label>{dialog.options && <ul className="as-choices">{dialog.options.map((option) => <li key={option}><button type="button" aria-pressed={name === option} onClick={() => setName(option)}>{shortTag(option)}</button></li>)}</ul>}{error && <p className="as-error" role="alert">{error}</p>}<footer><button type="button" onClick={close}>Anuluj</button><button type="submit" className="as-primary">{dialog.action}</button></footer></form></div>
   if (dialog.type === 'confirm') return <div className="as-layer" onKeyDown={key}><div className="as-window" role="alertdialog" aria-label={dialog.title}><h3>{dialog.title}</h3><p>{dialog.text}</p><footer><button type="button" autoFocus onClick={close}>Anuluj</button><button type="button" className="as-primary" onClick={() => { close(); dialog.run() }}>{dialog.action}</button></footer></div></div>
   if (dialog.type === 'search') {
     const text = name.trim().toLowerCase()

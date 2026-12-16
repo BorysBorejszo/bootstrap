@@ -11,8 +11,10 @@ import { examMobile, mobileTasks } from '../src/features/inf04/mobile.js'
 import { examWeb, webTasks } from '../src/features/inf04/web.js'
 import { EXAM, questionBank, questionSets, reviewTask, SET_SIZE, theoryTasks } from '../src/features/inf04/theory.js'
 import { drawQuestions, emptyHistory, examQuotas, mistakesOf, recordAttempt } from '../src/features/inf04/draw.js'
-import { imageAddress, mergeQuestions, parsePage } from '../src/features/inf04/importer.js'
+import { imageAddress, mergeQuestions, parsePage, parseWorkshop, readConstant } from '../src/features/inf04/importer.js'
 import { trainerQuestions } from '../src/features/inf04/trener.js'
+import { zpeQuestions } from '../src/features/inf04/zpe.js'
+import { javascriptQuestions } from '../src/features/inf04/javascript.js'
 import { CODE } from '../src/features/inf04/bank.js'
 import { documentationChecks, examScore } from '../src/features/inf04/exam.js'
 import { inf04Lessons } from '../src/features/inf04/lessons.js'
@@ -85,6 +87,23 @@ test('kolejne egzaminy pisemne przechodzą przez całą bazę, a błędy trafiaj
   assert.equal(mistakesOf(recordAttempt(history, reviewTask, { startedAt: 100, questions: review, answers: Object.fromEntries(review.map((entry) => [entry.id, 0])) })).length, EXAM.count - 1 - review.length)
 })
 
+test('pytania ZPE i JavaScript mają komplet danych, podpis autorów i licencję', () => {
+  const open = [...trainerQuestions, ...zpeQuestions, ...javascriptQuestions]
+  assert.equal(zpeQuestions.length, 208)
+  assert.equal(javascriptQuestions.length, 63)
+  assert.equal(new Set(open.map((entry) => entry.id)).size, open.length)
+  for (const entry of [...zpeQuestions, ...javascriptQuestions]) {
+    assert.equal(new Set(entry.answers).size, 4, entry.id)
+    assert.ok(entry.answers.every(Boolean) && entry.question && entry.why && entry.topic, entry.id)
+    assert.match(entry.source[1], /^https:\/\//)
+    for (const text of [entry.question, entry.why, ...entry.answers]) { assert.equal(text.split('`').length % 2, 1, `${entry.id}: ${text}`); assert.doesNotMatch(text, /⟦|&(lt|gt|amp);|<img/, entry.id) }
+  }
+  assert.equal(new Set(open.map((entry) => entry.topic)).size, 13, 'nowe pytania trafiają do tych samych działów')
+  const source = (name) => readFileSync(new URL(`../src/features/inf04/${name}`, import.meta.url), 'utf8')
+  assert.match(source('zpe.js'), /CC BY-SA 3\.0/)
+  assert.match(source('javascript.js'), /Permission is hereby granted/)
+})
+
 test('baza INF.04 Trener jest kompletna i wystarcza na egzamin', () => {
   assert.equal(trainerQuestions.length, 213)
   assert.equal(new Set(trainerQuestions.map((entry) => entry.id)).size, 213)
@@ -93,6 +112,28 @@ test('baza INF.04 Trener jest kompletna i wystarcza na egzamin', () => {
   assert.equal(new Set(drawn.map((entry) => entry.id)).size, EXAM.count)
   assert.equal(new Set(drawn.map((entry) => entry.topic)).size, 13, 'egzamin ma objąć każdy dział')
   assert.match(readFileSync(new URL('../src/features/inf04/trener.js', import.meta.url), 'utf8'), /CC BY-SA 4\.0/)
+})
+
+test('pliki Pracowni INF.04 dają pytania bez powtórzeń i bez spornych kluczy', () => {
+  const row = (id, title, opts, key, more = {}) => ({ id, title, source: id.split(':')[0], opts: opts.map((text) => ({ text, pics: [] })), key, pics: [], url: `https://example.com/${id.replace(':', '/')}`, refs: [id], ...more })
+  const catalog = JSON.stringify({ counts: {}, rows: [
+    row('EE:1', 'Ile to 2 + 2?\r\n```js\nA. kod\n```', ['3', '4', '5', '6'], 1, { pics: ['https://example.com/a.jpg'] }), row('PE:7', 'Ile wynosi 2 + 2?', ['3', '4', '5', '6'], 1),
+    row('EE:2', 'Sporne?', ['a', 'b', 'c', 'd'], 0), row('EE:3', 'Bez klucza?', ['a', 'b', 'c', 'd'], -1), row('EE:4', 'Poprawiony klucz?', ['a', 'b', 'c', 'd'], 0), row('EE:5', '', [], -1, { lazy: true }),
+  ] })
+  const script = `const sourceHints = {"EE:4": "Wskazówka."};\nconst base = "https://x.pl/";\nconst reportedQuestions = [\n  {number: 8, tag: "X", url: "15", title: 'Cytat "x" i it\\'s?', options: ['$(".a")', 'b', 'c', 'd'], key: 2, why: "Bo tak."},\n];\nconst additionalZawodnik = [\n  {id: "ZW:9", source: "ZW", url: base + "9", title: 'Cytat "x" i it\\'s?', opts: [{text: '$(".a")', pics: []}, {text: "b"}, {text: "c"}, {text: "d"},], key: 0, pics: []},\n];\nconst studyIndex = {groups: [["EE:1", "PE:7"]], order: ["EE:1"], previews: {"EE:5": {"title": "Uzupełnione?", "opts": [{"text":"a"},{"text":"b"},{"text":"c"},{"text":"d"}], "key": 3, "pics": []}}};\nconst imageFiles = {"https://example.com/a.jpg": "plik.jpg"};\nconst reviewedWarnings = {"EE:2": "Dwie odpowiedzi pasują."};\nconst reviewedAnswers = {"EE:4": "c"};\nconst optionExplanations = {"EE:1": ["n3", "n4", "n5", "n6"]};`
+  const { questions, skipped, problem } = parseWorkshop([script, catalog])
+  assert.equal(problem, '')
+  assert.deepEqual(questions.map((entry) => [entry.id, entry.answers[0]]), [['pra-EE-1', '4'], ['pra-EE-4', 'c'], ['pra-EE-5', 'd'], ['pra-DC-2026-06-08-8', 'c'], ['pra-ZW-9', '$(".a")']])
+  assert.equal(skipped, 2)
+  const [first] = questions
+  assert.deepEqual([first.question, first.code, first.order.indexOf(0), first.notes[0]], ['Ile to 2 + 2?', 'A. kod', 1, 'n4'])
+  assert.deepEqual(first.images, ['https://pracownia-inf04-929.naturafit.workers.dev/ilustracje/plik.jpg'])
+  assert.equal(questions[1].why, 'Wskazówka.')
+  assert.equal(questions[4].question, 'Cytat "x" i it\'s?')
+  assert.match(parseWorkshop([catalog]).problem, /bank\.js/)
+  assert.match(parseWorkshop([script]).problem, /katalogu/)
+  assert.equal(parseWorkshop(['cokolwiek']), null)
+  assert.equal(readConstant('const a = [alert(1)]', 'a'), null, 'kod z pliku nie może się wykonać')
 })
 
 test('import odczytuje stronę wyników i pomija powtórzenia', () => {

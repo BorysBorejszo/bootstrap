@@ -1,0 +1,7 @@
+Baza pytań do egzaminu pisemnego INF.04
+
+Włóż tutaj dwa pliki zapisane ze strony Pracownia INF.04 (Ctrl+S):
+1. https://pracownia-inf04-929.naturafit.workers.dev/api/catalog
+2. https://pracownia-inf04-929.naturafit.workers.dev/bank.js
+
+Nazwy plików nie mają znaczenia. Aplikacja odczyta je sama, także u osób, którym przekażesz projekt z tym folderem.

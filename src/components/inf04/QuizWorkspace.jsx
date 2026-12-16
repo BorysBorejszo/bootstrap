@@ -1,9 +1,9 @@
 // Pytania jednokrotnego wyboru: zestaw tematyczny z wyjaśnieniami od razu albo próbny egzamin pisemny na czas.
-import React, { useEffect, useMemo, useRef } from 'react'
+import React, { use, useEffect, useMemo, useRef } from 'react'
 import { LessonBrief } from '../WorkspaceComponents.jsx'
 import { EXAM, PASS, questionBank } from '../../features/inf04/theory.js'
 import { drawQuestions, emptyHistory, mistakesOf, recordAttempt, shuffle } from '../../features/inf04/draw.js'
-import { useQuestionBank } from './externalBank.js'
+import { loadBundled, useQuestionBank } from './externalBank.js'
 import SourcePicker from './SourcePicker.jsx'
 import { clock, plural, useCountdown, useSession } from './session.js'
 import './inf04.css'
@@ -24,7 +24,7 @@ function Question({ entry, order, number, chosen, revealed, choose }) {
       const state = revealed ? answer === 0 ? 'quiz-correct' : answer === chosen ? 'quiz-wrong' : '' : chosen === answer ? 'quiz-chosen' : ''
       return <button type="button" key={answer} className={state} aria-pressed={chosen === answer} disabled={revealed} onClick={() => choose(answer)}><b>{LETTERS[position]}</b><span>{inline(entry.answers[answer])}{entry.pictures?.[answer] && <img src={entry.pictures[answer]} alt={`Ilustracja do odpowiedzi ${LETTERS[position]}`} referrerPolicy="no-referrer" />}</span>{state === 'quiz-correct' && <i>poprawna</i>}{state === 'quiz-wrong' && <i>Twoja odpowiedź</i>}</button>
     })}</div>
-    {revealed && <p className="quiz-why">{chosen === undefined && <b>Brak odpowiedzi. </b>}{inline(entry.why)}</p>}
+    {revealed && <p className="quiz-why">{chosen === undefined && <b>Brak odpowiedzi. </b>}{entry.notes ? <><b>{LETTERS[order.indexOf(0)]}:</b> {inline(entry.notes[0])}{entry.why && entry.why !== entry.notes[0] ? ` ${entry.why}` : ''}{chosen > 0 && entry.notes[chosen] && <><br /><b>{LETTERS[order.indexOf(chosen)]}:</b> {inline(entry.notes[chosen])}</>}</> : inline(entry.why)}{entry.source && <small className="quiz-source">Źródło: {entry.source[1] ? <a href={entry.source[1]} target="_blank" rel="noreferrer">{entry.source[0]}</a> : entry.source[0]}</small>}</p>}
   </fieldset>
 }
 
@@ -42,6 +42,8 @@ export default function QuizWorkspace({ item, passed, markCompleted, ...brief })
   const [stored, saveHistory] = useSession('historia')
   const history = stored?.questions ? stored : emptyHistory
   const top = useRef(null)
+  // Rozpoczęty egzamin może zawierać pytania z folderu `pytania`, dlatego widok czeka na ich odczyt.
+  use(loadBundled())
   const sources = useQuestionBank()
   // Zestawy tematyczne zostają przy pytaniach z podziałem na działy.
   const pool = item.mode ? sources.source.questions : questionBank

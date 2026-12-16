@@ -45,7 +45,10 @@ Arkusz praktyczny narzuca rodzaj aplikacji: obok konsoli pojawia się wariant mo
 
 Egzamin pisemny otwiera się wprost ze strony głównej (`/egzamin-pisemny`) i losuje pytania z wybranej bazy. Najpierw bierze te, których jeszcze nie było, więc kolejne egzaminy przechodzą przez całą bazę. Historia odpowiedzi zasila powtórkę błędów. Przed startem wybiera się bazę:
 
-- **INF.04 Trener** (domyślna, 213 pytań) — z projektu [mikoooo420/inf04-trener](https://github.com/mikoooo420/inf04-trener), autorzy: Mikołaj Jaworowski i współtwórcy, licencja [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/deed.pl). Plik `src/features/inf04/trener.js` i jego przeróbki trzeba udostępniać na tej samej licencji.
+- **Zebrane z internetu** (domyślna, 484 pytania) — trzy zbiory poniżej razem.
+- **INF.04 Trener** (213 pytań) — z projektu [mikoooo420/inf04-trener](https://github.com/mikoooo420/inf04-trener), autorzy: Mikołaj Jaworowski i współtwórcy, licencja [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/deed.pl). Plik `src/features/inf04/trener.js` i jego przeróbki trzeba udostępniać na tej samej licencji.
+- **E-materiały ZPE** (208 pytań) — z [Zintegrowanej Platformy Edukacyjnej](https://zpe.gov.pl) MEN, autorzy: Contentplus.pl Sp. z o.o. i Akademia Finansów i Biznesu Vistula, licencja [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/deed.pl). Wybrano pytania pasujące do INF.04 i dopisano wyjaśnienia (`src/features/inf04/zpe.js`).
+- **JavaScript** (63 pytania) — z projektu [javascript-questions](https://github.com/lydiahallie/javascript-questions), autorka: Lydia Hallie, licencja MIT (`src/features/inf04/javascript.js`).
 - **Pytania tej aplikacji** (442) — własne.
 - **zawodowe.edu.pl** — pytania wklejone przez użytkownika (opis niżej).
 - **Wszystkie razem.**
@@ -53,6 +56,8 @@ Egzamin pisemny otwiera się wprost ze strony głównej (`/egzamin-pisemny`) i l
 CKE nie publikuje swojej bazy.
 
 Można też zbudować własną bazę z pytań serwisu [zawodowe.edu.pl](https://zawodowe.edu.pl/egzamin/): po zakończeniu tamtejszego egzaminu INF.04 skopiuj stronę z wynikami (Ctrl+A, Ctrl+C) i wklej ją w zadaniu „Próbny egzamin pisemny”. Powtórzenia są pomijane. Od 40 pytań można wybrać tę bazę. Pytania zostają w przeglądarce i w kopii postępu; aplikacja ich nie zawiera, bo licencja serwisu nie obejmuje treści z arkuszy CKE.
+
+Bazę ze strony [Pracownia INF.04](https://pracownia-inf04-929.naturafit.workers.dev/) (około 900 pytań z wyjaśnieniami) wczytuje się w panelu „Dodaj całą bazę Pracownia INF.04” z dwóch plików zapisanych z tej strony: `api/catalog` i `bank.js`. Po włożeniu obu plików do folderu `pytania` baza jest dostępna od razu dla każdego, kto uruchomi aplikację, także po `npm run build`. Strona łączy pytania kilku serwisów i nie podaje licencji, dlatego repozytorium ich nie zawiera, a `.gitignore` pomija te pliki.
 
 Próbny arkusz liczy punkty za spełnione warunki i komentarze w kodzie. Próg wynosi 75%, jak na egzaminie, ale to własna punktacja aplikacji, a nie zasady oceniania CKE.
 
@@ -102,6 +107,8 @@ Ograniczenia: nie ma debuggera krokowego, instalowania pakietów przez pip, wysy
 ## Środowisko Android
 
 Kurs Android ma układ Android Studio: drzewo projektu, edytor Kotlina i XML z podpowiedziami i automatycznym importem, projektant układu (paleta, Component Tree, Attributes, ograniczenia, Blueprint), emulator, Logcat, Build, Problems i debugger. Nazwy okien i poleceń są takie jak w prawdziwym programie.
+
+Projektant układu działa według reguł z publicznego kodu Android Studio. Widok upuszczony w `ConstraintLayout` dostaje tylko położenie w edytorze (`tools:layout_editor_absoluteX/Y`), więc ograniczenia trzeba dodać: przeciągając kółka na bokach widoku, klikając plus w kwadracie ograniczeń panelu Attributes albo poleceniem Infer Constraints. Menu pod prawym przyciskiem ma polecenia Constrain, Organize, Align, Chains i Center. Ctrl + kliknięcie kółka usuwa połączenie, a Esc zaznacza rodzica.
 
 - Shift+F10 uruchamia aplikację, Shift+F9 uruchamia debugger, F8 i F7 wykonują kod krok po kroku.
 - Dwa razy Shift otwiera wyszukiwanie, Ctrl+B przechodzi do definicji, Alt+Enter podpowiada poprawkę, Ctrl+Alt+L formatuje kod.

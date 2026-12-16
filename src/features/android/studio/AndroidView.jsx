@@ -118,7 +118,7 @@ export function ViewNode({ view, app, design = false, pathFor = null }) {
   const { x, y, w, h } = n.box
   const state = { pressed: false, checked: Boolean(n.checked) || Boolean(n.rowOf?.n.checkedRows.has(view.n.row ?? -1)), enabled: n.enabled, selected: Boolean(n.selected === true), focused: app.focused === view }
   const is = (name) => kinds.has(name)
-  const style = { left: x, top: y, width: w, height: h, visibility: n.visibility === 'invisible' && !is('Space') ? 'hidden' : undefined, opacity: n.alpha === 1 ? undefined : n.alpha, transform: n.rotation || n.scaleX !== 1 || n.scaleY !== 1 || n.tx || n.ty ? `translate(${n.tx}px,${n.ty}px) rotate(${n.rotation}deg) scale(${n.scaleX},${n.scaleY})` : undefined, transition: n.transition ? `transform ${n.transition}ms, opacity ${n.transition}ms` : undefined }
+  const style = { left: x, top: y, width: w, height: h, visibility: n.visibility === 'invisible' && !is('Space') ? 'hidden' : undefined, opacity: n.alpha === 1 ? undefined : n.alpha, transform: n.rotation || n.rotationX || n.rotationY || n.scaleX !== 1 || n.scaleY !== 1 || n.tx || n.ty ? `translate(${n.tx}px,${n.ty}px) ${n.rotationX || n.rotationY ? `perspective(${app.device?.width * 3 || 1200}px) rotateX(${n.rotationX || 0}deg) rotateY(${n.rotationY || 0}deg) ` : ''}rotate(${n.rotation}deg) scale(${n.scaleX},${n.scaleY})` : undefined, transition: n.transition ? `transform ${n.transition}ms, opacity ${n.transition}ms` : undefined }
   const path = pathFor?.(view)
   const common = { className: 'av', style, 'data-path': path ?? undefined, 'data-id': n.idName || undefined }
   const tap = design ? {} : pressable(view, app)

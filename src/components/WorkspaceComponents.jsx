@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from 'react'
+import React, { useEffect, useRef, useState, useId } from 'react'
 import { strongerHints } from '../hints.js'
 import { isExamCategory } from '../features/inf04/index.js'
 import { FONT_SIZES } from './editorPrefs.js'
@@ -121,7 +121,7 @@ export function LessonBrief({ mode, track, itemIndex, itemList, categoryTitle, i
     <div className="lesson-brief-copy"><div className="brief-eyebrow">{tasks ? `Zadanie ${itemIndex + 1} z ${itemList.length}` : `Lekcja ${itemIndex + 1} z ${itemList.length}`} · {name}{tasks ? ` · ${categoryTitle}` : ''} · {item.level}</div>
       <h1>{item.title}</h1>
       {tasks ? <div className={`task-description-collapse ${taskDescriptionOpen ? 'task-description-open' : ''}`} id="task-description" aria-hidden={!taskDescriptionOpen}><div className="task-description-inner"><p>{item.task}</p></div></div> : <p>{item.goal}</p>}
-      {tasks && <button className="task-description-toggle" type="button" aria-expanded={taskDescriptionOpen} aria-controls="task-description" onClick={() => setTaskDescriptionOpen(!taskDescriptionOpen)}>{taskDescriptionOpen ? 'Zwiń treść zadania' : 'Pokaż treść zadania'}<span aria-hidden="true">⌄</span></button>}
+      {tasks && <button className="task-description-toggle" type="button" aria-expanded={taskDescriptionOpen} aria-controls="task-description" onClick={() => setTaskDescriptionOpen(!taskDescriptionOpen)}><i className="fold-arrow" aria-hidden="true" />{taskDescriptionOpen ? 'Zwiń treść zadania' : 'Pokaż treść zadania'}</button>}
     </div>
     {(tasks || compileError) && <div className={`brief-status ${passed ? 'passed' : ''} ${compileError ? 'compile-failed' : ''}`}>{compileError ? 'Błąd w kodzie' : passed ? 'Zaliczone' : 'W trakcie'}</div>}
   </section>
@@ -129,9 +129,11 @@ export function LessonBrief({ mode, track, itemIndex, itemList, categoryTitle, i
 
 // Lista warunków aktualizuje się podczas pisania, więc od razu widać, czego jeszcze brakuje.
 export function Requirements({ list }) {
+  const [open, setOpen] = useState(true)
+  const id = useId()
   const done = list.filter((entry) => entry.ok).length
-  return <details className="requirements" open><summary><strong>Wymagania</strong><span className={list.length && done === list.length ? 'requirements-done' : ''}>{list.length ? `${done} z ${list.length}` : 'Sprawdzam…'}</span></summary>
-    <ul>{list.map((entry) => <li key={entry.label} className={entry.ok ? 'requirement-ok' : ''}><i aria-hidden="true">{entry.ok ? '✓' : '○'}</i><span>{entry.label}<span className="visually-hidden">{entry.ok ? ' — spełnione' : ' — niespełnione'}</span>{!entry.ok && entry.message && <small>{entry.message}</small>}</span></li>)}</ul></details>
+  return <section className="requirements"><button type="button" className="requirements-toggle" aria-expanded={open} aria-controls={id} onClick={() => setOpen(!open)}><i className="fold-arrow" aria-hidden="true" /><strong>Wymagania</strong><span className={list.length && done === list.length ? 'requirements-done' : ''}>{list.length ? `${done} z ${list.length}` : 'Sprawdzam…'}</span></button>
+    <div className={`task-description-collapse ${open ? 'task-description-open' : ''}`} id={id} aria-hidden={!open}><div className="requirements-inner"><ul>{list.map((entry) => <li key={entry.label} className={entry.ok ? 'requirement-ok' : ''}><i aria-hidden="true">{entry.ok ? '✓' : '○'}</i><span>{entry.label}<span className="visually-hidden">{entry.ok ? ' — spełnione' : ' — niespełnione'}</span>{!entry.ok && entry.message && <small>{entry.message}</small>}</span></li>)}</ul></div></div></section>
 }
 
 export function SolutionDialog({ item, files, insert, close }) {

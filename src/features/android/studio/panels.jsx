@@ -1,6 +1,6 @@
 // Okna narzędziowe: projekt, paleta, drzewo widoków, atrybuty, zasoby, problemy, Logcat i debugger.
 import React, { useEffect, useMemo, useRef, useState } from 'react'
-import { ATTRIBUTES, PALETTE, attributeGroups, prefixOf } from './layoutInfo.js'
+import { PALETTE } from './layoutInfo.js'
 import { pathOf } from '../../wpf/studio/xaml.js'
 import { JAVA, MANIFEST, ProjectResources, RES, attrOf, cssOf, drawableOf } from './resources.js'
 import { Drawable } from './AndroidView.jsx'
@@ -36,50 +36,20 @@ export function ProjectTree({ files, active, problems, onOpen, onMenu, mode, set
   return <section className="as-tool" aria-label="Project"><header><select aria-label="Widok projektu" value={mode} onChange={(event) => setMode(event.target.value)}><option value="android">Android</option><option value="project">Project</option></select><button type="button" title="Nowy plik" aria-label="Nowy plik" onClick={(event) => onMenu(event, { kind: 'new' })}>＋</button></header><div className="as-tree" role="tree">{tree}</div></section>
 }
 
+// Widok przeciągany z palety: przeglądarka nie pokazuje danych przeciągania przed upuszczeniem.
+export const dragged = { key: '' }
 export function Palette({ onInsert }) {
   const [group, setGroup] = useState(0)
   const [query, setQuery] = useState('')
   const text = query.trim().toLowerCase()
   const items = PALETTE.flatMap((entry, at) => entry.items.map((item, index) => ({ ...item, key: `${at}.${index}`, at }))).filter((item) => text ? item.title.toLowerCase().includes(text) : item.at === group)
-  return <section className="as-palette" aria-label="Palette"><header><b>Palette</b><input type="search" placeholder="Szukaj widoku" aria-label="Szukaj widoku" value={query} onChange={(event) => setQuery(event.target.value)} /></header><div>{!text && <nav aria-label="Grupy widoków">{PALETTE.map((entry, index) => <button type="button" key={entry.name} aria-pressed={index === group} onClick={() => setGroup(index)}>{entry.name}</button>)}</nav>}<ul>{items.map((item) => <li key={item.key}><button type="button" draggable title="Przeciągnij na ekran albo kliknij dwa razy" onDragStart={(event) => { event.dataTransfer.setData('application/x-android-view', item.key); event.dataTransfer.effectAllowed = 'copy' }} onDoubleClick={() => onInsert(item.key)} onKeyDown={(event) => { if (event.key === 'Enter') onInsert(item.key) }}><i aria-hidden="true">{item.icon}</i>{item.title}</button></li>)}{!items.length && <li><p>Nie ma takiego widoku.</p></li>}</ul></div></section>
+  return <section className="as-palette" aria-label="Palette"><header><b>Palette</b><input type="search" placeholder="Szukaj widoku" aria-label="Szukaj widoku" value={query} onChange={(event) => setQuery(event.target.value)} /></header><div>{!text && <nav aria-label="Grupy widoków">{PALETTE.map((entry, index) => <button type="button" key={entry.name} aria-pressed={index === group} onClick={() => setGroup(index)}>{entry.name}</button>)}</nav>}<ul>{items.map((item) => <li key={item.key}><button type="button" draggable title="Przeciągnij na ekran albo kliknij dwa razy" onDragStart={(event) => { event.dataTransfer.setData('application/x-android-view', item.key); event.dataTransfer.effectAllowed = 'copy'; dragged.key = item.key }} onDoubleClick={() => onInsert(item.key)} onKeyDown={(event) => { if (event.key === 'Enter') onInsert(item.key) }}><i aria-hidden="true">{item.icon}</i>{item.title}</button></li>)}{!items.length && <li><p>Nie ma takiego widoku.</p></li>}</ul></div></section>
 }
 export const paletteItem = (key) => { const [group, index] = key.split('.').map(Number); return PALETTE[group].items[index] }
 
 export function ComponentTree({ root, selection, problems, onSelect, onContext }) {
-  const draw = (node, level) => { const path = pathOf(node); const id = idOf(node); const short = node.name.split('.').at(-1); const own = problems.filter((entry) => entry.s >= node.start && entry.s < (node.openEnd || node.end)); const text = attrOf(node, 'android:text'); return <React.Fragment key={path || 'root'}><button type="button" role="treeitem" aria-selected={selection.includes(path)} className={`as-node ${selection.includes(path) ? 'as-selected' : ''}`} style={{ paddingLeft: 10 + level * 14 }} onClick={(event) => onSelect(event.ctrlKey ? [...selection, path] : [path])} onContextMenu={(event) => { event.preventDefault(); onSelect([path]); onContext(event) }}><span>{id || short}</span><small>{text ? `"${text}"` : id ? short : ''}</small>{own.length > 0 && <b className={own.some((entry) => entry.severity === 'error') ? 'as-error' : 'as-warning'} title={own[0].message}>{own.some((entry) => entry.severity === 'error') ? '●' : '▲'}</b>}</button>{node.children.map((child) => draw(child, level + 1))}</React.Fragment> }
+  const draw = (node, level) => { const path = pathOf(node); const id = idOf(node); const short = node.name.split('.').at(-1); const own = problems.filter((entry) => entry.s >= node.start && entry.s < (node.openEnd || node.end)); const text = attrOf(node, 'android:text'); return <React.Fragment key={path || 'root'}><button type="button" role="treeitem" aria-selected={selection.includes(path)} className={`as-node ${selection.includes(path) ? 'as-selected' : ''}`} style={{ paddingLeft: 10 + level * 14 }} onClick={(event) => onSelect(event.ctrlKey ? [...selection, path] : [path])} onContextMenu={(event) => { event.preventDefault(); const list = selection.includes(path) ? selection : [path]; if (list !== selection) onSelect(list); onContext(event, list) }}><span>{id || short}</span><small>{text ? `"${text}"` : id ? short : ''}</small>{own.length > 0 && <b className={own.some((entry) => entry.severity === 'error') ? 'as-error' : 'as-warning'} title={own[0].message}>{own.some((entry) => entry.severity === 'error') ? '●' : '▲'}</b>}</button>{node.children.map((child) => draw(child, level + 1))}</React.Fragment> }
   return <section className="as-component-tree" aria-label="Component Tree"><header><b>Component Tree</b></header><div className="as-tree" role="tree">{root ? draw(root, 0) : <p>Popraw błędy w XML, żeby zobaczyć widoki.</p>}</div></section>
-}
-
-function Value({ name, value, options, onChange, res }) {
-  const [draft, setDraft] = useState(value ?? '')
-  useEffect(() => setDraft(value ?? ''), [value])
-  const commit = () => { if (draft !== (value ?? '')) onChange(draft === '' ? null : draft) }
-  const meta = ATTRIBUTES[name] || {}
-  if (meta.type === 'bool') return <select aria-label={name} value={value ?? ''} onChange={(event) => onChange(event.target.value || null)}><option value="" />{['true', 'false'].map((entry) => <option key={entry}>{entry}</option>)}</select>
-  const list = meta.values || options
-  const color = meta.type === 'color' ? res.color(value) : null
-  return <span className="as-value"><input aria-label={name} value={draft} list={list?.length ? `as-${name}` : undefined} placeholder={meta.type === 'size' ? meta.hint === 'sp' ? '16sp' : '16dp' : ''} onChange={(event) => setDraft(event.target.value)} onBlur={commit} onKeyDown={(event) => { if (event.key === 'Enter') { event.preventDefault(); commit() } if (event.key === 'Escape') setDraft(value ?? ''); event.stopPropagation() }} />{list?.length > 0 && <datalist id={`as-${name}`}>{list.map((entry) => <option key={entry} value={entry} />)}</datalist>}{meta.type === 'color' && <input type="color" aria-label={`${name} — wybór koloru`} value={color === null ? '#ffffff' : `#${(color & 0xffffff).toString(16).padStart(6, '0')}`} onChange={(event) => onChange(event.target.value.toUpperCase())} />}</span>
-}
-export function Attributes({ node, text, res, onChange }) {
-  const [query, setQuery] = useState('')
-  const [all, setAll] = useState(false)
-  if (!node) return <section className="as-attributes" aria-label="Attributes"><header><b>Attributes</b></header><p className="as-empty">Zaznacz widok, żeby zobaczyć jego atrybuty.</p></section>
-  const filter = query.trim().toLowerCase()
-  const ids = [...text.matchAll(/@\+id\/([\w.]+)/g)].map((match) => `@id/${match[1]}`).filter((entry) => entry !== `@id/${idOf(node)}`)
-  const optionsFor = (name) => { const { type } = ATTRIBUTES[name] || {}; if (type === 'dimension') return ['match_parent', 'wrap_content', '0dp']; if (type === 'anchor') return /^layout_constraint/.test(name) ? ['parent', ...ids] : ids; if (['string', 'color', 'drawable', 'menu', 'array'].includes(type)) return [...(res.values[type]?.keys() || [])].map((entry) => `@${type}/${entry}`).concat(type === 'drawable' ? [...res.values.mipmap.keys()].map((entry) => `@mipmap/${entry}`) : []); if (type === 'size') return [...res.values.dimen.keys()].map((entry) => `@dimen/${entry}`); return null }
-  const valueOf = (name) => attrOf(node, `${prefixOf(name)}${name}`)
-  const groups = attributeGroups(node.name, node.parent?.name)
-  const known = new Set(groups.flatMap(([, names]) => names))
-  const others = node.attrs.filter((entry) => !entry.name.startsWith('xmlns') && !known.has(entry.name.replace(/^(android|app):/, '')))
-  const row = (name, full = name) => { const value = full === name ? valueOf(name) : attrOf(node, full); const problem = value === undefined ? '' : 'as-set'; return <label key={full} className={`as-attribute ${problem}`}><span title={full}>{name}</span><Value name={name} value={value} options={optionsFor(name)} res={res} onChange={(next) => onChange({ [full]: next })} /></label> }
-  const set = groups.flatMap(([, names]) => names).filter((name, index, list) => valueOf(name) !== undefined && list.indexOf(name) === index)
-  return <section className="as-attributes" aria-label="Attributes"><header><b>Attributes</b><input type="search" placeholder="Szukaj atrybutu" aria-label="Szukaj atrybutu" value={query} onChange={(event) => setQuery(event.target.value)} /></header>
-    <div className="as-attribute-list"><p className="as-kind"><b>{node.name.split('.').at(-1)}</b></p>{row('id')}
-      {filter ? groups.flatMap(([, names]) => names).filter((name, index, list) => name.toLowerCase().includes(filter) && list.indexOf(name) === index && name !== 'id').map((name) => row(name)) : <>
-        <h4>Declared Attributes</h4>{set.filter((name) => name !== 'id').map((name) => row(name))}{others.map((entry) => row(entry.name, entry.name))}
-        {groups.filter(([title]) => title !== 'Declared').map(([title, names]) => { const rest = names.filter((name) => !set.includes(name)); const short = all ? rest : rest.slice(0, title === 'Common' ? 6 : 8); return rest.length > 0 && <React.Fragment key={title}><h4>{title}</h4>{short.map((name) => row(name))}</React.Fragment> })}
-        <button type="button" className="as-more" aria-pressed={all} onClick={() => setAll(!all)}>{all ? 'Pokaż mniej' : 'Pokaż wszystkie atrybuty'}</button></>}
-    </div></section>
 }
 
 export function ResourceManager({ files, onOpen, onImport, onAdd }) {

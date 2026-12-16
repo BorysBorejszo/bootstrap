@@ -13,11 +13,12 @@ import { Interpreter, Scope } from '../src/features/android/studio/kotlinRuntime
 import { format, flt, dbl, realText } from '../src/features/android/studio/values.js'
 import { AndroidApp, DEVICES, virtualClock } from '../src/features/android/studio/androidCore.js'
 import { Debugger } from '../src/features/android/studio/debugger.js'
-import { insertEdit, insertView } from '../src/features/android/studio/designModel.js'
+import { DesignHost, Draft, ViewMap, autoConnect, clearConstraints, connect, disconnect, forgetTargets, insertEdit, insertView, moveTo, setAttributes } from '../src/features/android/studio/designModel.js'
+import { Scene, arrange, convertToConstraint } from '../src/features/android/studio/arrange.js'
 import { formatXml } from '../src/features/android/studio/formatXml.js'
-import { PALETTE } from '../src/features/android/studio/layoutInfo.js'
+import { PALETTE, allAttributes, commonAttributes } from '../src/features/android/studio/layoutInfo.js'
 import { parseXml } from '../src/features/android/studio/resources.js'
-import { applyEdits } from '../src/features/wpf/studio/xaml.js'
+import { applyEdits, nodeAt } from '../src/features/wpf/studio/xaml.js'
 
 const problemsOf = (files) => analyze(asList(files)).problems
 
@@ -128,8 +129,8 @@ test('projektant wstawia każdy widok z palety do obu rodzajów układu', () => 
     assert.deepEqual(errors, [], item.tag)
     assert.equal(root.children.length, 2, item.tag)
     const lines = next.split('\n')
-    const at = lines.findIndex((line) => line.startsWith(`    <${item.tag}`))
-    assert.match(lines[at + 1], /^ {8}android:/, `${item.tag}: złe wcięcie`)
+    const at = lines.findLastIndex((line) => line.startsWith(`    <${item.tag}`))
+    assert.match(lines[at + 1], /^ {8}(android|style)/, `${item.tag}: złe wcięcie`)
   }
   const text = linear('<LinearLayout\n    android:id="@+id/w" />')
   const [inner] = parseXml(text).root.children
@@ -179,4 +180,126 @@ test('brak biblioteki w symulacji jest nazwany wprost', () => {
   const messages = inside('val db = openOrCreateDatabase("a", 0, null)\nsupportFragmentManager.beginTransaction()').map((entry) => entry.message).join('\n')
   assert.match(messages, /nie obsługuje baz danych/)
   assert.match(messages, /nie obsługuje fragmentów/)
+})
+
+const NS = 'xmlns:android="http://schemas.android.com/apk/res/android" xmlns:app="http://schemas.android.com/apk/res-auto" xmlns:tools="http://schemas.android.com/tools"'
+const BOX = (tag, inner = '', more = '') => `<${tag} ${NS} android:layout_width="match_parent" android:layout_height="match_parent"${more}>\n${inner}\n</${tag}>\n`
+const CONSTRAINT = 'androidx.constraintlayout.widget.ConstraintLayout'
+const paletteItem = (title) => PALETTE.flatMap((group) => group.items).find((item) => item.title === title)
+const projectFiles = (text) => Object.entries({ ...starterFiles(androidTasks[0]), [LAYOUT]: text }).map(([name, content]) => ({ name, content }))
+const designed = (text) => { const host = new DesignHost(projectFiles(text), { device: DEVICES[0] }).load(text); assert.equal(host.error || null, null); return new ViewMap(host) }
+const put = (text, title, place) => applyEdits(text, insertView(text, parseXml(text).root, paletteItem(title), place).edits)
+const attributes = (text, index) => Object.fromEntries(parseXml(text).root.children[index].attrs.map((entry) => [entry.name, entry.value]))
+const save = (text, changes) => applyEdits(text, [...changes].flatMap(([path, values]) => setAttributes(text, nodeAt(parseXml(text).root, path), values)))
+const sceneOf = (text) => { const { root } = parseXml(text); const map = designed(text); return new Scene(text, map.box(root), map.widgets(root)) }
+
+test('upuszczony widok dostaje takie atrybuty jak w Android Studio', () => {
+  // ConstraintLayout: samo położenie w edytorze, bez ograniczeń.
+  const free = attributes(put(BOX(CONSTRAINT), 'Button', { x: 120, y: 80 }), 0)
+  assert.equal(free['tools:layout_editor_absoluteX'], '120dp')
+  assert.equal(free['tools:layout_editor_absoluteY'], '80dp')
+  assert.ok(!Object.keys(free).some((name) => name.startsWith('app:layout_constraint')))
+  // LinearLayout: w pionie pełna szerokość, w poziomie waga.
+  const column = attributes(put(BOX('LinearLayout', '', ' android:orientation="vertical"'), 'Button'), 0)
+  assert.equal(column['android:layout_width'], 'match_parent')
+  assert.equal(column['android:layout_height'], 'wrap_content')
+  const row = attributes(put(BOX('LinearLayout'), 'Button'), 0)
+  assert.equal(row['android:layout_weight'], '1')
+  assert.equal(row['android:layout_width'], 'wrap_content')
+  const cell = attributes(put(BOX('GridLayout'), 'Button', { row: 2, column: 1 }), 0)
+  assert.deepEqual([cell['android:layout_row'], cell['android:layout_column']], ['2', '1'])
+  // Nazwy id.
+  let text = BOX(CONSTRAINT)
+  for (const title of ['Phone', 'Switch', 'Switch', 'Button', 'Button', 'LinearLayout (vertical)']) text = put(text, title, { x: 0, y: 0 })
+  assert.deepEqual(parseXml(text).root.children.map((node) => /\/(\w+)$/.exec(node.attrs.find((entry) => entry.name === 'android:id')?.value || '')?.[1]), ['editTextPhone', 'switch1', 'switch2', 'button', 'button2', undefined])
+})
+
+test('widoki z palety rysują się w każdym układzie bez błędów', () => {
+  for (const [tag, more] of [[CONSTRAINT, ''], ['LinearLayout', ' android:orientation="vertical"'], ['FrameLayout', ''], ['RelativeLayout', ''], ['GridLayout', '']]) {
+    for (const item of PALETTE.flatMap((group) => group.items)) {
+      if (item.tag === 'include' || (tag !== CONSTRAINT && /constraintlayout\.widget\.(Group|Barrier|Guideline)/.test(item.tag))) continue
+      const text = put(BOX(tag, '', more), item.title, { x: 10, y: 10, row: 0, column: 0, ...(item.pick ? { values: { [item.pick]: '@android:drawable/ic_menu_add' } } : {}) })
+      designed(text)
+      const problems = analyze(projectFiles(text)).problems.filter((problem) => problem.file === LAYOUT && problem.severity === 'error')
+      assert.deepEqual(problems.map((problem) => problem.message), [], `${item.title} w ${tag}`)
+    }
+  }
+})
+
+test('przesuwanie i łączenie w ConstraintLayout zmienia margines, bias albo położenie w edytorze', () => {
+  const text = put(BOX(CONSTRAINT), 'Button', { x: 100, y: 50 })
+  const [node] = parseXml(text).root.children
+  const box = { x: 100, y: 50, w: 100, h: 48 }
+  const edges = (name, edge) => ({ start: 0, top: 0, end: 400, bottom: 800 })[edge]
+  assert.deepEqual(moveTo(node, box, 130, 70, edges), { 'tools:layout_editor_absoluteX': '130dp', 'tools:layout_editor_absoluteY': '70dp' })
+  const one = save(text, [['0', connect(node, box, 'start', 'parent', 'start')]])
+  assert.equal(attributes(one, 0)['tools:layout_editor_absoluteX'], undefined)
+  // Margines jest zaokrąglany w dół do wielokrotności 4.
+  assert.equal(moveTo(parseXml(one).root.children[0], box, 39, 50, edges)['android:layout_marginStart'], '36dp')
+  const two = save(one, [['0', connect(parseXml(one).root.children[0], box, 'end', 'parent', 'end', { margin: 8 })]])
+  const both = parseXml(two).root.children[0]
+  // Drugie połączenie do tego samego celu środkuje widok, więc margines nie powstaje.
+  assert.equal(attributes(two, 0)['android:layout_marginEnd'], undefined)
+  assert.equal(moveTo(both, { ...box, x: 146 }, 73, 50, edges)['app:layout_constraintHorizontal_bias'], '0.243')
+  const cut = disconnect(both, { ...box, x: 146 }, 'end')
+  assert.equal(cut['app:layout_constraintEnd_toEndOf'], null)
+  assert.equal(clearConstraints(both, { ...box, x: 146 })['tools:layout_editor_absoluteX'], '146dp')
+  const auto = autoConnect(new Draft(node, box), { x: { kind: 'center' }, y: { kind: 'low' } }).values
+  assert.equal(auto['app:layout_constraintStart_toStartOf'], 'parent')
+  assert.equal(auto['app:layout_constraintEnd_toEndOf'], 'parent')
+  assert.equal(auto['android:layout_marginTop'], '16dp')
+  const linked = connect(node, box, 'top', 'x', 'bottom')
+  assert.equal(linked['app:layout_constraintTop_toBottomOf'], '@+id/x')
+  assert.equal(forgetTargets(parseXml(save(text, [['0', linked]])).root.children[0], box, new Set(['x']))['app:layout_constraintTop_toBottomOf'], null)
+})
+
+test('polecenia Align, Chains, Center, Expand i Infer Constraints', () => {
+  let text = BOX(CONSTRAINT)
+  for (const [x, y] of [[40, 40], [180, 200], [90, 400]]) text = put(text, 'Button', { x, y })
+  const run = (action, count = 3, source = text) => { const scene = sceneOf(source); arrange(scene, action, scene.widgets.slice(0, count)); const next = save(source, scene.changes()); designed(next); return next }
+  const left = run('left')
+  assert.equal(parseXml(left).root.children.filter((node) => node.attrs.some((entry) => entry.name === 'app:layout_constraintStart_toStartOf')).length, 2)
+  const places = (source) => { const map = designed(source); return map.widgets(parseXml(source).root) }
+  assert.equal(new Set(places(left).map((widget) => widget.x)).size, 1)
+  const chain = run('chainY')
+  const scene = sceneOf(chain)
+  assert.equal(attributes(chain, 1)['app:layout_constraintTop_toBottomOf'], '@+id/button')
+  assert.equal(attributes(chain, 1)['app:layout_constraintBottom_toTopOf'], '@+id/button3')
+  arrange(scene, 'chainRemoveY', [scene.widgets[1]])
+  const removed = save(chain, scene.changes())
+  assert.equal(attributes(removed, 0)['app:layout_constraintBottom_toTopOf'], '@+id/button3')
+  assert.equal(attributes(removed, 1)['app:layout_constraintTop_toBottomOf'], undefined)
+  const center = attributes(run('parentX', 1), 0)
+  assert.equal(center['app:layout_constraintStart_toStartOf'], 'parent')
+  assert.equal(center['app:layout_constraintEnd_toEndOf'], 'parent')
+  // Po Infer Constraints widoki zostają mniej więcej tam, gdzie były, i nie ma już ostrzeżeń.
+  const before = places(text)
+  const inferred = run('infer')
+  places(inferred).forEach((widget, index) => { assert.ok(Math.abs(widget.x - before[index].x) <= 8 && Math.abs(widget.y - before[index].y) <= 8, `widok ${index}`) })
+  assert.equal(analyze(projectFiles(inferred)).problems.filter((problem) => problem.file === LAYOUT && /ograniczeń/.test(problem.message)).length, 0)
+})
+
+test('zamiana LinearLayout na ConstraintLayout zachowuje wygląd', () => {
+  const text = BOX('LinearLayout', '    <TextView\n        android:id="@+id/a"\n        android:layout_width="match_parent"\n        android:layout_height="wrap_content"\n        android:text="A" />\n    <Button\n        android:id="@+id/b"\n        android:layout_width="wrap_content"\n        android:layout_height="wrap_content"\n        android:layout_gravity="center_horizontal"\n        android:layout_marginTop="20dp"\n        android:text="B" />', ' android:orientation="vertical"')
+  const { root } = parseXml(text)
+  const map = designed(text)
+  const next = convertToConstraint(text, root, map)
+  assert.equal(parseXml(next).root.name, CONSTRAINT)
+  assert.deepEqual(parseXml(next).errors, [])
+  const after = designed(next).widgets(parseXml(next).root)
+  map.widgets(root).forEach((widget, index) => assert.ok(Math.abs(widget.x - after[index].x) <= 2 && Math.abs(widget.y - after[index].y) <= 2, `${widget.x},${widget.y} → ${after[index].x},${after[index].y}\n${next}`))
+})
+
+test('panel Attributes ma pozycje z Android Studio', () => {
+  const known = new Set(allAttributes('Button', CONSTRAINT))
+  const common = commonAttributes('Button', known).map((name) => name.replace(/^.*:/, ''))
+  assert.deepEqual(common.slice(0, 11), ['style', 'stateListAnimator', 'onClick', 'elevation', 'insetLeft', 'insetRight', 'insetTop', 'insetBottom', 'background', 'backgroundTint', 'backgroundTintMode'])
+  assert.ok(known.has('app:layout_constraintHorizontal_bias') && known.has('android:layout_marginStart') && !known.has('android:layout_weight'))
+  assert.ok(allAttributes('TextView', 'LinearLayout').includes('android:layout_weight'))
+  // Wszystkie proponowane atrybuty są poprawne w XML, więc nie tworzą błędów.
+  const names = commonAttributes('EditText', new Set(allAttributes('EditText', CONSTRAINT)))
+  assert.ok(names.includes('android:inputType'))
+  const text = BOX(CONSTRAINT, '    <Button\n        android:layout_width="wrap_content"\n        android:layout_height="wrap_content"\n        android:insetTop="2dp"\n        android:keyboardNavigationCluster="true"\n        app:iconPadding="4dp"\n        android:rotationX="20" />')
+  const unknown = analyze(projectFiles(text)).problems.filter((problem) => /Nieznany atrybut/.test(problem.message)).map((problem) => problem.message)
+  assert.deepEqual(unknown, [])
 })
