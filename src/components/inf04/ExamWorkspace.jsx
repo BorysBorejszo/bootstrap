@@ -1,6 +1,6 @@
 // Próbna część praktyczna: dwie aplikacje i dokumentacja, wspólny czas oraz punkty. Korzysta ze zwykłych stanowisk zadań.
 import React, { useCallback, useEffect, useState } from 'react'
-import { LessonBrief } from '../WorkspaceComponents.jsx'
+import { ConfirmDialog, LessonBrief } from '../WorkspaceComponents.jsx'
 import { documentationChecks, examScore } from '../../features/inf04/exam.js'
 import { clock, plural, useCountdown, useSession } from './session.js'
 import './inf04.css'
@@ -10,6 +10,7 @@ const SELF = ['Zrzut ekranu każdej działającej części, z widocznym środowi
 export default function ExamWorkspace({ item, passed, markCompleted, codeOf, renderItem, ...brief }) {
   const [session, save] = useSession(item.id)
   const [view, setView] = useState('sheet')
+  const [asking, setAsking] = useState(null)
   const started = Boolean(session)
   const finished = Boolean(session?.finished)
   const left = useCountdown(session?.startedAt, item.minutes, started && !finished)
@@ -32,7 +33,7 @@ export default function ExamWorkspace({ item, passed, markCompleted, codeOf, ren
   return <>
     {!part && <LessonBrief {...brief} mode="tasks" track="exam" item={item} passed={passed} />}
     {started && <div className="exam-strip exam-strip-top"><div role="tablist" aria-label="Części egzaminu">{tabs.map(([id, label]) => <button type="button" role="tab" key={id} aria-selected={view === id} onClick={() => setView(id)}>{label}{id !== 'sheet' && <small>{parts.find((entry) => entry.id === id).points}/{parts.find((entry) => entry.id === id).total}</small>}</button>)}</div>
-      {!finished && <><span className={left < 900 ? 'exam-late' : ''}>Pozostało <b>{clock(left ?? 0)}</b></span><button type="button" className="exam-primary" onClick={finish}>Zakończ</button></>}</div>}
+      {!finished && <><span className={left < 900 ? 'exam-late' : ''}>Pozostało <b>{clock(left ?? 0)}</b></span><button type="button" className="exam-primary" onClick={() => setAsking({ title: 'Zakończyć egzamin?', text: `Masz teraz ${points} z ${total} punktów. Po zakończeniu wynik już się nie zmieni.`, action: 'Zakończ', cancel: 'Wróć do arkusza', run: finish })}>Zakończ</button></>}</div>}
     {part ? renderItem(part, { key: part.id, itemIndex: item.parts.indexOf(part), itemList: item.parts, categoryTitle: item.title, report, passed: false, markCompleted: () => {} }) : <section className="quiz-page"><div className="quiz-sheet">
       {finished && <div className={`quiz-result ${good ? 'quiz-passed' : ''}`} role="status"><strong>{good ? 'Wynik powyżej progu' : 'Poniżej progu 75%'}</strong><span>{points} z {total} {plural(total, 'punktu', 'punktów', 'punktów')} ({percent}%).</span>
         {parts.map((entry) => <details key={entry.id} open={entry.points < entry.total}><summary>{entry.title}<b>{entry.points} / {entry.total}</b></summary><ul>{entry.list.map((check) => <li key={check.label}><span>{check.ok ? '✓' : '✕'} {check.label}</span></li>)}</ul></details>)}
@@ -44,5 +45,6 @@ export default function ExamWorkspace({ item, passed, markCompleted, codeOf, ren
           <p className="exam-task">Na prawdziwym egzaminie oddajesz też pliki. Aplikacja ich nie sprawdzi, więc przećwicz to osobno:</p><ul>{SELF.map((entry) => <li key={entry}>{entry}</li>)}</ul></section>}
       </div>
     </div></section>}
+    {asking && !finished && <ConfirmDialog {...asking} close={() => setAsking(null)} />}
   </>
 }

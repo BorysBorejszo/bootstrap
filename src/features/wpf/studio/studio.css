@@ -31,7 +31,7 @@
 .ws-toolbar select,.ws-split-bar select{height:24px;max-width:230px;border:1px solid var(--ws-border);border-radius:3px;background:var(--ws-input)}
 .ws option{background:var(--ws-panel);color:var(--ws-text)}
 .ws-toolbar .ws-start{display:flex;align-items:center;gap:6px;border-color:var(--ws-border);font-weight:600}
-.ws-start b,.ws-start-plain{color:#57b95c!important}
+.ws-start b,.ws-start-plain{color:#57b95c!important}:root[data-theme="light"] .ws-start b,:root[data-theme="light"] .ws-start-plain{color:#237a28!important}
 .ws-toolbar .ws-stop:not(:disabled){color:#f1707b}
 .ws-save{margin-left:auto;color:var(--ws-dim)}
 .ws-body{display:grid;min-height:0;flex:1}

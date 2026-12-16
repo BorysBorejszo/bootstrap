@@ -1,5 +1,6 @@
 // Wyszukiwarka zadań i lekcji ze wszystkich kursów (Ctrl+K).
 import React, { useDeferredValue, useEffect, useMemo, useRef, useState } from 'react'
+import { useModal } from './WorkspaceComponents.jsx'
 import { categoriesOf, courses, isExamCategory, itemsOf } from '../courses.js'
 
 const plain = (text) => String(text || '').toLowerCase().replace(/ł/g, 'l').normalize('NFD').replace(/[̀-ͯ]/g, '')
@@ -34,6 +35,7 @@ export default function SearchDialog({ track, completed, open, close }) {
   const [chosen, setChosen] = useState(0)
   const results = useDeferredValue(findItems(index, query))
   const list = useRef(null)
+  const panel = useModal()
   const shown = results.slice(0, LIMIT)
   useEffect(() => { list.current?.querySelector('[aria-selected="true"]')?.scrollIntoView({ block: 'nearest' }) }, [chosen, query])
   const go = (entry) => { close(); open(entry) }
@@ -43,7 +45,7 @@ export default function SearchDialog({ track, completed, open, close }) {
     if (event.key === 'Enter' && shown[chosen]) { event.preventDefault(); go(shown[chosen]) }
   }
   return <div className="solution-layer search-layer"><button className="solution-backdrop" aria-label="Zamknij wyszukiwanie" onClick={close} tabIndex={-1} />
-    <section className="search-dialog" role="dialog" aria-modal="true" aria-label="Szukaj zadania lub lekcji" onKeyDown={keys}>
+    <section ref={panel} className="search-dialog" role="dialog" aria-modal="true" aria-label="Szukaj zadania lub lekcji" onKeyDown={keys}>
       <input autoFocus type="search" role="combobox" aria-expanded={shown.length > 0} aria-controls="search-results" aria-activedescendant={shown[chosen] ? `search-${chosen}` : undefined} aria-label="Szukany tekst" placeholder="Szukaj zadania lub lekcji, np. RecyclerView" value={query} onChange={(event) => { setQuery(event.target.value); setChosen(0) }} />
       <ul id="search-results" role="listbox" aria-label="Wyniki" ref={list}>{shown.map((entry, position) => <li key={entry.id} id={`search-${position}`} role="option" aria-selected={position === chosen} onPointerMove={() => setChosen(position)} onClick={() => go(entry)}><span className="search-mark" aria-hidden="true">{completed.includes(entry.id) ? '✓' : ''}</span><span><strong>{entry.title}</strong><small>{entry.note}</small></span></li>)}</ul>
       <p role="status">{!query.trim() ? 'Wpisz fragment tytułu, kategorii albo treści.' : !results.length ? 'Nic nie znaleziono.' : results.length > LIMIT ? `Pierwsze ${LIMIT} z ${results.length} wyników` : ''}</p>

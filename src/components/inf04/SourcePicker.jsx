@@ -12,6 +12,7 @@ export default function SourcePicker({ bank }) {
     {['otwarte', 'zpe', 'wszystkie'].includes(bank.source.id) && <p className="import-note">Pytania z <a href="https://zpe.gov.pl" target="_blank" rel="noreferrer">e-materiałów ZPE</a>: Contentplus.pl i Akademia Finansów i Biznesu Vistula, licencja <a href="https://creativecommons.org/licenses/by-sa/3.0/deed.pl" target="_blank" rel="noreferrer">CC BY-SA 3.0</a>. Wybrano część pytań i dopisano wyjaśnienia.</p>}
     {['otwarte', 'javascript', 'wszystkie'].includes(bank.source.id) && <p className="import-note">Pytania z JavaScriptu: <a href="https://github.com/lydiahallie/javascript-questions" target="_blank" rel="noreferrer">Lydia Hallie</a> i tłumacze, licencja MIT.</p>}
     {bank.bundled && ['pracownia', 'wszystkie'].includes(bank.source.id) && <p className="import-note">Pytania ze strony <a href={WORKSHOP} target="_blank" rel="noreferrer">Pracownia INF.04</a>. Źródło każdego pytania zobaczysz po egzaminie. Ilustracje wymagają internetu.</p>}
+    {bank.folderProblem && <p className="quiz-bad" role="alert">Baza z folderu pytania nie działa. {bank.folderProblem}</p>}
     {!bank.bundled && <WorkshopPanel bank={bank} />}
     <ImportPanel bank={bank} />
   </div>

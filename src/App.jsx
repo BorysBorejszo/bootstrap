@@ -115,6 +115,8 @@ export default function App() {
   }, [remember])
   useEffect(() => {
     if (place) open(place, true)
+    // Nieznany adres pokazuje stronę główną, więc pasek adresu też ma na nią wskazywać.
+    else if (!written && window.location.pathname !== '/') window.history.replaceState({}, '', '/')
     const back = () => { const next = parsePath(window.location.pathname); setWritten(writtenExamOf(window.location.pathname)); setPlace(next); setSolutionOpen(false); setSidebarOpen(false); if (next) remember(next) }
     window.addEventListener('popstate', back)
     return () => window.removeEventListener('popstate', back)

@@ -87,6 +87,12 @@ test('kolejne egzaminy pisemne przechodzą przez całą bazę, a błędy trafiaj
   assert.equal(mistakesOf(recordAttempt(history, reviewTask, { startedAt: 100, questions: review, answers: Object.fromEntries(review.map((entry) => [entry.id, 0])) })).length, EXAM.count - 1 - review.length)
 })
 
+test('powtórka zbiera błędy ze wszystkich baz', () => {
+  const history = { ...emptyHistory, questions: { [trainerQuestions[0].id]: { seen: 1, ok: false }, [zpeQuestions[0].id]: { seen: 2, ok: false }, [zpeQuestions[1].id]: { seen: 1, ok: true } } }
+  const drawn = drawQuestions(reviewTask, history, [...trainerQuestions, ...zpeQuestions])
+  assert.deepEqual(drawn.map((entry) => entry.id).sort(), [trainerQuestions[0].id, zpeQuestions[0].id].sort())
+})
+
 test('pytania ZPE i JavaScript mają komplet danych, podpis autorów i licencję', () => {
   const open = [...trainerQuestions, ...zpeQuestions, ...javascriptQuestions]
   assert.equal(zpeQuestions.length, 208)

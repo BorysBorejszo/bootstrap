@@ -17,16 +17,17 @@ const readHtml = (html) => parsePage(pageText(new DOMParser().parseFromString(ht
 
 // Pliki z folderu `pytania` trafiają do aplikacji razem z nią, więc nikt nie musi ich wczytywać.
 const files = import.meta.glob('/pytania/*', { query: '?raw', import: 'default' })
-let bundled = []
+const saved = Object.entries(files).filter(([path]) => !path.endsWith('/CZYTAJ.txt'))
+let bundled = { questions: [], problem: '', waiting: saved.length > 0 }
 let pending = null
-export const loadBundled = () => pending ||= Promise.all(Object.entries(files).filter(([path]) => !path.endsWith('.txt')).map(([, read]) => read()))
-  .then((texts) => { bundled = parseWorkshop(texts)?.questions || [] })
-  .catch(() => {})
+export const loadBundled = () => pending ||= Promise.all(saved.map(([, read]) => read()))
+  .then((texts) => { const parsed = saved.length ? parseWorkshop(texts) : null; bundled = { questions: parsed?.questions || [], problem: !saved.length ? '' : parsed ? parsed.problem.replace(' Zaznacz oba pliki naraz.', '') : 'Pliki nie pochodzą ze strony Pracownia INF.04.', waiting: false } })
+  .catch(() => { bundled = { questions: [], problem: 'Nie udało się odczytać plików.', waiting: false } })
   .then(() => bundled)
 
 export function useQuestionBank() {
   const [built, setBuilt] = useState(bundled)
-  useEffect(() => { let active = true; loadBundled().then((questions) => { if (active) setBuilt(questions) }); return () => { active = false } }, [])
+  useEffect(() => { let active = true; loadBundled().then((loaded) => { if (active) setBuilt(loaded) }); return () => { active = false } }, [])
   const [bank, setBank] = useState(load)
   const [chosen, setChosen] = useState(loadSource)
   const store = useCallback((next) => {
@@ -64,7 +65,7 @@ export function useQuestionBank() {
   const clear = useCallback((workshop = false) => { const current = load(); store({ ...current, questions: current.questions.filter((entry) => isWorkshop(entry) !== workshop) }) }, [store])
   return useMemo(() => {
     const imported = bank.questions.filter((entry) => !isWorkshop(entry))
-    const workshop = built.length ? built : bank.questions.filter(isWorkshop)
+    const workshop = built.questions.length ? built.questions : bank.questions.filter(isWorkshop)
     const ready = imported.length >= EXAM.count
     const sources = [
       { id: 'pracownia', name: 'Pracownia INF.04', questions: workshop, disabled: workshop.length < EXAM.count },
@@ -77,6 +78,6 @@ export function useQuestionBank() {
       { id: 'wszystkie', name: 'Wszystkie razem', questions: [...openQuestions, ...workshop, ...imported, ...questionBank] },
     ]
     const source = sources.find((entry) => entry.id === chosen && !entry.disabled) || sources.find((entry) => entry.id === (workshop.length >= EXAM.count ? 'pracownia' : ready ? 'zawodowe' : 'otwarte'))
-    return { sources, source, imported, workshop, bundled: built.length > 0, ready, all: sources.at(-1).questions, add, addWorkshop, choose, clear }
+    return { sources, source, imported, workshop, bundled: built.questions.length > 0, folderProblem: built.problem, waiting: built.waiting, ready, all: sources.at(-1).questions, add, addWorkshop, choose, clear }
   }, [bank, built, chosen, add, addWorkshop, choose, clear])
 }

@@ -43,7 +43,7 @@ Arkusz praktyczny narzuca rodzaj aplikacji: obok konsoli pojawia się wariant mo
 | Teoria | 10 zestawów | 442 pytań z wyjaśnieniami, w tym pytania z kodem |
 | Próbne egzaminy | 5 | egzamin pisemny (40 pytań, 60 minut), trzy arkusze praktyczne (180 minut) i powtórka błędów; kurs Android ma czwarty arkusz, z aplikacją w Kotlinie |
 
-Egzamin pisemny otwiera się wprost ze strony głównej (`/egzamin-pisemny`) i losuje pytania z wybranej bazy. Najpierw bierze te, których jeszcze nie było, więc kolejne egzaminy przechodzą przez całą bazę. Historia odpowiedzi zasila powtórkę błędów. Przed startem wybiera się bazę:
+Egzamin pisemny otwiera się wprost ze strony głównej (`/egzamin-pisemny`) i losuje pytania z wybranej bazy. Najpierw bierze te, których jeszcze nie było, więc kolejne egzaminy przechodzą przez całą bazę. Historia odpowiedzi zasila powtórkę błędów, która obejmuje wszystkie bazy. Numery na dole ekranu prowadzą do pytań i pokazują, na które nie ma jeszcze odpowiedzi, a po egzaminie można zostawić same błędne. Przed startem wybiera się bazę:
 
 - **Zebrane z internetu** (domyślna, 484 pytania) — trzy zbiory poniżej razem.
 - **INF.04 Trener** (213 pytań) — z projektu [mikoooo420/inf04-trener](https://github.com/mikoooo420/inf04-trener), autorzy: Mikołaj Jaworowski i współtwórcy, licencja [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/deed.pl). Plik `src/features/inf04/trener.js` i jego przeróbki trzeba udostępniać na tej samej licencji.
@@ -57,7 +57,7 @@ CKE nie publikuje swojej bazy.
 
 Można też zbudować własną bazę z pytań serwisu [zawodowe.edu.pl](https://zawodowe.edu.pl/egzamin/): po zakończeniu tamtejszego egzaminu INF.04 skopiuj stronę z wynikami (Ctrl+A, Ctrl+C) i wklej ją w zadaniu „Próbny egzamin pisemny”. Powtórzenia są pomijane. Od 40 pytań można wybrać tę bazę. Pytania zostają w przeglądarce i w kopii postępu; aplikacja ich nie zawiera, bo licencja serwisu nie obejmuje treści z arkuszy CKE.
 
-Bazę ze strony [Pracownia INF.04](https://pracownia-inf04-929.naturafit.workers.dev/) (około 900 pytań z wyjaśnieniami) wczytuje się w panelu „Dodaj całą bazę Pracownia INF.04” z dwóch plików zapisanych z tej strony: `api/catalog` i `bank.js`. Po włożeniu obu plików do folderu `pytania` baza jest dostępna od razu dla każdego, kto uruchomi aplikację, także po `npm run build`. Strona łączy pytania kilku serwisów i nie podaje licencji, dlatego repozytorium ich nie zawiera, a `.gitignore` pomija te pliki.
+Bazę ze strony [Pracownia INF.04](https://pracownia-inf04-929.naturafit.workers.dev/) (około 900 pytań z wyjaśnieniami) wczytuje się w panelu „Dodaj całą bazę Pracownia INF.04” z dwóch plików zapisanych z tej strony: `api/catalog` i `bank.js`. Po włożeniu obu plików do folderu `pytania` baza jest dostępna od razu dla każdego, kto uruchomi aplikację, także po `npm run build`. Strona łączy pytania kilku serwisów i nie podaje licencji, dlatego repozytorium ich nie zawiera. Nie wysyłaj tych plików do publicznego repozytorium.
 
 Próbny arkusz liczy punkty za spełnione warunki i komentarze w kodzie. Próg wynosi 75%, jak na egzaminie, ale to własna punktacja aplikacji, a nie zasady oceniania CKE.
 

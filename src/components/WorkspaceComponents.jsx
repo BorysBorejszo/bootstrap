@@ -16,6 +16,24 @@ function useEscape(close, active = true) {
   }, [active])
 }
 
+// Okno modalne: Tab krąży po jego przyciskach, a po zamknięciu fokus wraca tam, gdzie był.
+export function useModal() {
+  const panel = useRef(null)
+  // Odczyt przy pierwszym renderze, bo autoFocus przenosi fokus jeszcze przed efektami.
+  const [before] = useState(() => document.activeElement)
+  useEffect(() => {
+    const listen = (event) => {
+      if (event.key !== 'Tab' || !panel.current) return
+      const stops = [...panel.current.querySelectorAll('a[href], button:not(:disabled), input:not([hidden]), select, textarea, [tabindex="0"]')]
+      const last = event.shiftKey ? stops[0] : stops.at(-1)
+      if (stops.length && (document.activeElement === last || !panel.current.contains(document.activeElement))) { event.preventDefault(); (event.shiftKey ? stops.at(-1) : stops[0]).focus() }
+    }
+    document.addEventListener('keydown', listen)
+    return () => { document.removeEventListener('keydown', listen); before?.focus?.({ preventScroll: true }) }
+  }, [before])
+  return panel
+}
+
 export function SettingsMenu({ theme, chooseTheme, editor, setEditor, backup }) {
   const [open, setOpen] = useState(false)
   const wrap = useRef(null)
@@ -54,11 +72,12 @@ export function SearchButton({ onClick }) {
   return <button type="button" className="settings-trigger search-trigger" title="Szukaj zadania lub lekcji (Ctrl+K)" onClick={onClick}><svg viewBox="0 0 24 24" aria-hidden="true"><path d={LOUPE} /></svg><span>Szukaj</span></button>
 }
 
-export function ConfirmDialog({ title, text, action, danger, run, close }) {
+export function ConfirmDialog({ title, text, action, cancel = 'Anuluj', danger, run, close }) {
   useEscape(close)
+  const panel = useModal()
   return <div className="solution-layer"><button className="solution-backdrop" aria-label="Zamknij" onClick={close} tabIndex={-1} />
-    <section className="confirm-dialog" role="alertdialog" aria-modal="true" aria-labelledby="confirm-title"><h2 id="confirm-title">{title}</h2><p>{text}</p>
-      <div><button type="button" onClick={close} autoFocus={!action || danger}>{action ? 'Anuluj' : 'Zamknij'}</button>{action && <button type="button" autoFocus={!danger} className={danger ? 'confirm-danger' : 'confirm-primary'} onClick={() => { close(); run() }}>{action}</button>}</div></section></div>
+    <section ref={panel} className="confirm-dialog" role="alertdialog" aria-modal="true" aria-labelledby="confirm-title"><h2 id="confirm-title">{title}</h2><p>{text}</p>
+      <div><button type="button" onClick={close} autoFocus={!action || danger}>{action ? cancel : 'Zamknij'}</button>{action && <button type="button" autoFocus={!danger} className={danger ? 'confirm-danger' : 'confirm-primary'} onClick={() => { close(); run() }}>{action}</button>}</div></section></div>
 }
 
 export function WorkspaceTopbar({ track, course, item, itemIndex, itemList, settings, sidebarOpen, setSidebarOpen, mode, completed, openItem, openSearch }) {
@@ -140,9 +159,10 @@ export function SolutionDialog({ item, files, insert, close }) {
   const [index, setIndex] = useState(0)
   const [copied, setCopied] = useState(false)
   useEscape(close)
+  const panel = useModal()
   const [name, text] = files[index]
   const copy = () => navigator.clipboard.writeText(text).then(() => { setCopied(true); setTimeout(() => setCopied(false), 1600) }, () => {})
-  return <div className="solution-layer"><button className="solution-backdrop" aria-label="Zamknij rozwiązanie" onClick={close} tabIndex={-1} /><section className="solution-dialog" role="dialog" aria-modal="true" aria-labelledby="solution-title">
+  return <div className="solution-layer"><button className="solution-backdrop" aria-label="Zamknij rozwiązanie" onClick={close} tabIndex={-1} /><section ref={panel} className="solution-dialog" role="dialog" aria-modal="true" aria-labelledby="solution-title">
     <header><div><h2 id="solution-title">Rozwiązanie: {item.title}</h2><p>To jeden z możliwych sposobów.</p></div><button className="solution-close" autoFocus onClick={close} aria-label="Zamknij rozwiązanie">×</button></header>
     {files.length > 1 && <div className="solution-files" role="tablist">{files.map(([file], position) => <button type="button" role="tab" key={file} aria-selected={position === index} onClick={() => setIndex(position)}>{file}</button>)}</div>}
     <pre tabIndex={0} aria-label={name}><code>{text}</code></pre>

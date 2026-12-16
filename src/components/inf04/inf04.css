@@ -28,3 +28,10 @@
 .quiz-question legend code,.quiz-answers span code,.quiz-why code{font-size:.92em;overflow-wrap:anywhere}
 .import-panel summary span{white-space:nowrap}
 .quiz-source{display:block;margin-top:5px;font-size:12.5px}.quiz-source a{color:inherit}.import-drop{padding:12px;border:1px dashed var(--lab-accent);border-radius:7px}.import-over{background:var(--lab-raised)}
+
+/* Mapa pytań egzaminu pisemnego */
+.quiz-map{display:flex;flex-wrap:wrap;gap:4px}.quiz-map button{display:inline-grid;min-width:30px;height:28px;flex:none;place-items:center;padding:0 4px;border:1px solid var(--lab-border);border-radius:5px;background:none;color:var(--lab-dim);font:13px Inter,"Segoe UI",sans-serif;font-variant-numeric:tabular-nums;cursor:pointer}.quiz-map button:hover{border-color:var(--lab-accent);color:var(--lab-text)}
+.quiz-map .quiz-map-done{border-color:#5a50b5;background:#5a50b5;color:#fff}.quiz-map .quiz-map-done:hover{color:#fff}.quiz-map .quiz-map-correct{border-color:var(--lab-ok);color:var(--lab-ok)}.quiz-map .quiz-map-wrong{border-color:var(--lab-bad);color:var(--lab-bad);font-weight:700}
+.exam-dock{position:sticky;bottom:0;z-index:2;flex:none;margin-top:auto;border-top:1px solid var(--lab-border);background:var(--lab-panel)}.exam-dock .exam-strip{position:static;border:0}.exam-dock .quiz-map{justify-content:center;padding:9px 20px 0}.quiz-page code{color:inherit}.quiz-change .source-picker{margin:14px 0 4px}.quiz-change .import-panel{padding:12px 14px}
+.quiz-review{display:grid;gap:14px;margin-bottom:30px}.quiz-review label{display:flex;align-items:center;gap:9px;justify-self:start;cursor:pointer}.quiz-review input{width:17px;height:17px;accent-color:#5a50b5}.quiz-question{scroll-margin-top:16px}.quiz-no-image{display:block;margin:0 0 12px;color:var(--lab-dim);font-size:13px}
+@media(max-width:850px){.exam-dock .quiz-map{flex-wrap:nowrap;justify-content:flex-start;padding:8px 14px 0;overflow-x:auto}.exam-dock .exam-strip{gap:14px;padding:7px 14px}.exam-dock .exam-strip span{white-space:nowrap}.quiz-map button{min-width:38px;height:36px}.quiz-question,.quiz-sheet{scroll-margin-top:60px}}

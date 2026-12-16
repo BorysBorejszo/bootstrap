@@ -65,7 +65,7 @@
 .ds-tree-row small{color:var(--ds-dim)}.ds-tree-root{font-weight:600}
 .ds-arrow{display:grid;width:12px;flex:none;place-items:center;color:var(--ds-dim);font-size:15px;line-height:1;transition:transform .12s}.ds-arrow-open{transform:rotate(90deg)}
 .ds-tree-error span:not(.ds-arrow){text-decoration:underline wavy var(--ds-red) 1px;text-underline-offset:3px}
-.ds-tree-changed>span:not(.ds-arrow){color:var(--ds-link)}.ds-tree-main{color:var(--ds-accent);font-size:9px}.ds-tree-library{color:var(--ds-dim)}
+.ds-tree-changed>span:not(.ds-arrow){color:var(--ds-link)}.ds-tree-main{color:var(--ds-link);font-size:9px}.ds-tree-library{color:var(--ds-dim)}
 .ds-file{display:grid;width:16px;height:16px;flex:none;place-items:center;border-radius:3px;background:#6f737a;color:#fff;font:700 9px/1 Consolas,monospace}
 .ds-file-py{background:#3d6f9e}.ds-file-html{background:#b4552d}.ds-file-css{background:#6a55b8}.ds-file-js{background:#8f7416}.ds-file-db{background:#3b7a57;font-size:8px}
 .ds-kind{display:grid;width:16px;height:16px;flex:none;place-items:center;border-radius:50%;background:#3d6f9e;color:#fff;font:700 10px/1 Consolas,monospace}
