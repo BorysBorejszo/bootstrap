@@ -1,6 +1,6 @@
 // Podgląd strony w osobnej ramce: własny Bootstrap, własna szerokość ekranu i brak wpływu na wygląd aplikacji.
-import React, { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { createPortal } from 'react-dom'
+import React, { memo, useCallback, useEffect, useRef, useState } from 'react'
+import { createRoot } from 'react-dom/client'
 import bootstrap from 'bootstrap/dist/css/bootstrap.css?inline'
 import styles from './preview.css?inline'
 
@@ -42,12 +42,20 @@ export default memo(function Preview({ Component, device, full, version, onError
     setBody(page.body)
   }, [])
 
-  const content = useMemo(() => body && Component && createPortal(<Boundary key={version} onError={onError}><div className={full ? 'lab-page lab-page-full' : 'lab-page'}><Component /></div></Boundary>, body), [body, Component, version, full, onError])
+  // Osobne drzewo Reacta: tryb ścisły aplikacji uruchamiałby efekty ucznia dwa razy, a w konsoli byłyby podwójne żądania.
+  useEffect(() => {
+    if (!body || !Component) return undefined
+    const page = body.ownerDocument.createElement('div')
+    page.className = full ? 'lab-page lab-page-full' : 'lab-page'
+    body.replaceChildren(page)
+    const root = createRoot(page)
+    root.render(<Boundary onError={onError}><Component /></Boundary>)
+    return () => { setTimeout(() => root.unmount()) }
+  }, [body, Component, version, full, onError])
   const target = DEVICES.find(([id]) => id === device)?.[2] || 0
   const scale = target && size.width ? Math.min(1, size.width / target) : 1
   const width = target || '100%'
   return <div className="lab-preview-holder" ref={holder}>
     <iframe className={target && scale === 1 ? 'lab-preview-device' : ''} title="Podgląd strony" srcDoc={PAGE} onLoad={ready} style={{ width, height: target ? size.height / scale || '100%' : '100%', transform: scale < 1 ? `scale(${scale})` : undefined }} />
-    {content}
   </div>
 })

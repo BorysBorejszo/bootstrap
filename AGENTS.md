@@ -27,11 +27,15 @@ Build działa. Znane ostrzeżenie: bundel `@babel/standalone` przekracza limit 5
 - `src/courses.js` — spis kursów, kategorii i adresy URL (`pathOf`, `parsePath`). Nowy kurs dodaje się tutaj i w `workspaces` w `App.jsx`.
 - `src/progress.js` — odczyt, zapis i kopia postępu oraz lista skrótów wycofanych kodów startowych (`RETIRED`).
 - `src/components/CrashScreen.jsx` — ekran po nieoczekiwanym błędzie; `src/components/solution.js` — pliki wzorcowych rozwiązań.
+- `src/components/Tour.jsx` i `tourSteps.js` — przewodnik po stronie. Krok podaje widok (`home` albo `task`) i selektor elementu; po zmianie nazwy klasy popraw też krok. Klucz `programming-lab-exam-przewodnik` oznacza, że był już pokazany.
+- `src/assets/kursy/` — ikony technologii z zestawu Devicon (MIT); licencja leży obok. Pokazuje je `src/components/CourseIcon.jsx`, więc nowy kurs trzeba tam dopisać.
 - `src/hints.js` — mocniejsze podpowiedzi Bootstrap i React.
 - `src/styles.css` — style globalne, układy kursów, motywy i komponenty interfejsu.
 - `src/components/HomePage.jsx` i `home.css` — strona główna: pierwszy ekran (`home-classic`) z kartami kursów, a pod nim (`home-more`) mapa kategorii i zadań. Animacje przewijania są na końcu `home.css` (`animation-timeline`), bez JavaScriptu; element na samym dole strony musi kończyć animację przed końcem przewijania. Panel „Dzisiaj” i lista narzędzi są w `inf04/WrittenExamCard.jsx`. Nową funkcję dopisz do tej listy.
 - `src/components/WorkspaceComponents.jsx` — elementy wspólne: pasek górny, ustawienia, sidebar, treść zadania, lista wymagań, okna i dolny pasek.
-- `src/components/jsx/` — stanowisko Bootstrap i React: `compile.js` (Babel, ochrona przed nieskończoną pętlą), `Preview.jsx` (ramka z własnym Bootstrapem), `CodeEditor.jsx`, `checks.js` i `bootstrapChecks.js`.
+- `src/components/jsx/` — stanowisko Bootstrap i React: `compile.js` (Babel, ochrona przed nieskończoną pętlą), `Preview.jsx` (ramka z własnym Bootstrapem), `CodeEditor.jsx`, `checks.js` i `bootstrapChecks.js`. `lab.js` to serwer ćwiczeniowy `/api`, `localStorage` ćwiczenia (klucz `programming-lab-react-<id>`) i uproszczony React Router. Podgląd rysuje kod ucznia we własnym drzewie Reacta, bo tryb ścisły aplikacji uruchamiałby efekty dwa razy.
+- `src/features/steps.js` — `change` (zmiany w tekście) i `projectSteps` (projekt w krokach: kod startowy kroku to rozwiązanie poprzedniego).
+- Zadania „Znajdź błąd” i „Projekt” są w `moreTasks.js` (bootstrap, react, python) i `bugsAndProject.js` (wpf, django, android). Zadania Bootstrap z tych kategorii działają na stanowisku React (`workspace: 'react'`).
 - `src/features/bootstrap/`, `src/features/react/`, `src/features/python/` — dane lekcji i zadań; `react/checks.js` i `python/checks.js` zawierają warunki zaliczenia.
 - `src/features/wpf/` — treść lekcji i zadań WPF, `WpfStudio.jsx` (powłoka środowiska) oraz moduły w `studio/`.
 - `src/features/django/` — treść kursu Django (`tasks.js`, `lessons.js`, `starter.js`), `DjangoStudio.jsx` (powłoka środowiska) oraz moduły w `studio/`.
@@ -64,7 +68,7 @@ Build działa. Znane ostrzeżenie: bundel `@babel/standalone` przekracza limit 5
     - `wpfCore.js` — model kontrolek, style, szablony, wiązania, okna, planista i debugger; `WpfView.jsx` rysuje kontrolki w projektancie i w uruchomionej aplikacji.
     - `analysis.js` (lista błędów), `intellisense.js` i `monacoSetup.js` (podpowiedzi), `controls.js` i `wpfTypes.js` (metadane kontrolek), `Designer.jsx`, `panels.jsx`, `project.js`.
     - `dotnetClient.js` i `tools/vite-plugin-wpf.js` — kompilacja i uruchamianie przez lokalne .NET SDK. Wtyczka uruchamia kod na komputerze użytkownika, więc nie osłabiaj sprawdzania adresu, nagłówków i nazw plików ani nie włączaj jej poza `npm run dev`.
-12. **React — sprawdzanie:** warunki badają działanie komponentu (kliknięcia, formularze, widoczny tekst), a nie słowa w kodzie. Nie wymagaj w nich niczego, czego nie ma w treści zadania.
+12. **React — sprawdzanie:** warunki badają działanie komponentu (kliknięcia, formularze, widoczny tekst), a nie słowa w kodzie. Nie wymagaj w nich niczego, czego nie ma w treści zadania. Warunek może być funkcją `async`: `await ui.answer()` wypuszcza odpowiedzi serwera (z numerem, np. 500, serwer odmawia), `ui.refresh()` odświeża stronę, a `ui.lab.calls` zawiera wysłane żądania.
 11. **Django:** osobny kurs `/django` ze środowiskiem w układzie PyCharma (własne ikony, bez logo JetBrains). Działa prawdziwe Django 5.2 w Pyodide, w osobnym wątku.
     - Zadanie ma `main` (plik zapisywany we wspólnym `drafts`), `code`, `files`, `kind` (zestaw startowy z `starter.js`), `solution` (pliki) i `tests` (kod Pythona; docstring testu jest opisem warunku). Zaliczenie ustawia `markCompleted` po przejściu testów, a nie `checkTask`.
     - Pozostałe pliki zapisują się jako różnice w localStorage (`django-files-<id>`), układ okien w `django-studio-layout-v1`, a bazy SQLite w IndexedDB `django-studio` — zachowaj te klucze. Po zmianie danych przykładowych lub modeli startowych zwiększ `SEED_VERSION`.
@@ -83,7 +87,7 @@ Build działa. Znane ostrzeżenie: bundel `@babel/standalone` przekracza limit 5
     - Wspólny zapis to `store` i `useSession` z `components/inf04/session.js`: klucze `programming-lab-exam-…`, a wszystkie widoki odświeżają się razem. Klucze: `historia`, `fiszki`, `dni` (punkty i cel), `plan`, `lekcje` (wyniki quizów), `ustawienia`, `dzial`, `rekord`, `sciaga`, `szablony`, `oddanie`, `miejsce` (ostatnio otwarta pozycja), `strona` (kurs wybrany na stronie głównej).
     - Historia odpowiedzi ma pola `seen`, `ok`, `good`, `box`, `due` (`answerCard` w `draw.js`). Starsze wpisy bez `due` czekają na powtórkę od razu.
     - Działy pytań ujednolica `topics.js`. Nowa baza powinna podawać `topic` z listy `TOPICS`; inaczej dział zgaduje `classify`.
-    - Nowa lekcja wymaga trzech pytań w `lessonQuiz.js` (pilnuje tego test). Pierwsza odpowiedź jest poprawna.
+    - Nowa lekcja wymaga trzech pytań w `lessonQuiz.js` (pilnuje tego test, także w zwykłych kursach). Pierwsza odpowiedź jest poprawna.
     - Punkty do celu dziennego dopisuje `logPoints`; `markCompleted` w `App.jsx` robi to samo za zadania.
     - `customExam.js` — własny arkusz: `parts` zawiera kopie wszystkich zadań (id z przedrostkiem `arkusz-`), a `sheetOf` wybiera z nich te z podejścia. Rola części to `role`; nie używaj pola `kind`, bo zadania Pythona mają własne.
     - `ownWork.js` (odczyt ZIP, rozpoznanie projektów, uwagi), `components/inf04/runWork.js` (uruchamianie w silnikach kursów) i `OwnWork.jsx` — sprawdzanie pracy z dysku. Plików nie zapisuj ani nie wysyłaj. Klucze: `arkusz` (ustawienia), `praca` (kryteria i oceny).

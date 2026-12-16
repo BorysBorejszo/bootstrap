@@ -13,6 +13,7 @@ import { reactLessons } from '../src/features/react/lessons.js'
 import { pythonLessons } from '../src/features/python/lessons.js'
 import { reactChecks } from '../src/features/react/checks.js'
 import { bootstrapRequirements, bootstrapSolution } from '../src/components/jsx/bootstrapChecks.js'
+import { solutionOf } from '../src/components/solution.js'
 import { courses, parsePath, pathOf, sequenceOf } from '../src/courses.js'
 import { wpfLessons } from '../src/features/wpf/lessons.js'
 import { djangoLessons, djangoStudyCategories } from '../src/features/django/lessons.js'
@@ -37,7 +38,7 @@ test('każde zadanie ma komplet treści i unikalny identyfikator', () => {
       assert.ok(task.task, `${language}/${task.id}: brak treści zadania`)
       assert.ok(task.hint, `${language}/${task.id}: brak podpowiedzi`)
       assert.ok(task.code, `${language}/${task.id}: brak kodu startowego`)
-      assert.ok(task.requirements || task.tests || task.appChecks?.length || reactChecks[task.id] || (task.checks?.length ?? 0) > 0, `${language}/${task.id}: brak kryteriów zaliczenia`)
+      assert.ok(task.requirements || task.tests || task.appChecks?.length || task.reactChecks?.length || reactChecks[task.id] || (task.checks?.length ?? 0) > 0, `${language}/${task.id}: brak kryteriów zaliczenia`)
       for (const [target] of task.checks ?? []) {
         assert.ok(task.code.includes(`data-lab-id="${target}"`), `${language}/${task.id}: brak elementu kontrolnego ${target}`)
       }
@@ -62,7 +63,7 @@ test('zadania są przypisane do niepustych kategorii tematycznych', () => {
 })
 
 test('zadania Bootstrap: kod startowy nie zalicza, a rozwiązanie zalicza', () => {
-  for (const task of bootstrapTasks) {
+  for (const task of bootstrapTasks.filter((entry) => entry.checks)) {
     assert.ok(bootstrapRequirements(task, task.code).some((entry) => !entry.ok), `${task.id}: kod startowy zalicza zadanie`)
     assert.deepEqual(bootstrapRequirements(task, bootstrapSolution(task)).filter((entry) => !entry.ok), [], task.id)
   }
@@ -85,9 +86,9 @@ test('każda pozycja kursu ma własny adres URL', () => {
 })
 
 test('każde zadanie React ma gotowe rozwiązanie', () => {
-  for (const task of reactTasks) {
-    assert.ok(reactSolutions[task.id], `${task.id}: brakuje rozwiązania`)
-    assert.ok(reactChecks[task.id]?.length >= 2, `${task.id}: brakuje wymagań`)
+  for (const task of [...reactTasks, ...bootstrapTasks.filter((entry) => entry.workspace === 'react')]) {
+    assert.ok(task.solution || reactSolutions[task.id], `${task.id}: brakuje rozwiązania`)
+    assert.ok((task.reactChecks || reactChecks[task.id])?.length >= 2, `${task.id}: brakuje wymagań`)
   }
 })
 
@@ -99,6 +100,18 @@ test('zadania i lekcje Django mają pliki, rozwiązania i kategorie', () => {
   for (const lesson of djangoLessons) {
     assert.ok(djangoStudyCategories.some(({ id }) => id === lesson.category), `${lesson.id}: brak kategorii ${lesson.category}`)
     assert.ok(lesson.main && lesson.steps.length >= 3, `${lesson.id}: brak pliku głównego lub kroków`)
+  }
+})
+
+test('każdy kurs ma szukanie błędów i projekt, a kod następnego kroku jest rozwiązaniem poprzedniego', () => {
+  for (const [language, tasks, categories] of taskGroups) {
+    const group = (title) => { const found = categories.find((entry) => entry.title.startsWith(title)); return tasks.filter((task) => task.category === found?.id) }
+    assert.ok(group('Znajdź błąd').length >= 4, `${language}: za mało zadań z błędami`)
+    const steps = group('Projekt: ')
+    assert.equal(steps.length, 6, language)
+    for (const task of [...group('Znajdź błąd'), ...steps]) assert.ok(task.strongHint, `${task.id}: brak mocniejszej podpowiedzi`)
+    const track = { Bootstrap: 'react', React: 'react', WPF: 'wpf' }[language]
+    if (track) for (const [index, task] of steps.entries()) if (index) assert.equal(task.code, solutionOf(track, steps[index - 1])[0][1], task.id)
   }
 })
 

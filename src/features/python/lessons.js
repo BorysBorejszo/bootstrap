@@ -49,6 +49,13 @@ export const pythonLessons = [
     code: `def wczytaj_dodatnia_wage(tekst):\n    try:\n        waga = float(tekst)\n        if waga <= 0:\n            raise ValueError("Waga musi być dodatnia")\n        return waga\n    except ValueError as blad:\n        print("Niepoprawna wartość:", blad)\n        return None\n\n\nprint(wczytaj_dodatnia_wage("2.5"))\nprint(wczytaj_dodatnia_wage("-1"))`,
   },
   {
+    id: 'python-recursion', title: 'Rekurencja', level: 'PRAKTYKA',
+    goal: 'Zobacz, jak funkcja wywołuje samą siebie i kiedy się zatrzymuje.',
+    explanation: 'Funkcja rekurencyjna rozwiązuje duży problem, wywołując samą siebie dla mniejszego. Zawsze potrzebuje warunku końca, czyli przypadku, w którym zwraca wynik od razu. Bez niego Python przerwie program błędem RecursionError po około tysiącu wywołań. W przykładzie każde wywołanie wypisuje swoje zagłębienie, więc widać, w jakiej kolejności liczą się wyniki.',
+    hint: 'Uruchom program dla liczby 98765, a potem usuń warunek końca i sprawdź, jaki błąd się pojawi.',
+    code: `def suma_cyfr(n, poziom=0):\n    print("  " * poziom + f"suma_cyfr({n})")\n    if n < 10:\n        return n\n    wynik = n % 10 + suma_cyfr(n // 10, poziom + 1)\n    print("  " * poziom + f"wynik dla {n}: {wynik}")\n    return wynik\n\n\nprint(suma_cyfr(4821))`,
+  },
+  {
     id: 'python-unit-tests', category: 'unit-tests', title: 'Testy jednostkowe', level: 'ROZWINIĘCIE',
     goal: 'Sprawdź działanie funkcji dla typowych danych oraz przypadków brzegowych.',
     explanation: 'Test jednostkowy sprawdza mały fragment programu niezależnie od interfejsu. Wbudowany moduł unittest udostępnia asercje, takie jak assertEqual i assertRaises. Dobre testy obejmują zwykły przypadek, wartości graniczne i błędne dane. Po zmianie implementacji uruchom je ponownie, by wykryć regresje.',

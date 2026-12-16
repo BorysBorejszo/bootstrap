@@ -2,6 +2,7 @@
 import React, { useRef, useState } from 'react'
 import { categoriesOf, courses, isExamCategory, itemsOf, parsePath, sequenceOf } from '../courses.js'
 import { SearchButton, SettingsMenu } from './WorkspaceComponents.jsx'
+import CourseIcon from './CourseIcon.jsx'
 import './home.css'
 import WrittenExamCard, { ExamTools, TodayPanel } from './inf04/WrittenExamCard.jsx'
 import { useSession } from './inf04/session.js'
@@ -38,7 +39,7 @@ function CourseMap({ paths, completed, quizzes, last, open, chooseTrack, view, s
     <h2 id="home-courses-title">Kursy</h2>
     <div className="home-browser">
       <div className="home-tracks" role="group" aria-label="Kurs">{paths.map((entry) => <button type="button" key={entry.id} className={`home-course-${entry.id}`} aria-pressed={entry.id === track} onClick={(event) => { setView({ ...view, track: entry.id }); event.currentTarget.scrollIntoView({ block: 'nearest', inline: 'center' }) }}>
-        <i aria-hidden="true">{courses[entry.id].short}</i><span><strong>{entry.name}</strong><small>{entry.done} z {entry.taskCount}</small></span><em aria-hidden="true"><u style={{ width: `${entry.percent}%` }} /></em></button>)}</div>
+        <i aria-hidden="true"><CourseIcon id={entry.id} /></i><span><strong>{entry.name}</strong><small>{entry.done} z {entry.taskCount}</small></span><em aria-hidden="true"><u style={{ width: `${entry.percent}%` }} /></em></button>)}</div>
       <div className="home-map">
         <header><div><h3>{path.name}</h3><p>{path.description}</p></div>
           <button type="button" className="home-primary" onClick={(event) => chooseTrack(track, event)}>{path.started ? 'Kontynuuj kurs' : 'Zacznij kurs'}</button></header>
@@ -75,7 +76,7 @@ export default function HomePage({ paths, completed, positions, chooseTrack, ope
       <WrittenExamCard openWritten={openWritten} />
       <section className="home-course-grid" aria-label="Dostępne ścieżki nauki">
         {paths.map((path) => <article className={`home-course-card home-course-${path.id}`} key={path.id}>
-          <div className="home-course-heading"><span className="home-course-icon" aria-hidden="true">{path.icon}</span><h2>{path.name}</h2></div>
+          <div className="home-course-heading"><span className="home-course-icon" aria-hidden="true"><CourseIcon id={path.id} /></span><h2>{path.name}</h2></div>
           <p>{path.description}</p>
           <div className="home-course-meta"><span>Zadania kursu: {path.done - path.examDone} z {path.taskCount - path.examCount}</span><span>INF.04: {path.examDone} z {path.examCount}</span><span>Lekcje: {path.lessonCount}</span></div>
           <div className="home-progress-track" role="progressbar" aria-label={`Postęp w nauce ${path.name}`} aria-valuemin={0} aria-valuemax={path.taskCount} aria-valuenow={path.done}><span style={{ width: `${path.percent}%` }} /></div>

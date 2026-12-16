@@ -1,5 +1,6 @@
 // Zadania kursu Django. `tests` to prawdziwe testy Django uruchamiane w przeglądarce; docstring testu jest opisem kryterium.
 // `main` to plik zapisywany razem z postępem, `code` — jego treść startowa, `solution` — pliki wzorcowego rozwiązania.
+import { djangoExtraCategories, djangoExtraTasks } from './bugsAndProject.js'
 import { SETTINGS_LOGIN } from './starter.js'
 
 const T = 'from django.test import TestCase\nfrom django.urls import reverse\n'
@@ -857,3 +858,5 @@ class Testy(TestCase):
 `,
   },
 ]
+djangoTasks.push(...djangoExtraTasks)
+djangoTaskCategories.push(...djangoExtraCategories)

@@ -5,11 +5,12 @@ import HomePage from './components/HomePage.jsx'
 import SearchDialog from './components/SearchDialog.jsx'
 import { setEditorFont } from './components/editorPrefs.js'
 import WrittenExamPage from './components/inf04/WrittenExamPage.jsx'
-import { logPoints, store } from './components/inf04/session.js'
+import { logPoints, store, useSession } from './components/inf04/session.js'
 import { POINTS } from './features/inf04/study.js'
 import { writtenExamOf, writtenExams } from './features/inf04/index.js'
 import { categoriesOf, courses, isExamCategory, itemsOf, parsePath, pathOf, sequenceOf } from './courses.js'
 import { solutionOf } from './components/solution.js'
+import { STEPS } from './components/tourSteps.js'
 import { WpfLessons, WpfTasks } from './features/wpf/WpfWorkspace.jsx'
 import { DjangoLessons, DjangoTasks } from './features/django/DjangoWorkspace.jsx'
 import { insertAndroidSolution } from './features/android/storage.js'
@@ -27,6 +28,7 @@ const workspaces = { bootstrap: JsxWorkspace, react: JsxWorkspace, wpf: { tasks:
 // Zadania INF.04 mają własne stanowisko, niezależne od kursu, w którym są otwarte.
 const placeOf = (track, item) => item.workspace || track
 
+const Tour = lazy(() => import('./components/Tour.jsx'))
 // Bootstrap włącza płynne przewijanie całej strony, a nowy widok ma się zaczynać od góry od razu.
 const toTop = () => window.scrollTo({ top: 0, behavior: 'instant' })
 
@@ -55,6 +57,10 @@ export default function App() {
   // Kod sprzed wstawienia rozwiązania; znika po przejściu do innego zadania.
   const [replaced, setReplaced] = useState(null)
 
+  // Przewodnik: numer kroku albo null. Przy pierwszym wejściu na stronę główną włącza się sam.
+  const [tour, setTour] = useState(null)
+  const [guide, saveGuide] = useSession('przewodnik')
+
   const { track, mode, id } = place || lastPlace
   const course = courses[track]
   const item = (mode === 'tasks' ? course.tasks : course.lessons).find((entry) => entry.id === id)
@@ -70,7 +76,7 @@ export default function App() {
   const trackProgress = Object.entries(courses).map(([key, entry]) => {
     const done = entry.tasks.filter((task) => completed.includes(task.id)).length
     const exam = entry.tasks.filter((task) => isExamCategory(task.category))
-    return { id: key, examCount: exam.length, examDone: exam.filter((task) => completed.includes(task.id)).length, name: entry.name, icon: entry.icon, description: entry.description, taskCount: entry.tasks.length, lessonCount: entry.lessons.length, done, started: entry.tasks.some((task) => !isExamCategory(task.category) && completed.includes(task.id)) || Boolean(positions[key]), percent: Math.round((done / entry.tasks.length) * 100) }
+    return { id: key, examCount: exam.length, examDone: exam.filter((task) => completed.includes(task.id)).length, name: entry.name, description: entry.description, taskCount: entry.tasks.length, lessonCount: entry.lessons.length, done, started: entry.tasks.some((task) => !isExamCategory(task.category) && completed.includes(task.id)) || Boolean(positions[key]), percent: Math.round((done / entry.tasks.length) * 100) }
   })
 
   // --- zapis ---
@@ -115,7 +121,7 @@ export default function App() {
     if (place) open(place, true)
     // Nieznany adres pokazuje stronę główną, więc pasek adresu też ma na nią wskazywać.
     else if (!written && window.location.pathname !== '/') window.history.replaceState({}, '', '/')
-    const back = () => { const next = parsePath(window.location.pathname); setWritten(writtenExamOf(window.location.pathname)); setStart(null); setPlace(next); setSolutionOpen(false); setSidebarOpen(false); if (next) remember(next) }
+    const back = () => { setTour(null); const next = parsePath(window.location.pathname); setWritten(writtenExamOf(window.location.pathname)); setStart(null); setPlace(next); setSolutionOpen(false); setSidebarOpen(false); if (next) remember(next) }
     window.addEventListener('popstate', back)
     return () => window.removeEventListener('popstate', back)
   }, []) // eslint-disable-line react-hooks/exhaustive-deps -- tylko przy starcie aplikacji
@@ -123,6 +129,24 @@ export default function App() {
   const openMode = (nextMode) => { if (nextMode !== mode) open({ track, mode: nextMode, id: sequenceOf(track, nextMode)[0].id }) }
   const goHome = () => { if (window.location.pathname !== '/') window.history.pushState({}, '', '/'); setPlace(null); setWritten(null); setSidebarOpen(false); toTop() }
   const openWritten = (task, event, from = null) => animateChange(() => { const path = writtenExams.find((entry) => entry.task === task).path; if (window.location.pathname !== path) window.history.pushState({}, '', path); setPlace(null); setStart(from); setWritten(task); toTop() }, event)
+  // Przewodnik zmienia tylko widok, bez adresu i historii, więc po zamknięciu wraca się tam, skąd się wyszło.
+  const goTour = (index) => {
+    const view = STEPS[index].view
+    setTour(index)
+    setSidebarOpen(false)
+    setSolutionOpen(false)
+    setTaskDescriptionOpen(true)
+    setWritten(null)
+    setPlace(view === 'task' ? { track: 'bootstrap', mode: 'tasks', id: courses.bootstrap.tasks[0].id } : null)
+  }
+  const closeTour = () => {
+    setTour(null)
+    saveGuide({ seen: true })
+    setWritten(writtenExamOf(window.location.pathname))
+    setPlace(parsePath(window.location.pathname))
+    toTop()
+  }
+  useEffect(() => { if (!guide && !place && !written) setTour((current) => current ?? 0) }, [guide, place, written])
   const step = (direction) => sequence[sequence.indexOf(item) + direction]
 
   function animateChange(update, event) {
@@ -186,7 +210,7 @@ export default function App() {
     },
     clear: () => setConfirm({ title: 'Usunąć cały postęp?', text: 'Znikną ukończone zadania i kod ze wszystkich kursów. Tego nie da się cofnąć, więc najpierw pobierz kopię.', action: 'Usuń postęp', danger: true, run: () => replaceAndReload([]) }),
   }
-  const settings = { theme, chooseTheme, editor, setEditor, backup }
+  const settings = { theme, chooseTheme, editor, setEditor, backup, startTour: () => goTour(0) }
   const dialogs = <>
     {confirm && <ConfirmDialog {...confirm} close={() => setConfirm(null)} />}
     {searching && <SearchDialog track={place?.track} completed={completed} open={open} openWritten={openWritten} close={() => setSearching(false)} />}
@@ -195,8 +219,11 @@ export default function App() {
 
   const warning = storageFailed && <div className="storage-warning" role="alert">Przeglądarka nie pozwala zapisać postępu. Przed zamknięciem karty pobierz kopię w Ustawieniach.</div>
 
-  if (written) return <>{warning}<WrittenExamPage key={`${written.id}-${start}`} task={written} start={start} completed={completed} markCompleted={markCompleted} settings={settings} goHome={goHome} openWritten={openWritten} open={open} openSearch={() => setSearching(true)} />{dialogs}</>
-  if (!place) return <>{warning}<HomePage paths={trackProgress} completed={completed} positions={positions} open={openFromHome} chooseTrack={chooseTrack} openWritten={openWritten} openSearch={() => setSearching(true)} settings={settings} />{dialogs}</>
+  // Przewodnik stoi obok widoku, żeby zmiana ekranu go nie zamykała.
+  const frame = (view) => <>{view}{tour !== null && <Suspense fallback={null}><Tour index={tour} go={goTour} close={closeTour} /></Suspense>}</>
+
+  if (written) return frame(<>{warning}<WrittenExamPage key={`${written.id}-${start}`} task={written} start={start} completed={completed} markCompleted={markCompleted} settings={settings} goHome={goHome} openWritten={openWritten} open={open} openSearch={() => setSearching(true)} />{dialogs}</>)
+  if (!place) return frame(<>{warning}<HomePage paths={trackProgress} completed={completed} positions={positions} open={openFromHome} chooseTrack={chooseTrack} openWritten={openWritten} openSearch={() => setSearching(true)} settings={settings} />{dialogs}</>)
 
   const renderItem = (entry, extra = {}) => {
     const type = placeOf(track, entry)
@@ -205,7 +232,7 @@ export default function App() {
     const own = { itemIndex, itemList, categoryTitle: category.title, passed, markCompleted, ...rest }
     return <Workspace key={['quiz', 'exam'].includes(type) ? entry.id : `${type === 'android' ? entry.id : key || type}-${revision}`} track={type} mode={mode} item={entry} {...own} code={codeOf(entry)} updateCode={updaterOf(entry)} codeOf={codeOf} saveCode={saveCode} resetCurrentCode={() => saveCode(entry, '', entry.code)} renderItem={renderItem} taskDescriptionOpen={taskDescriptionOpen} setTaskDescriptionOpen={setTaskDescriptionOpen} theme={theme} autocompleteEnabled={editor.autocomplete} syntaxEnabled={editor.syntax} />
   }
-  return <main className="ide-shell">
+  return frame(<main className="ide-shell">
     <WorkspaceTopbar track={track} course={course} item={item} itemIndex={itemIndex} itemList={itemList} settings={settings} sidebarOpen={sidebarOpen} setSidebarOpen={setSidebarOpen} mode={mode} completed={completed} openItem={openItem} openSearch={() => setSearching(true)} />
     <LearningSidebar open={sidebarOpen} setOpen={setSidebarOpen} track={track} mode={mode} openMode={openMode} category={category} categories={categoriesOf(track, mode)} itemsIn={(entry) => itemsOf(track, mode, entry)} item={item} completed={completed} openItem={openItem} trackProgress={trackProgress} goHome={goHome} chooseTrack={(next) => chooseTrack(next)} openWritten={(task) => { setSidebarOpen(false); openWritten(task) }} />
     {warning}
@@ -215,5 +242,5 @@ export default function App() {
     {solutionOpen && solution && <SolutionDialog key={item.id} item={item} files={solution} insert={insertSolution} close={() => setSolutionOpen(false)} />}
     <BottomBar key={`${mode}-${item.id}`} course={course} mode={mode} item={item} passed={passed} previous={step(-1)} next={step(1)} openItem={openItem} showSolution={solution && (() => setSolutionOpen(true))} undoSolution={replaced?.id === item.id ? undoSolution : null} />
     {dialogs}
-  </main>
+  </main>)
 }

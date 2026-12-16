@@ -2,6 +2,7 @@
 import { childrenOf, dbl, EnumValue, Native, Num, raw, UiObject, WpfRuntime } from '../wpf/studio/wpfCore.js'
 import { CsList, CsTask } from '../wpf/studio/csharpValues.js'
 import { CsThrow, Interpreter } from '../wpf/studio/csharpRuntime.js'
+import { isolateFiles } from '../wpf/studio/csharpLibrary.js'
 import { analyzeProject } from '../wpf/studio/analysis.js'
 import { mauiDialect } from './types.js'
 import { mauiChildren, MauiRuntime } from './runtime.js'
@@ -77,11 +78,12 @@ export function checkApp(files, checks, kind) {
     if (slow) return { label, ok: false, message: 'Kod działa zbyt długo. Sprawdź warunek zakończenia pętli.' }
     const started = performance.now()
     let app = null
+    const restoreFiles = isolateFiles()
     try {
       app = launch(files, kind)
       const result = check(app, files)
       return { label, ok: result === true, message: typeof result === 'string' ? result : '' }
-    } catch (failure) { return { label, ok: false, message: failure.message.replace(/^Nieobsłużony wyjątek InvalidOperationException: /, '') } } finally { slow = performance.now() - started > LIMIT; app?.rt.exit() }
+    } catch (failure) { return { label, ok: false, message: failure.message.replace(/^Nieobsłużony wyjątek InvalidOperationException: /, '') } } finally { slow = performance.now() - started > LIMIT; app?.rt.exit(); restoreFiles() }
   })
 }
 
@@ -192,6 +194,7 @@ export function checkConsole(files, checks) {
     if (error) return { label, ok: false, message: '' }
     if (slow) return { label, ok: false, message: 'Program działa zbyt długo. Sprawdź warunek zakończenia pętli.' }
     const started = performance.now()
-    try { const result = check(consoleDriver(files), files); return { label, ok: result === true, message: typeof result === 'string' ? result : '' } } catch (failure) { return { label, ok: false, message: failure.message.replace(/^Nieobsłużony wyjątek InvalidOperationException: /, '') } } finally { slow = performance.now() - started > LIMIT }
+    const restoreFiles = isolateFiles()
+    try { const result = check(consoleDriver(files), files); return { label, ok: result === true, message: typeof result === 'string' ? result : '' } } catch (failure) { return { label, ok: false, message: failure.message.replace(/^Nieobsłużony wyjątek InvalidOperationException: /, '') } } finally { slow = performance.now() - started > LIMIT; restoreFiles() }
   })
 }

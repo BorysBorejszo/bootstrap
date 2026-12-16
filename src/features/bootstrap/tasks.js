@@ -1,3 +1,5 @@
+import { moreBootstrapCategories, moreBootstrapTasks } from './moreTasks.js'
+
 export const tasks = [
   {
     id: 'button', category: 'buttons', level: 'ŁATWY', title: 'Pierwszy przycisk',
@@ -170,3 +172,6 @@ export const taskCategories = [
   { id: 'forms', title: 'Formularze' },
   { id: 'components', title: 'Komponenty' },
 ]
+
+tasks.push(...moreBootstrapTasks)
+taskCategories.push(...moreBootstrapCategories)

@@ -14,6 +14,7 @@ import { addFolder, addNode, badName, copyNode, documentFile, nodeAt, removeNode
 import { templates, templateText } from '../src/features/inf04/templates.js'
 import { questionBank } from '../src/features/inf04/theory.js'
 import { TOPICS, topicOf } from '../src/features/inf04/topics.js'
+import { placeCard, STEPS } from '../src/components/tourSteps.js'
 import { sheetHtml } from '../src/components/inf04/print.js'
 
 const DAY = 86400000
@@ -169,4 +170,14 @@ test('wydruk ma wszystkie pytania, klucz i bezpieczny HTML', () => {
   const html = sheetHtml({ title: 'Test', minutes: 10, questions: [{ entry, order: [2, 0, 1, 3] }] })
   assert.ok(html.includes('<code>&lt;b&gt;</code>') && html.includes('&lt;script&gt;') && !html.includes('<script>'))
   assert.match(html, /<b>1\.<\/b> B<\/li>/)
+})
+
+test('przewodnik: dymek mieści się na ekranie, a gdy jest miejsce, nie zasłania elementu', () => {
+  assert.ok(!STEPS[0].target && !STEPS.at(-1).target && STEPS.slice(1, -1).every((step) => step.target && step.text))
+  const card = { width: 360, height: 230 }
+  for (const screen of [{ width: 1440, height: 900 }, { width: 390, height: 844 }]) for (const box of [null, { left: 4, top: 4, width: 50, height: 40 }, { left: 4, top: screen.height - 60, width: screen.width - 8, height: 56 }, { left: 10, top: 18, width: screen.width - 20, height: screen.height - 30 }]) {
+    const { left, top } = placeCard(box, card, screen)
+    assert.ok(left >= 0 && top >= 0 && left + card.width <= screen.width && top + card.height <= screen.height)
+    if (box && box.height < 100) assert.ok(left >= box.left + box.width || left + card.width <= box.left || top >= box.top + box.height || top + card.height <= box.top)
+  }
 })

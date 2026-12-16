@@ -335,12 +335,13 @@ export class AndroidApp {
   }
   *open(record, saved) {
     const { rt } = this
-    record.view = null; record.created = false; record.menu = null; record.toolbar = null; record.back = []
+    record.view = null; record.attached = false; record.created = false; record.menu = null; record.toolbar = null; record.back = []
     const obj = new Obj(record.cls)
     obj.n.record = record
     record.obj = obj
     if (!this.stack.includes(record)) this.stack.push(record)
     yield* rt.construct(obj, record.cls, { pos: [], named: null })
+    record.attached = true // Okno ekranu powstaje dopiero po konstruktorze, więc pola klasy nie mogą jeszcze szukać widoków.
     yield* this.life(record, 'onCreate', [saved])
     if (!record.created) rt.throw('SuperNotCalledException', `Activity {${this.packageName}/${rt.javaName(record.cls)}} did not call through to super.onCreate()`)
     this.changed()

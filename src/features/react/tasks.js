@@ -1,3 +1,5 @@
+import { moreReactCategories, moreReactTasks } from './moreTasks.js'
+
 export const reactTasks = [
   {
     id: 'react-task-jsx', category: 'react', level: 'ŁATWY', title: 'Pierwszy komponent',
@@ -154,6 +156,8 @@ const reactTaskCategoryById = {
 }
 // Every task has one category used by the language-specific navigation.
 for (const task of reactTasks) task.category = reactTaskCategoryById[task.id]
+reactTasks.push(...moreReactTasks)
+reactTaskCategories.push(...moreReactCategories)
 
 export const reactSolutions = {
   'react-task-jsx': `function App() {

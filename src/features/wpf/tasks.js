@@ -1,12 +1,14 @@
+import { wpfExtraCategories, wpfExtraTasks } from './bugsAndProject.js'
 import { moreWpfTasks } from './moreTasks.js'
 
-export const wpfTaskCategories = [
+export const wpfStudyCategories = [
   { id: 'xaml-basics', title: 'Podstawy XAML' },
   { id: 'layout', title: 'Układ okna' },
   { id: 'controls', title: 'Kontrolki i zdarzenia' },
   { id: 'apps', title: 'Małe aplikacje' },
   { id: 'data', title: 'Dane i style' },
 ]
+export const wpfTaskCategories = [...wpfStudyCategories, ...wpfExtraCategories]
 
 // Proste odczytywanie znaczników, żeby warunki nie zależały od kolejności atrybutów.
 const tags = (code, name) => code.replace(/<!--[\s\S]*?-->/g, '').match(new RegExp(`<${name}(?=[\\s/>])[^>]*>`, 'g')) || []
@@ -99,4 +101,5 @@ export const wpfTasks = [
     codeBehind: `using System.Windows;\n\nnamespace WpfCourse;\n\npublic partial class MainWindow : Window\n{\n    public MainWindow() => InitializeComponent();\n}`,
   },
   ...moreWpfTasks,
+  ...wpfExtraTasks,
 ]

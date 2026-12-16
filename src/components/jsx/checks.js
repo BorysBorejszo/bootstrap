@@ -6,22 +6,41 @@ import { LIMIT } from './compile.js'
 
 export { bootstrapRequirements } from './bootstrapChecks.js'
 
-const wait = { quiet: false, logs: [] }
-export const isChecking = () => wait.quiet
+const wait = { logs: [] }
 export const captureLog = (values) => wait.logs.push(values.map(String).join(' '))
 const words = (text) => String(text || '').replace(/\s+/g, ' ').trim()
 
+// Jeden obrót pętli zdarzeń. MessageChannel działa bez opóźnień także w karcie w tle.
+const tick = () => new Promise((resolve) => { const { port1, port2 } = new MessageChannel(); port1.onmessage = () => { port1.close(); resolve() }; port2.postMessage(0) })
+
 // Komponent zamontowany poza stroną, z pomocnikami do klikania i wpisywania tekstu.
-function mount(Component) {
+function mount(Component, lab) {
   const container = document.createElement('div')
   let failure = null
-  const root = createRoot(container, { onUncaughtError: (error) => { failure ||= error }, onCaughtError: (error) => { failure ||= error } })
-  flushSync(() => root.render(React.createElement(Component)))
-  if (failure) { root.unmount(); throw failure }
+  let root = null
+  const render = () => {
+    root = createRoot(container, { onUncaughtError: (error) => { failure ||= error }, onCaughtError: (error) => { failure ||= error } })
+    flushSync(() => root.render(React.createElement(Component)))
+    if (failure) { root.unmount(); throw failure }
+  }
+  render()
   const need = (element, what) => { if (!element) throw new Error(what); return element }
   const act = (action) => { flushSync(action); if (failure) throw failure }
   const ui = {
-    container, logs: wait.logs,
+    container, logs: wait.logs, lab,
+    // Serwer odpowiada na wszystkie czekające żądania, a strona się odświeża. Z numerem błędu serwer odmawia.
+    async answer(failWith = 0) {
+      for (let quiet = 0, round = 0; quiet < 2 && round < 30; round += 1) {
+        if (lab.pending.length) quiet = 0; else quiet += 1
+        lab.failure = failWith
+        lab.pending.splice(0).forEach((call) => call.send())
+        lab.failure = 0
+        for (let step = 0; step < 4; step += 1) await tick()
+        if (failure) throw failure
+      }
+    },
+    // Odświeżenie strony: komponent startuje od nowa, a localStorage zostaje.
+    refresh() { root.unmount(); lab.reset({ keep: true }); render() },
     all: (selector) => [...container.querySelectorAll(selector)],
     one: (selector) => need(container.querySelector(selector), `Na stronie nie ma elementu ${selector}.`),
     text: (element = container) => words(element.textContent),
@@ -49,19 +68,19 @@ function mount(Component) {
 }
 
 // Każdy warunek dostaje świeżo uruchomiony komponent. Wynik: true, false albo komunikat dla ucznia.
-export function reactRequirements(checks, Component, code) {
-  wait.quiet = true
-  try {
-    let stuck = false
-    return checks.map(([label, test]) => {
-      if (stuck) return { label, ok: false, message: '' }
-      let ui
-      wait.logs = []
-      try {
-        ui = mount(Component)
-        const result = test(ui, code)
-        return { label, ok: result === true, message: typeof result === 'string' ? result : '' }
-      } catch (error) { stuck = error.message === LIMIT; return { label, ok: false, message: error.message } } finally { ui?.unmount() }
-    })
-  } finally { wait.quiet = false }
+export async function reactRequirements(checks, Component, code, lab) {
+  const list = []
+  let stuck = false
+  for (const [label, test] of checks) {
+    if (stuck) { list.push({ label, ok: false, message: '' }); continue }
+    let ui
+    wait.logs = []
+    lab.reset()
+    try {
+      ui = mount(Component, lab)
+      const result = await test(ui, code)
+      list.push({ label, ok: result === true, message: typeof result === 'string' ? result : '' })
+    } catch (error) { stuck = error.message === LIMIT; list.push({ label, ok: false, message: error.message }) } finally { ui?.unmount() }
+  }
+  return list
 }

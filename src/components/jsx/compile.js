@@ -1,5 +1,6 @@
 // Kompilacja kodu ucznia: JSX albo cały plik React z importami i eksportami. Wynikiem jest komponent do podglądu i sprawdzania.
 import React from 'react'
+import { createLab, router } from './lab.js'
 
 const HOOKS = ['useState', 'useEffect', 'useMemo', 'useRef', 'useCallback', 'useReducer', 'useContext', 'useId', 'useLayoutEffect', 'createContext', 'memo', 'forwardRef', 'Fragment']
 export const LIMIT = 'Pętla wykonuje się zbyt długo. Sprawdź warunek jej zakończenia.'
@@ -52,7 +53,7 @@ function explain(error, fragment) {
   return new CompileError(known || text.replace(/^.*?Przyklad\.jsx:\s*/, '').split('\n')[0].replace(/\s*\(\d+:\d+\)$/, ''), line, error?.loc ? error.loc.column + 1 - (fragment && line === 1 ? 2 : 0) : undefined)
 }
 
-export function compileJsx(source, Babel, { log = () => {}, quiet = () => false, capture = () => {} } = {}) {
+export function compileJsx(source, Babel, { log = () => {}, quiet = () => false, capture = () => {}, lab = createLab() } = {}) {
   const text = source.trim() ? source : ''
   if (!text) throw new CompileError('Wpisz kod JSX, aby zobaczyć podgląd.')
   const lineOf = (pattern) => { const match = pattern.exec(text); return match && text.slice(0, match.index + match[0].length).split('\n').length }
@@ -79,8 +80,9 @@ export function compileJsx(source, Babel, { log = () => {}, quiet = () => false,
   }
   const consoleFor = (level) => (...values) => { if (quiet()) capture(values); else log(level, values) }
   const scope = {
-    React, ...Object.fromEntries(HOOKS.map((name) => [name, React[name]])), __petla: guard,
+    React, ...Object.fromEntries(HOOKS.map((name) => [name, React[name]])), ...router, __petla: guard,
     console: { ...console, log: consoleFor('log'), info: consoleFor('log'), debug: consoleFor('log'), warn: consoleFor('warn'), error: consoleFor('error') },
+    fetch: (...values) => lab.fetch(...values), localStorage: lab.localStorage, sessionStorage: lab.sessionStorage,
     alert: (message) => { if (!quiet()) window.alert(message) },
     confirm: (message) => quiet() || window.confirm(message),
     prompt: (message, value) => quiet() ? value ?? '' : window.prompt(message, value),

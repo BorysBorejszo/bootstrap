@@ -1,8 +1,9 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react'
 import { useSplit } from '../useSplit.js'
 import { LessonBrief, Requirements } from '../WorkspaceComponents.jsx'
-import { bootstrapRequirements, captureLog, isChecking, reactRequirements } from './checks.js'
+import { bootstrapRequirements, captureLog, reactRequirements } from './checks.js'
 import { compileJsx } from './compile.js'
+import { createLab, storageKey } from './lab.js'
 import CodeEditor from './CodeEditor.jsx'
 import Preview, { DEVICES } from './Preview.jsx'
 import { reactChecks } from '../../features/react/checks.js'
@@ -26,17 +27,23 @@ export default function JsxWorkspace({ track, mode, item, code, updateCode, pass
     let alive = true
     const timer = setTimeout(async () => {
       let Component = null
+      let Checked = null
+      const lab = createLab({ hold: true })
       let problem = null
       const log = (level, values) => { const text = values.map(show).join(' '); queueMicrotask(() => { if (alive) setLines((current) => [...current, { level, text }].slice(-100)) }) }
       try {
         const loaded = await import('@babel/standalone')
         if (!alive) return
         setLines([])
-        Component = compileJsx(code, loaded.default?.transform ? loaded.default : loaded, { log, quiet: isChecking, capture: captureLog })
+        const Babel = loaded.default?.transform ? loaded.default : loaded
+        // Sprawdzanie ma osobny egzemplarz kodu, żeby jego żądania i komunikaty nie mieszały się z podglądem.
+        if (mode === 'tasks' && !item.checks?.length) Checked = compileJsx(code, Babel, { quiet: () => true, capture: captureLog, lab })
+        Component = compileJsx(code, Babel, { log, lab: createLab({ id: item.id }) })
       } catch (error) { problem = { message: error.message, line: error.line, column: error.column } }
       if (!alive) return
       const checks = item.reactChecks || reactChecks[item.id]
-      const requirements = mode !== 'tasks' ? [] : item.checks?.length ? bootstrapRequirements(item, code) : Component ? reactRequirements(checks, Component, code) : checks.map(([label]) => ({ label, ok: false, message: '' }))
+      const requirements = mode !== 'tasks' ? [] : item.checks?.length ? bootstrapRequirements(item, code) : Checked ? await reactRequirements(checks, Checked, code, lab) : checks.map(([label]) => ({ label, ok: false, message: '' }))
+      if (!alive) return
       version.current += 1
       setRuntimeError('')
       setNotice('')
@@ -77,7 +84,7 @@ export default function JsxWorkspace({ track, mode, item, code, updateCode, pass
       </div>
       <div className="lab-splitter" role="separator" aria-orientation="vertical" aria-label="Podział podglądu i edytora" aria-valuenow={Math.round(split)} tabIndex={0} onPointerDown={drag} onKeyDown={(event) => { const step = { ArrowLeft: -3, ArrowRight: 3 }[event.key]; if (step) setSplit((value) => Math.max(25, Math.min(75, value + step))) }} />
       <div className="pane editor-pane">
-        <div className="pane-title"><div><span className="pane-file-icon jsx-file">JSX</span><strong>{mode === 'tasks' ? 'App.jsx' : 'Przyklad.jsx'}</strong></div><div className="editor-actions"><button type="button" onClick={resetCurrentCode} disabled={code === item.code} title="Przywróć początkowy kod (można cofnąć: Ctrl+Z)" aria-label="Przywróć początkowy kod">↺</button></div></div>
+        <div className="pane-title"><div><span className="pane-file-icon jsx-file">JSX</span><strong>{mode === 'tasks' ? 'App.jsx' : 'Przyklad.jsx'}</strong></div><div className="editor-actions"><button type="button" onClick={() => { try { localStorage.removeItem(storageKey(item.id)) } catch { /* Zapis ćwiczenia nie jest konieczny. */ } resetCurrentCode() }} disabled={code === item.code} title="Przywróć początkowy kod (można cofnąć: Ctrl+Z)" aria-label="Przywróć początkowy kod">↺</button></div></div>
         {item.checks?.length > 0 && <div className="editor-tip">Zmieniaj <code>className</code>. Atrybut <code>data-lab-id</code> zostaw, bo łączy element z wymaganiami.</div>}
         <CodeEditor id={item.id} value={code} onChange={updateCode} problem={current.problem} autocomplete={autocompleteEnabled} syntax={syntaxEnabled} theme={theme} onCaret={setCaret} />
         <footer className="editor-statusbar"><span>{track === 'react' ? 'React' : 'Bootstrap'} · JSX</span><span>Wiersz {caret.line}, kolumna {caret.column}</span></footer>

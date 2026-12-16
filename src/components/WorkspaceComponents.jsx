@@ -1,6 +1,7 @@
 import React, { lazy, Suspense, useEffect, useRef, useState, useId } from 'react'
 import { strongerHints } from '../hints.js'
 import { isExamCategory, writtenExams } from '../features/inf04/index.js'
+import CourseIcon from './CourseIcon.jsx'
 import { useSession } from './inf04/session.js'
 import { FONT_SIZES } from './editorPrefs.js'
 
@@ -36,7 +37,7 @@ export function useModal() {
   return panel
 }
 
-export function SettingsMenu({ theme, chooseTheme, editor, setEditor, backup }) {
+export function SettingsMenu({ theme, chooseTheme, editor, setEditor, backup, startTour }) {
   const [open, setOpen] = useState(false)
   const wrap = useRef(null)
   const input = useRef(null)
@@ -65,6 +66,8 @@ export function SettingsMenu({ theme, chooseTheme, editor, setEditor, backup }) 
         <button type="button" className="settings-danger" onClick={() => { setOpen(false); backup.clear() }}>Usuń postęp…</button>
         <input ref={input} type="file" accept="application/json,.json" hidden onChange={(event) => { const file = event.target.files[0]; event.target.value = ''; if (file) { setOpen(false); backup.load(file) } }} />
       </div>
+      <span className="settings-section-label">Pomoc</span>
+      <div className="settings-actions"><button type="button" onClick={() => { setOpen(false); startTour() }}>Oprowadź mnie po stronie</button></div>
     </div>}
   </div>
 }
@@ -99,7 +102,7 @@ export function WorkspaceTopbar({ track, course, item, itemIndex, itemList, sett
     </header>
     {mode === 'tasks' && <nav className="open-task-tabs" aria-label="Zadania w kategorii">
       {itemList.map((entry) => { const done = completed.includes(entry.id); return <button key={entry.id} ref={entry === item ? active : undefined} className={`open-task-tab ${entry === item ? 'open-task-tab-selected' : ''} ${done ? 'open-task-tab-done' : ''}`} onClick={() => openItem(entry)} aria-current={entry === item ? 'page' : undefined}>
-        <span className="open-task-tab-icon" aria-hidden="true">{done ? '✓' : course.short}</span><span className="open-task-tab-name">{entry.title}</span>{done && <span className="visually-hidden"> (zaliczone)</span>}
+        <span className="open-task-tab-icon" aria-hidden="true">{done ? '✓' : <CourseIcon id={track} />}</span><span className="open-task-tab-name">{entry.title}</span>{done && <span className="visually-hidden"> (zaliczone)</span>}
       </button> })}
       <span className="open-task-tabs-fill" />
     </nav>}
@@ -121,7 +124,7 @@ export function LearningSidebar({ open, setOpen, track, mode, openMode, category
       <div className="sidebar-heading"><div><strong>Nauka</strong><small>Kursy, zadania i lekcje</small></div><button type="button" className="sidebar-close" onClick={() => setOpen(false)} aria-label="Zamknij panel">×</button></div>
       <button className="sidebar-home-button" onClick={goHome}><span aria-hidden="true">⌂</span> Strona główna</button>
       <details className="sidebar-tools"><summary>Nauka do egzaminu</summary><div>{writtenExams.map((entry) => <button type="button" key={entry.path} onClick={() => { setOpen(false); openWritten(entry.task) }}>{entry.tab}</button>)}</div></details>
-      <label className="sidebar-active-track"><span aria-hidden="true">{path.icon}</span><select aria-label="Kurs" value={track} onChange={(event) => chooseTrack(event.target.value)}>{trackProgress.map((entry) => <option key={entry.id} value={entry.id}>{entry.name}</option>)}</select><small>{path.done} z {path.taskCount}</small></label>
+      <label className="sidebar-active-track"><CourseIcon id={track} /><select aria-label="Kurs" value={track} onChange={(event) => chooseTrack(event.target.value)}>{trackProgress.map((entry) => <option key={entry.id} value={entry.id}>{entry.name}</option>)}</select><small>{path.done} z {path.taskCount}</small></label>
       <nav className="sidebar-modes" aria-label="Tryb nauki">
         <button className={mode === 'tasks' ? 'sidebar-selected' : ''} aria-pressed={mode === 'tasks'} onClick={() => openMode('tasks')}>Zadania</button>
         <button className={mode === 'study' ? 'sidebar-selected' : ''} aria-pressed={mode === 'study'} onClick={() => openMode('study')}>Lekcje</button>
@@ -141,7 +144,7 @@ export function LearningSidebar({ open, setOpen, track, mode, openMode, category
 }
 
 export function LessonBrief({ mode, track, itemIndex, itemList, categoryTitle, item, taskDescriptionOpen, setTaskDescriptionOpen, passed, compileError }) {
-  const name = { react: 'React', wpf: 'WPF', android: 'Android', maui: '.NET MAUI', csharp: 'C#', quiz: 'Część pisemna', article: 'Do czytania', exam: 'Część praktyczna', submit: 'Symulacja' }[track] || 'Bootstrap'
+  const name = item.courseName || { react: 'React', wpf: 'WPF', android: 'Android', maui: '.NET MAUI', csharp: 'C#', quiz: 'Część pisemna', article: 'Do czytania', exam: 'Część praktyczna', submit: 'Symulacja' }[track] || 'Bootstrap'
   const tasks = mode === 'tasks'
   return <section className={`lesson-brief ${tasks && !taskDescriptionOpen ? 'lesson-brief-collapsed' : ''}`}>
     <div className="lesson-brief-copy"><div className="brief-eyebrow">{tasks ? `Zadanie ${itemIndex + 1} z ${itemList.length}` : `Lekcja ${itemIndex + 1} z ${itemList.length}`} · {name}{tasks ? ` · ${categoryTitle}` : ''} · {item.level}</div>

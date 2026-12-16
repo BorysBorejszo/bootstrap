@@ -4,6 +4,8 @@ import { Num, Char, EnumValue, TypeRef, CsObject, Native, Delegate, Multicast, C
 export const STATIC_TYPES = new Set('Math MathF Convert Console Debug Trace DateTime DateOnly TimeSpan Guid Random StringBuilder List Dictionary HashSet Queue Stack ObservableCollection LinkedList SortedDictionary IEnumerable IList ICollection KeyValuePair Tuple Task Thread Environment File Directory Path Enum Array Enumerable String Int32 Double Decimal Boolean Char Object CultureInfo StringComparison DayOfWeek Stopwatch Regex Func Action Predicate EventHandler Interlocked GC Activator Nullable Type MidpointRounding StringSplitOptions Comparer StringComparer PropertyChangedEventHandler CancellationToken Delegate'.split(' '))
 const ALIASES = { String: 'string', Int32: 'int', Double: 'double', Decimal: 'decimal', Boolean: 'bool', Char: 'char', Int64: 'long', Single: 'float', MathF: 'Math', Trace: 'Debug', SortedDictionary: 'Dictionary' }
 const files = new Map()
+// Sprawdzanie zadania zaczyna od pustego dysku, a potem oddaje pliki zapisane przez uruchomiony program ucznia.
+export function isolateFiles() { const saved = [...files]; files.clear(); return () => { files.clear(); for (const [name, content] of saved) files.set(name, content) } }
 const lists = new Set(['List', 'ObservableCollection', 'Queue', 'Stack', 'HashSet', 'LinkedList'])
 const enumerable = (a) => new CsList('Enumerable', a)
 const text = (value) => typeof value === 'string' ? value : value instanceof Char ? String.fromCharCode(value.c) : value === null || value === undefined ? '' : String(value)

@@ -6,7 +6,7 @@ import { reactTasks, reactTaskCategories } from './features/react/tasks.js'
 import { pythonLessons } from './features/python/lessons.js'
 import { pythonTasks, pythonTaskCategories } from './features/python/tasks.js'
 import { wpfLessons } from './features/wpf/lessons.js'
-import { wpfTasks, wpfTaskCategories } from './features/wpf/tasks.js'
+import { wpfStudyCategories, wpfTasks, wpfTaskCategories } from './features/wpf/tasks.js'
 import { djangoLessons, djangoStudyCategories } from './features/django/lessons.js'
 import { djangoTasks, djangoTaskCategories } from './features/django/tasks.js'
 import { androidLessons, androidStudyCategories } from './features/android/lessons.js'
@@ -15,12 +15,12 @@ import { androidSheet, isExamCategory, withInf04 } from './features/inf04/index.
 
 const basics = [{ id: 'basics', title: 'Podstawy' }]
 const base = {
-  bootstrap: { name: 'Bootstrap', icon: '🎨', short: 'B', description: 'Buduj responsywne interfejsy przy użyciu komponentów i klas Bootstrapa.', categories: taskCategories, tasks, lessons: studyLessons, studyCategories: basics },
-  react: { name: 'React', icon: '⚛️', short: 'JS', description: 'Twórz komponenty, pracuj ze stanem i buduj interaktywne aplikacje.', categories: reactTaskCategories, tasks: reactTasks, lessons: reactLessons, studyCategories: basics },
-  python: { name: 'Python', icon: '🐍', short: 'Py', description: 'Pisz i uruchamiaj programy: algorytmy, klasy, pliki i testy z zakresu INF.04.', categories: pythonTaskCategories, tasks: pythonTasks, lessons: pythonLessons, studyCategories: [{ id: 'oop', title: 'Python i OOP' }, { id: 'unit-tests', title: 'Testy jednostkowe' }] },
-  wpf: { name: 'WPF', icon: '▦', short: 'X', description: 'Twórz aplikacje desktopowe w C# i XAML, układaj kontrolki i poznawaj projektowanie okien.', categories: wpfTaskCategories, tasks: wpfTasks, lessons: wpfLessons, studyCategories: wpfTaskCategories },
-  django: { name: 'Django', icon: '🦄', short: 'dj', description: 'Twórz strony i API w Pythonie: widoki, szablony, modele, formularze i testy w środowisku podobnym do PyCharma.', categories: djangoTaskCategories, tasks: djangoTasks, lessons: djangoLessons, studyCategories: djangoStudyCategories },
-  android: { name: 'Android', icon: '🤖', short: 'Kt', description: 'Twórz aplikacje mobilne w Kotlinie i XML: układy, listy, ekrany i korutyny w środowisku podobnym do Android Studio, z emulatorem.', categories: androidTaskCategories, tasks: androidTasks, lessons: androidLessons, studyCategories: androidStudyCategories },
+  bootstrap: { name: 'Bootstrap', description: 'Buduj responsywne interfejsy przy użyciu komponentów i klas Bootstrapa.', categories: taskCategories, tasks, lessons: studyLessons, studyCategories: basics },
+  react: { name: 'React', description: 'Twórz komponenty, pracuj ze stanem i buduj interaktywne aplikacje.', categories: reactTaskCategories, tasks: reactTasks, lessons: reactLessons, studyCategories: basics },
+  python: { name: 'Python', description: 'Pisz i uruchamiaj programy: algorytmy, klasy, pliki i testy z zakresu INF.04.', categories: pythonTaskCategories, tasks: pythonTasks, lessons: pythonLessons, studyCategories: [{ id: 'oop', title: 'Python i OOP' }, { id: 'unit-tests', title: 'Testy jednostkowe' }] },
+  wpf: { name: 'WPF', description: 'Twórz aplikacje desktopowe w C# i XAML, układaj kontrolki i poznawaj projektowanie okien.', categories: wpfTaskCategories, tasks: wpfTasks, lessons: wpfLessons, studyCategories: wpfStudyCategories },
+  django: { name: 'Django', description: 'Twórz strony i API w Pythonie: widoki, szablony, modele, formularze i testy w środowisku podobnym do PyCharma.', categories: djangoTaskCategories, tasks: djangoTasks, lessons: djangoLessons, studyCategories: djangoStudyCategories },
+  android: { name: 'Android', description: 'Twórz aplikacje mobilne w Kotlinie i XML: układy, listy, ekrany i korutyny w środowisku podobnym do Android Studio, z emulatorem.', categories: androidTaskCategories, tasks: androidTasks, lessons: androidLessons, studyCategories: androidStudyCategories },
 }
 
 // Arkusz INF.04 narzuca rodzaj aplikacji, więc każdy kurs dostaje całą ścieżkę egzaminacyjną. Kurs WPF ma część konsolową w C#, a kurs Android dodatkowy arkusz w Kotlinie.

@@ -19,14 +19,18 @@ Otwórz adres pokazany przez Vite w terminalu.
 
 | Kurs | Zadania | Lekcje | Kategorie zadań |
 | --- | ---: | ---: | --- |
-| Bootstrap | 22 | 7 | INF.04 — style z arkuszy, Przyciski, Bloki i odstępy, Tekst i kolory, Układ strony, Formularze, Komponenty |
-| React | 14 | 5 | Komponenty i stan, Listy i dane, Formularze, Projekty React |
-| Python | 19 | 8 | Algorytmy i listy, Programowanie obiektowe, Aplikacje i dane, Testy jednostkowe |
-| WPF | 16 | 3 | Podstawy XAML, Układ okna, Kontrolki i zdarzenia, Małe aplikacje, Dane i style |
-| Django | 18 | 10 | Widoki i adresy URL, Szablony, Modele i baza danych, Formularze i panel admina, Widoki klasowe i użytkownicy, API i testy |
-| Android | 18 | 10 | Pierwsza aplikacja, Układy, Kontrolki, Listy, Ekrany i dane, Czas i tło |
+| Bootstrap | 32 | 7 | INF.04 — style z arkuszy, Przyciski, Bloki i odstępy, Tekst i kolory, Układ strony, Formularze, Komponenty, Znajdź błąd, Projekt: strona kawiarni |
+| React | 31 | 8 | Komponenty i stan, Listy i dane, Formularze, Projekty React, Serwer i podstrony, Znajdź błąd, Projekt: wypożyczalnia filmów |
+| Python | 40 | 9 | Algorytmy i listy, Rekurencja i sortowanie, Programowanie obiektowe, Aplikacje i dane, Testy jednostkowe, Znajdź błąd, Projekt: biblioteka |
+| WPF | 26 | 3 | Podstawy XAML, Układ okna, Kontrolki i zdarzenia, Małe aplikacje, Dane i style, Znajdź błąd, Projekt: wypożyczalnia filmów |
+| Django | 28 | 10 | Widoki i adresy URL, Szablony, Modele i baza danych, Formularze i panel admina, Widoki klasowe i użytkownicy, API i testy, Znajdź błąd, Projekt: biblioteka online |
+| Android | 28 | 10 | Pierwsza aplikacja, Układy, Kontrolki, Listy, Ekrany i dane, Czas i tło, Znajdź błąd, Projekt: dziennik wydatków |
 
-Razem: 107 zadań i 43 lekcje, a do tego ścieżka INF.04 w każdym kursie.
+Razem: 185 zadań i 47 lekcji, a do tego ścieżka INF.04 w każdym kursie.
+
+- **Znajdź błąd**: dostajesz działający częściowo program i opis problemu od użytkownika. Trzeba znaleźć przyczynę i ją poprawić.
+- **Projekt**: jedna aplikacja budowana w sześciu krokach. Każdy krok zaczyna się od gotowego rozwiązania poprzedniego, więc można wejść w dowolnym miejscu.
+- **Serwer i podstrony** (React): podgląd ma wbudowany serwer ćwiczeniowy pod adresami `/api/ksiazki` i `/api/filmy`, pamięć `localStorage` oddzieloną od postępu oraz najczęściej używane części React Router.
 
 ## Przygotowanie do INF.04
 
@@ -101,6 +105,10 @@ Każde zadanie ma podpowiedź i wzorcowe rozwiązanie. Przycisk ↺ przywraca po
 - Najpierw jest ostatnie miejsce nauki, a po zaliczonym zadaniu następne do zrobienia. Obok są punkty z dzisiaj, seria dni i powtórki.
 - **Kursy** pokazują wszystkie kategorie. Nazwa kategorii otwiera pierwsze niezrobione zadanie, a numer konkretne zadanie lub lekcję. Zrobione numery mają kolor kursu.
 - **Przygotowanie do egzaminu** prowadzi wprost do każdego narzędzia: egzaminów, powtórek, szybkich testów, fiszek, arkuszy, ściąg i szablonów.
+
+## Przewodnik
+
+Przy pierwszym wejściu na stronę główną pojawia się propozycja oprowadzenia. Przewodnik podświetla kolejne miejsca na stronie głównej i w przykładowym zadaniu. Można go włączyć ponownie: Ustawienia, **Oprowadź mnie po stronie**.
 
 ## Wyszukiwanie i ustawienia
 

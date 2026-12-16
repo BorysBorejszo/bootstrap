@@ -48,7 +48,7 @@ for (const item of [...djangoLessons, ...djangoTasks]) {
     if (item.main === 'zapytania.py') assert.equal(api.run([item.main]).code, 0, output)
     assert.equal(api.startServer().ok, true, output)
     if (!item.open) return
-    const expected = { 'django-url-params': [404], 'django-lesson-auth': [302], 'django-owner': [302], 'django-lesson-admin': [302], 'django-admin': [302] }[item.id] || [200]
+    const expected = { 'django-url-params': [404], 'django-lesson-auth': [302], 'django-owner': [302], 'django-lesson-admin': [302], 'django-admin': [302], 'django-bug-links': [500], 'django-bug-search': [500] }[item.id] || [200]
     const response = api.request('GET', item.open)
     assert.ok(expected.includes(response.status), `${item.open}: ${response.status} ${output.slice(-600)}`)
   })

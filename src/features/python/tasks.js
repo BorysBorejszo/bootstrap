@@ -1,4 +1,5 @@
 import { pythonChecks } from './checks.js'
+import { morePythonCategories, morePythonTasks } from './moreTasks.js'
 
 export const pythonTasks = [
   {
@@ -136,6 +137,9 @@ for (const task of pythonTasks) {
   task.tests = pythonChecks[task.id].tests
   task.solution = { [task.main]: pythonChecks[task.id].solution }
 }
+pythonTasks.push(...morePythonTasks)
+pythonTaskCategories.splice(1, 0, morePythonCategories[0])
+pythonTaskCategories.push(...morePythonCategories.slice(1))
 
 export const pythonSources = [
   ['Zestawienie arkuszy (m.in. INF.04-02-25.01)', 'https://school-it.pl/arkusze-egzaminacyjne/'],

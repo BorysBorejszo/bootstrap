@@ -2,6 +2,7 @@
 import { LAYOUT, MAIN, SOURCE, STRINGS, activity, constraint, linear, manifest, onCreate, row, strings } from './studio/project.js'
 import { MANIFEST, RES } from './studio/resources.js'
 import { androidExamTasks } from './exam.js'
+import { androidExtraCategories, androidExtraTasks } from './bugsAndProject.js'
 
 export const androidTaskCategories = [
   { id: 'android-first', title: 'Pierwsza aplikacja' },
@@ -10,6 +11,7 @@ export const androidTaskCategories = [
   { id: 'android-lists', title: 'Listy' },
   { id: 'android-screens', title: 'Ekrany i dane' },
   { id: 'android-time', title: 'Czas i tło' },
+  ...androidExtraCategories,
   { id: 'inf04-android', title: 'INF.04: Android Studio' },
 ]
 const NS = 'xmlns:android="http://schemas.android.com/apk/res/android"'
@@ -275,4 +277,4 @@ const own = [
     ],
   },
 ]
-export const androidTasks = [...own, ...androidExamTasks]
+export const androidTasks = [...own, ...androidExtraTasks, ...androidExamTasks]
