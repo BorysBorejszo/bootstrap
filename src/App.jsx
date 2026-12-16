@@ -207,7 +207,7 @@ export default function App() {
   }
   return <main className="ide-shell">
     <WorkspaceTopbar track={track} course={course} item={item} itemIndex={itemIndex} itemList={itemList} settings={settings} sidebarOpen={sidebarOpen} setSidebarOpen={setSidebarOpen} mode={mode} completed={completed} openItem={openItem} openSearch={() => setSearching(true)} />
-    <LearningSidebar open={sidebarOpen} setOpen={setSidebarOpen} track={track} mode={mode} openMode={openMode} category={category} categories={categoriesOf(track, mode)} itemsIn={(entry) => itemsOf(track, mode, entry)} item={item} completed={completed} openItem={openItem} trackProgress={trackProgress} goHome={goHome} />
+    <LearningSidebar open={sidebarOpen} setOpen={setSidebarOpen} track={track} mode={mode} openMode={openMode} category={category} categories={categoriesOf(track, mode)} itemsIn={(entry) => itemsOf(track, mode, entry)} item={item} completed={completed} openItem={openItem} trackProgress={trackProgress} goHome={goHome} chooseTrack={(next) => chooseTrack(next)} openWritten={(task) => { setSidebarOpen(false); openWritten(task) }} />
     {warning}
     <Suspense fallback={<div className="workspace-loading" role="status">Wczytywanie…</div>}>
       {renderItem(item)}

@@ -1,6 +1,6 @@
 import React, { lazy, Suspense, useEffect, useRef, useState, useId } from 'react'
 import { strongerHints } from '../hints.js'
-import { isExamCategory } from '../features/inf04/index.js'
+import { isExamCategory, writtenExams } from '../features/inf04/index.js'
 import { useSession } from './inf04/session.js'
 import { FONT_SIZES } from './editorPrefs.js'
 
@@ -106,7 +106,7 @@ export function WorkspaceTopbar({ track, course, item, itemIndex, itemList, sett
   </>
 }
 
-export function LearningSidebar({ open, setOpen, track, mode, openMode, category, categories, itemsIn, item, completed, openItem, trackProgress, goHome }) {
+export function LearningSidebar({ open, setOpen, track, mode, openMode, category, categories, itemsIn, item, completed, openItem, trackProgress, goHome, chooseTrack, openWritten }) {
   const path = trackProgress.find((entry) => entry.id === track)
   const [quizzes] = useSession('lekcje')
   // Lekcja jest zaliczona po dwóch dobrych odpowiedziach w quizie.
@@ -114,25 +114,27 @@ export function LearningSidebar({ open, setOpen, track, mode, openMode, category
   const panel = useRef(null)
   useEscape(() => setOpen(false), open)
   useEffect(() => { if (open) panel.current?.querySelector('.sidebar-lessons .sidebar-selected')?.scrollIntoView({ block: 'nearest' }) }, [open, item])
+  // Rozwinięta lista kursów wychodzi poza panel, więc wskaźnik na niej nie może go zamykać.
   return <>
     <div className={`sidebar-backdrop ${open ? 'backdrop-open' : ''}`} aria-hidden="true" onClick={() => setOpen(false)} />
-    <aside ref={panel} className={`learning-sidebar ${open ? 'sidebar-open' : ''}`} id="learning-sidebar" aria-label="Kategorie i lekcje" aria-hidden={!open} inert={!open} onPointerLeave={(event) => { if (event.pointerType === 'mouse') setOpen(false) }}>
-      <div className="sidebar-heading"><div><strong>Nauka</strong><small>Twoja ścieżka programowania</small></div><button type="button" className="sidebar-close" onClick={() => setOpen(false)} aria-label="Zamknij panel">×</button></div>
+    <aside ref={panel} className={`learning-sidebar ${open ? 'sidebar-open' : ''}`} id="learning-sidebar" aria-label="Kategorie i lekcje" aria-hidden={!open} inert={!open} onPointerLeave={(event) => { if (event.pointerType === 'mouse' && document.activeElement?.tagName !== 'SELECT') setOpen(false) }}>
+      <div className="sidebar-heading"><div><strong>Nauka</strong><small>Kursy, zadania i lekcje</small></div><button type="button" className="sidebar-close" onClick={() => setOpen(false)} aria-label="Zamknij panel">×</button></div>
       <button className="sidebar-home-button" onClick={goHome}><span aria-hidden="true">⌂</span> Strona główna</button>
-      <div className="sidebar-active-track"><span aria-hidden="true">{path.icon}</span><span>{path.name}</span><small>{path.done} / {path.taskCount}</small></div>
+      <details className="sidebar-tools"><summary>Nauka do egzaminu</summary><div>{writtenExams.map((entry) => <button type="button" key={entry.path} onClick={() => { setOpen(false); openWritten(entry.task) }}>{entry.tab}</button>)}</div></details>
+      <label className="sidebar-active-track"><span aria-hidden="true">{path.icon}</span><select aria-label="Kurs" value={track} onChange={(event) => chooseTrack(event.target.value)}>{trackProgress.map((entry) => <option key={entry.id} value={entry.id}>{entry.name}</option>)}</select><small>{path.done} z {path.taskCount}</small></label>
       <nav className="sidebar-modes" aria-label="Tryb nauki">
         <button className={mode === 'tasks' ? 'sidebar-selected' : ''} aria-pressed={mode === 'tasks'} onClick={() => openMode('tasks')}>Zadania</button>
         <button className={mode === 'study' ? 'sidebar-selected' : ''} aria-pressed={mode === 'study'} onClick={() => openMode('study')}>Lekcje</button>
       </nav>
       {categories.length > 1 && <>
-        <div className="sidebar-section-label">KATEGORIE</div>
+        <div className="sidebar-section-label">Kategorie</div>
         <nav className="sidebar-categories" aria-label={mode === 'tasks' ? 'Kategorie zadań' : 'Kategorie lekcji'}>
-          {categories.map((entry, position) => { const items = itemsIn(entry.id); const done = items.filter(isDone).length; const exam = isExamCategory(entry.id); return <React.Fragment key={entry.id}>{exam && !isExamCategory(categories[position - 1]?.id || '') && <div className="sidebar-section-label sidebar-exam-label">EGZAMIN INF.04</div>}<button className={entry === category ? 'sidebar-selected' : ''} onClick={() => openItem(items.find((entry) => !isDone(entry)) || items[0])}><span>{exam ? entry.title.replace(/^INF\.04: (.)/, (_, letter) => letter.toUpperCase()) : entry.title}</span><small>{done}/{items.length}</small></button></React.Fragment> })}
+          {categories.map((entry, position) => { const items = itemsIn(entry.id); const done = items.filter(isDone).length; const exam = isExamCategory(entry.id); return <React.Fragment key={entry.id}>{exam && !isExamCategory(categories[position - 1]?.id || '') && <div className="sidebar-section-label sidebar-exam-label">Egzamin INF.04</div>}<button className={entry === category ? 'sidebar-selected' : ''} onClick={() => openItem(items.find((entry) => !isDone(entry)) || items[0])}><span>{exam ? entry.title.replace(/^INF\.04: (.)/, (_, letter) => letter.toUpperCase()) : entry.title}</span><small className={done === items.length ? 'sidebar-full' : ''}>{done} z {items.length}</small></button></React.Fragment> })}
         </nav>
       </>}
-      <div className="sidebar-section-label">{mode === 'tasks' ? 'ZADANIA' : 'LEKCJE'}</div>
+      <div className="sidebar-section-label">{mode === 'tasks' ? 'Zadania' : 'Lekcje'}</div>
       <nav className="sidebar-lessons" aria-label={mode === 'tasks' ? 'Lista zadań' : 'Lista lekcji'}>
-        {itemsIn(category.id).map((entry, index) => <button key={entry.id} className={entry === item ? 'sidebar-selected' : ''} aria-current={entry === item ? 'page' : undefined} onClick={() => openItem(entry)}><span className="sidebar-lesson-number">{isDone(entry) ? '✓' : String(index + 1).padStart(2, '0')}</span><span className="sidebar-lesson-name">{entry.title}</span></button>)}
+        {itemsIn(category.id).map((entry, index) => <button key={entry.id} className={entry === item ? 'sidebar-selected' : ''} aria-current={entry === item ? 'page' : undefined} onClick={() => openItem(entry)}><span className="sidebar-lesson-number">{isDone(entry) ? '✓' : index + 1}</span><span className="sidebar-lesson-name">{entry.title}</span></button>)}
       </nav>
     </aside>
   </>
