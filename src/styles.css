@@ -213,3 +213,6 @@ html,body,#root{min-height:100%}#root{min-height:100vh;min-height:100dvh}.ide-sh
 :root[data-theme="light"] .open-task-tab-icon{color:#5c52c4}:root[data-theme="light"] .open-task-tab-done .open-task-tab-icon{color:var(--lab-ok)}
 :root[data-syntax="off"] .monaco-editor .view-lines [class*="mtk"]{color:var(--vscode-editor-foreground)!important}
 .bottom-controls .lesson-quiz-button b{margin-left:7px;font-weight:600}.bottom-controls .lesson-quiz-button .quiz-ok{color:var(--lab-ok)}
+
+/* Ekran po nieoczekiwanym błędzie */
+.crash-screen{display:grid;min-height:100vh;align-content:center;justify-items:start;gap:14px;max-width:640px;margin:0 auto;padding:24px;color:var(--lab-text);font:16px/1.6 Inter,"Segoe UI",sans-serif}.crash-screen h1{margin:0;font-size:30px;font-weight:650}.crash-screen p{margin:0;color:var(--lab-dim)}.crash-screen>div{display:flex;flex-wrap:wrap;gap:10px;margin:8px 0}.crash-screen button{min-height:42px;padding:0 17px;border:1px solid var(--lab-border);border-radius:8px;background:var(--lab-raised);color:var(--lab-text);font:600 14px Inter,"Segoe UI",sans-serif;cursor:pointer}.crash-screen .confirm-primary{border-color:#5a50b5;background:#5a50b5;color:#fff}.crash-screen summary{cursor:pointer}.crash-screen pre{max-width:calc(100vw - 48px);white-space:pre-wrap}:root[data-theme="light"] body:has(.crash-screen){background:#f3f5f9}

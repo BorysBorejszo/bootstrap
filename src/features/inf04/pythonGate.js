@@ -1,9 +1,17 @@
 // Prosty dostęp do Pythona dla sprawdzania prac: błędy składni i uruchomienie programu z gotowymi odpowiedziami.
 import { call, onOutput, stopPython } from '../django/studio/client.js'
+import { starterFiles } from '../django/starter.js'
+import { loadChanges } from '../django/studio/storage.js'
 
 const LIMIT = 10000
 export const PythonGate = {
   lint: (name, text) => call('lint', [name, text]),
+  // Warunki zadania sprawdzone bez otwartego edytora, np. na koniec arkusza.
+  async check(task, code) {
+    const files = Object.fromEntries(Object.entries({ ...starterFiles(task), ...loadChanges(task.id), [task.main]: code }).filter(([, text]) => text !== null))
+    let timer = 0
+    try { await call('open', [files, null, true], 'praca'); timer = setTimeout(stopPython, 2 * LIMIT); return (await call('check', [task.tests], 'praca')).results } finally { clearTimeout(timer) }
+  },
   async run(files, entry, input) {
     let text = ''
     onOutput((data) => { if (data.channel === 'praca') text += data.text })

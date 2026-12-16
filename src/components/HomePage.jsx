@@ -94,7 +94,7 @@ export default function HomePage({ paths, completed, positions, chooseTrack, ope
     </div>
     <CourseMap paths={paths} completed={completed} quizzes={quizzes} last={last} open={open} chooseTrack={chooseTrack} view={view} setView={saveView} />
     <ExamTools track={view.track} completed={completed} open={open} openWritten={openWritten} />
-    <footer className="home-footer">Postęp zapisuje się automatycznie tylko w tej przeglądarce. Kopię pobierzesz w Ustawieniach.</footer>
+    <footer className="home-footer">Postęp zapisuje się automatycznie tylko w tej przeglądarce. Kopię pobierzesz w Ustawieniach.<button type="button" onClick={() => window.scrollTo({ top: 0, behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth' })}>Wróć na górę</button></footer>
     </div>
   </main>
 }

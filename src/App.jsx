@@ -9,8 +9,7 @@ import { logPoints, store } from './components/inf04/session.js'
 import { POINTS } from './features/inf04/study.js'
 import { writtenExamOf, writtenExams } from './features/inf04/index.js'
 import { categoriesOf, courses, isExamCategory, itemsOf, parsePath, pathOf, sequenceOf } from './courses.js'
-import { bootstrapSolution } from './components/jsx/bootstrapChecks.js'
-import { reactSolutions } from './features/react/tasks.js'
+import { solutionOf } from './components/solution.js'
 import { WpfLessons, WpfTasks } from './features/wpf/WpfWorkspace.jsx'
 import { DjangoLessons, DjangoTasks } from './features/django/DjangoWorkspace.jsx'
 import { insertAndroidSolution } from './features/android/storage.js'
@@ -28,16 +27,8 @@ const workspaces = { bootstrap: JsxWorkspace, react: JsxWorkspace, wpf: { tasks:
 // Zadania INF.04 mają własne stanowisko, niezależne od kursu, w którym są otwarte.
 const placeOf = (track, item) => item.workspace || track
 
-// Pliki rozwiązania dla okna „Pokaż rozwiązanie”. Python i Django pokazują je we własnym panelu.
-function solutionOf(track, item) {
-  if (track === 'maui') return [['MainPage.xaml', item.solution], ['MainPage.xaml.cs', item.solutionCode]]
-  if (track === 'csharp') return [['Program.cs', item.solution]]
-  if (track === 'bootstrap') return [['App.jsx', bootstrapSolution(item)]]
-  if (track === 'react') return [['App.jsx', item.solution || reactSolutions[item.id]]]
-  if (track === 'wpf') return [['MainWindow.xaml', item.solution], ...(item.solutionCode ? [['MainWindow.xaml.cs', item.solutionCode]] : [])]
-  if (track === 'android') return Object.entries(item.solution).sort(([a], [b]) => (b === item.main) - (a === item.main)).map(([name, text]) => [name.split('/').pop(), text])
-  return null
-}
+// Bootstrap włącza płynne przewijanie całej strony, a nowy widok ma się zaczynać od góry od razu.
+const toTop = () => window.scrollTo({ top: 0, behavior: 'instant' })
 
 export default function App() {
   const [saved] = useState(loadProgress)
@@ -75,7 +66,7 @@ export default function App() {
   // Drugi plik zadania (np. MainPage.xaml.cs) ma własny szkic pod identyfikatorem z końcówką #cs.
   const codeOf = (entry, part = '') => (mode === 'tasks' ? drafts : studyDrafts)[part ? `${entry.id}#${part}` : entry.id] ?? (part ? entry.codeBehind : entry.code)
   const passed = mode === 'tasks' && completed.includes(item.id)
-  const solution = mode === 'tasks' ? solutionOf(kind, item) : null
+  const solution = mode === 'tasks' && kind !== 'python' ? solutionOf(kind, item) : null
   const trackProgress = Object.entries(courses).map(([key, entry]) => {
     const done = entry.tasks.filter((task) => completed.includes(task.id)).length
     const exam = entry.tasks.filter((task) => isExamCategory(task.category))
@@ -117,6 +108,8 @@ export default function App() {
     setSolutionOpen(false)
     setReplaced(null)
     setTaskDescriptionOpen(true)
+    // Na telefonie przewija się cała strona, więc następne zadanie otwierałoby się od dołu.
+    if (!replace) toTop()
   }, [remember])
   useEffect(() => {
     if (place) open(place, true)
@@ -128,8 +121,8 @@ export default function App() {
   }, []) // eslint-disable-line react-hooks/exhaustive-deps -- tylko przy starcie aplikacji
   const openItem = (entry) => { open({ track, mode, id: entry.id }); if (window.matchMedia('(hover: none)').matches) setSidebarOpen(false) }
   const openMode = (nextMode) => { if (nextMode !== mode) open({ track, mode: nextMode, id: sequenceOf(track, nextMode)[0].id }) }
-  const goHome = () => { if (window.location.pathname !== '/') window.history.pushState({}, '', '/'); setPlace(null); setWritten(null); setSidebarOpen(false) }
-  const openWritten = (task, event, from = null) => animateChange(() => { const path = writtenExams.find((entry) => entry.task === task).path; if (window.location.pathname !== path) window.history.pushState({}, '', path); setPlace(null); setStart(from); setWritten(task); window.scrollTo(0, 0) }, event)
+  const goHome = () => { if (window.location.pathname !== '/') window.history.pushState({}, '', '/'); setPlace(null); setWritten(null); setSidebarOpen(false); toTop() }
+  const openWritten = (task, event, from = null) => animateChange(() => { const path = writtenExams.find((entry) => entry.task === task).path; if (window.location.pathname !== path) window.history.pushState({}, '', path); setPlace(null); setStart(from); setWritten(task); toTop() }, event)
   const step = (direction) => sequence[sequence.indexOf(item) + direction]
 
   function animateChange(update, event) {
@@ -145,9 +138,9 @@ export default function App() {
   }
   const chooseTheme = (next, event) => { if (next !== theme) animateChange(() => setTheme(next), event) }
   // Powrót do ostatniego miejsca, a w nowym kursie pierwsze zadanie.
-  const chooseTrack = (next, event) => animateChange(() => { setSidebarOpen(false); open(parsePath(positions[next] || `/${next}`)); window.scrollTo(0, 0) }, event)
+  const chooseTrack = (next, event) => animateChange(() => { setSidebarOpen(false); open(parsePath(positions[next] || `/${next}`)); toTop() }, event)
 
-  const openFromHome = (next, event) => animateChange(() => { setSidebarOpen(false); open(next); window.scrollTo(0, 0) }, event)
+  const openFromHome = (next, event) => animateChange(() => { setSidebarOpen(false); open(next); toTop() }, event)
 
   // --- kod ---
   const saveCode = useCallback((entry, part, value) => {
@@ -200,8 +193,10 @@ export default function App() {
     {message && <ConfirmDialog title="Nie udało się" text={message} close={() => setMessage('')} />}
   </>
 
-  if (written) return <><WrittenExamPage key={written.id} task={written} start={start} completed={completed} markCompleted={markCompleted} settings={settings} goHome={goHome} openWritten={openWritten} open={open} openSearch={() => setSearching(true)} />{dialogs}</>
-  if (!place) return <><HomePage paths={trackProgress} completed={completed} positions={positions} open={openFromHome} chooseTrack={chooseTrack} openWritten={openWritten} openSearch={() => setSearching(true)} settings={settings} />{dialogs}</>
+  const warning = storageFailed && <div className="storage-warning" role="alert">Przeglądarka nie pozwala zapisać postępu. Przed zamknięciem karty pobierz kopię w Ustawieniach.</div>
+
+  if (written) return <>{warning}<WrittenExamPage key={`${written.id}-${start}`} task={written} start={start} completed={completed} markCompleted={markCompleted} settings={settings} goHome={goHome} openWritten={openWritten} open={open} openSearch={() => setSearching(true)} />{dialogs}</>
+  if (!place) return <>{warning}<HomePage paths={trackProgress} completed={completed} positions={positions} open={openFromHome} chooseTrack={chooseTrack} openWritten={openWritten} openSearch={() => setSearching(true)} settings={settings} />{dialogs}</>
 
   const renderItem = (entry, extra = {}) => {
     const type = placeOf(track, entry)
@@ -213,7 +208,7 @@ export default function App() {
   return <main className="ide-shell">
     <WorkspaceTopbar track={track} course={course} item={item} itemIndex={itemIndex} itemList={itemList} settings={settings} sidebarOpen={sidebarOpen} setSidebarOpen={setSidebarOpen} mode={mode} completed={completed} openItem={openItem} openSearch={() => setSearching(true)} />
     <LearningSidebar open={sidebarOpen} setOpen={setSidebarOpen} track={track} mode={mode} openMode={openMode} category={category} categories={categoriesOf(track, mode)} itemsIn={(entry) => itemsOf(track, mode, entry)} item={item} completed={completed} openItem={openItem} trackProgress={trackProgress} goHome={goHome} />
-    {storageFailed && <div className="storage-warning" role="alert">Przeglądarka nie pozwala zapisać postępu. Przed zamknięciem karty pobierz kopię w Ustawieniach.</div>}
+    {warning}
     <Suspense fallback={<div className="workspace-loading" role="status">Wczytywanie…</div>}>
       {renderItem(item)}
     </Suspense>

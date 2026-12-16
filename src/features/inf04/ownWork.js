@@ -1,7 +1,7 @@
 // Sprawdzanie pracy wczytanej z dysku: odczyt archiwów, rozpoznanie projektów i uwagi do plików. Bez widoku i bez wysyłania czegokolwiek.
 import { documentationChecks } from './exam.js'
 
-const SKIP = /(^|\/)(node_modules|bin|obj|build|dist|out|\.git|\.venv|venv|\.vs|\.gradle|\.idea|\.vscode|__pycache__|__MACOSX|packages)(\/|$)|(^|\/)\.DS_Store$|\.(g|g\.i|designer|AssemblyInfo)\.cs$/i
+const SKIP = /(^|\/)(node_modules|bin|obj|build|dist|out|\.git|\.venv|venv|\.vs|\.gradle|\.idea|\.vscode|__pycache__|__MACOSX|packages|Platforms)(\/|$)|(^|\/)src\/(test|androidTest)\/|(^|\/)\.DS_Store$|\.(g|g\.i|designer|AssemblyInfo)\.cs$/i
 const TEXT = /\.(py|cs|xaml|kt|kts|java|xml|jsx?|tsx?|html?|css|json|txt|md|cpp|h|csproj|gradle)$/i
 const IMAGE = /\.(png|jpe?g|gif|bmp|webp)$/i
 const CODE = /\.(py|cs|kt|java|jsx?|tsx?|cpp)$/i
@@ -85,7 +85,8 @@ export function findProjects(files) {
   const named = files.filter((file) => file.text !== undefined)
   const by = (pattern) => named.filter((file) => pattern.test(file.name))
   const projects = []
-  const add = (type, root, list) => projects.push({ type, root, files: list, id: `${type}:${root}` })
+  const images = files.filter((file) => file.image).map((file) => file.name)
+  const add = (type, root, list) => projects.push({ type, root, files: list, id: `${type}:${root}`, images: images.filter((name) => !root || name.startsWith(`${root}/`)) })
   for (const [root, list] of roots(named, /\.csproj$/i, by(/\.(cs|xaml)$/i))) {
     const xaml = list.filter((file) => file.name.endsWith('.xaml'))
     if (xaml.some((file) => /<ContentPage[\s/>]/.test(file.text))) add('maui', root, list)

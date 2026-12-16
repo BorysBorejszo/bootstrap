@@ -9,6 +9,7 @@ import { buildPlan, dayKey, GOALS, lastDays, parseDay, streakOf } from '../../fe
 import { templates, templateText } from '../../features/inf04/templates.js'
 import { EXAM } from '../../features/inf04/theory.js'
 import { TOPICS, topicOf } from '../../features/inf04/topics.js'
+import { ConfirmDialog } from '../WorkspaceComponents.jsx'
 import { Sections } from './ArticleWorkspace.jsx'
 import { loadBundled, useQuestionBank } from './externalBank.js'
 import OwnWork from './OwnWork.jsx'
@@ -74,12 +75,12 @@ function Cards({ start: initial }) {
   const learned = useCards()
   const [topic, setTopic] = useState('')
   const [front, setFront] = useState('term')
-  const [query, setQuery] = useState('')
+  const [query, setQuery] = useState(() => initial?.startsWith('szukaj:') ? initial.slice(7) : '')
   const words = plain(useDeferredValue(query)).split(/\s+/).filter(Boolean)
   const pool = topic ? cards.filter((card) => card.topic === topic) : cards
   const due = dueOf(learned, pool)
   const fresh = pool.filter((card) => !learned.questions[card.id])
-  const [run, start, stop] = useRunner(() => ({ items: [...shuffle(due), ...shuffle(fresh)].slice(0, 15).map(asCard) }), initial)
+  const [run, start, stop] = useRunner(() => ({ items: [...shuffle(due), ...shuffle(fresh)].slice(0, 15).map(asCard) }), initial === 'learn' ? initial : null)
   if (run) return <Runner key={run.key} title="Fiszki" items={run.items} front={front} again={() => start()} close={stop} />
   const found = pool.filter((card) => words.every((word) => plain(`${card.term} ${card.english} ${card.text}`).includes(word)))
   return <><div className="exam-custom-row"><label>Dział<select value={topic} onChange={(event) => setTopic(event.target.value)}><option value="">wszystkie</option>{TOPICS.filter((entry) => cards.some((card) => card.topic === entry)).map((entry) => <option key={entry}>{entry}</option>)}</select></label>
@@ -90,8 +91,10 @@ function Cards({ start: initial }) {
     <dl className="glossary">{found.map((card) => <div key={card.id}><dt>{card.term}<span lang="en">{card.english}</span></dt><dd>{card.text}</dd></div>)}</dl>{!found.length && <p role="status">Nic nie znaleziono.</p>}</>
 }
 
-function Sheets() {
-  const [id, setId] = useSession('sciaga')
+function Sheets({ start: initial }) {
+  const [last, remember] = useSession('sciaga')
+  const [id, choose] = useState(initial || last)
+  const setId = (next) => { choose(next); remember(next) }
   const sheet = sheets.find((entry) => entry.id === id) || sheets[0]
   return <><div className="study-tabs" role="group" aria-label="Ściągi">{sheets.map((entry) => <button type="button" key={entry.id} aria-pressed={entry === sheet} onClick={() => setId(entry.id)}>{entry.title}</button>)}</div>
     <article className="study-article"><Sections sections={sheet.sections} /></article></>
@@ -102,6 +105,7 @@ function Templates({ start: initial }) {
   const [saved, save] = useSession('szablony')
   const [id, setId] = useState(initial || templates[0].id)
   const [note, setNote] = useState('')
+  const [asking, setAsking] = useState(false)
   const template = templates.find((entry) => entry.id === id)
   const values = saved?.[id] || {}
   const filled = template.fields.filter((field) => values[field.id]?.trim()).length
@@ -109,7 +113,8 @@ function Templates({ start: initial }) {
   return <><div className="study-tabs" role="group" aria-label="Rodzaj dokumentu">{templates.map((entry) => <button type="button" key={entry.id} aria-pressed={entry === template} onClick={() => { setId(entry.id); setNote('') }}>{entry.title}</button>)}</div>
     <p>{template.text} Wypełnione pola: <b>{filled} z {template.fields.length}</b>.</p>
     <div className="template-fields">{template.fields.map((field) => <label key={`${id}-${field.id}`}>{field.label}<textarea rows={field.rows} placeholder={`Np. ${field.example}`} value={values[field.id] || ''} onChange={(event) => { const { value } = event.target; setNote(''); save((current) => ({ ...current, [id]: { ...current?.[id], [field.id]: value } })) }} /></label>)}</div>
-    <div className="exam-buttons"><button type="button" className="exam-primary" onClick={copy}>Kopiuj dokument</button><button type="button" className="exam-secondary" onClick={() => download(`${id}.md`, templateText(template, values))}>Pobierz plik .md</button><button type="button" className="exam-secondary" disabled={!filled} onClick={() => save((current) => ({ ...current, [id]: {} }))}>Wyczyść pola</button><span role="status">{note}</span></div></>
+    <div className="exam-buttons"><button type="button" className="exam-primary" onClick={copy}>Kopiuj dokument</button><button type="button" className="exam-secondary" onClick={() => download(`${id}.md`, templateText(template, values))}>Pobierz plik .md</button><button type="button" className="exam-secondary" disabled={!filled} onClick={() => setAsking(true)}>Wyczyść pola</button><span role="status">{note}</span></div>
+    {asking && <ConfirmDialog title="Wyczyścić pola?" text={`Treść dokumentu „${template.title}” zniknie. Tego nie da się cofnąć.`} action="Wyczyść" danger run={() => save((current) => ({ ...current, [id]: {} }))} close={() => setAsking(false)} />}</>
 }
 
 const date = new Intl.DateTimeFormat('pl-PL', { day: 'numeric', month: 'short' })
@@ -151,6 +156,7 @@ function Plan({ sources, completed, open, openWritten }) {
   const source = useMemo(() => studyItems(plan.track), [plan.track])
   const left = plan.date ? daysUntil(now, parseDay(plan.date)) : 0
   const result = left > 0 && plan.days.length ? buildPlan({ plan, ...source, done, state, today: now }) : null
+  const busiest = Math.max(0, ...(result?.days || []).map((entry) => entry.items.length))
   const today = state.days[dayKey(now)]?.points || 0
   const streak = streakOf(state, now)
   const due = dueOf(history, sources.all).length
@@ -170,6 +176,7 @@ function Plan({ sources, completed, open, openWritten }) {
       <div className="day-picks" role="group" aria-label="Dni nauki">{WEEK.map(([day, label]) => <label key={day}><input type="checkbox" checked={plan.days.includes(day)} onChange={(event) => set({ days: event.target.checked ? [...plan.days, day] : plan.days.filter((entry) => entry !== day) })} />{label}</label>)}</div>
       {!plan.date ? <p>Podaj datę, a materiał z kursu rozłoży się na wybrane dni.</p> : left <= 0 ? <p>Ta data już minęła. Wybierz następny termin.</p> : !plan.days.length ? <p>Zaznacz co najmniej jeden dzień tygodnia.</p> : !result.days.length ? <p>Przed egzaminem nie ma żadnego z wybranych dni. Zaznacz więcej dni.</p> : <>
         <p>Zostało <b>{result.left} z {result.total}</b> pozycji na <b>{result.days.length} {plural(result.days.length, 'dzień', 'dni', 'dni')}</b> nauki. Plan przelicza się sam, gdy coś zrobisz albo opuścisz.</p>
+        {busiest > 8 && <p className="time-note">Wychodzi nawet {busiest} {plural(busiest, 'pozycja', 'pozycje', 'pozycji')} dziennie. Zaznacz więcej dni albo zacznij od próbnych arkuszy i powtórek, a lekcje czytaj tylko z najsłabszych działów.</p>}
         {due > 0 && <div className="study-rows"><div><span><strong>Powtórki na dziś</strong>{amount(due)}</span><button type="button" className="exam-primary" onClick={(event) => openWritten(studyPage('powtorki'), event)}>Powtórz</button></div></div>}
         {result.days.slice(0, 7).map((entry, index) => <details key={dayKey(entry.date)} className="plan-day" open={index === 0}><summary>{dayKey(entry.date) === dayKey(now) ? 'Dzisiaj' : longDay.format(entry.date)}<b>{entry.trial ? 'próbny arkusz' : `${entry.items.length} ${plural(entry.items.length, 'pozycja', 'pozycje', 'pozycji')}`}</b></summary>{entry.items.length ? list(entry.items) : <p>Nic nowego. Zrób powtórkę.</p>}</details>)}
         {result.days.length > 7 && <p className="import-note">Widzisz najbliższe 7 dni nauki z {result.days.length}.</p>}</>}

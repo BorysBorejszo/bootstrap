@@ -26,6 +26,7 @@ Build działa. Znane ostrzeżenie: bundel `@babel/standalone` przekracza limit 5
 - `src/App.jsx` — stan aplikacji: bieżące miejsce, szkice, ukończone zadania, motyw i okna dialogowe.
 - `src/courses.js` — spis kursów, kategorii i adresy URL (`pathOf`, `parsePath`). Nowy kurs dodaje się tutaj i w `workspaces` w `App.jsx`.
 - `src/progress.js` — odczyt, zapis i kopia postępu oraz lista skrótów wycofanych kodów startowych (`RETIRED`).
+- `src/components/CrashScreen.jsx` — ekran po nieoczekiwanym błędzie; `src/components/solution.js` — pliki wzorcowych rozwiązań.
 - `src/hints.js` — mocniejsze podpowiedzi Bootstrap i React.
 - `src/styles.css` — style globalne, układy kursów, motywy i komponenty interfejsu.
 - `src/components/HomePage.jsx` i `home.css` — strona główna: pierwszy ekran (`home-classic`) z kartami kursów, a pod nim (`home-more`) mapa kategorii i zadań. Animacje przewijania są na końcu `home.css` (`animation-timeline`), bez JavaScriptu; element na samym dole strony musi kończyć animację przed końcem przewijania. Panel „Dzisiaj” i lista narzędzi są w `inf04/WrittenExamCard.jsx`. Nową funkcję dopisz do tej listy.
@@ -101,7 +102,8 @@ Build działa. Znane ostrzeżenie: bundel `@babel/standalone` przekracza limit 5
     - Reguły układania są w `designModel.js` (wstawianie, przesuwanie, połączenia) i `arrange.js` (Align, Chains, Center, Infer Constraints). Panel Attributes to `AttributesPanel.jsx`, jego pozycje opisuje `layoutInfo.js`, a pełna lista atrybutów jest w `attributeData.js` (wygenerowana z plików attrs.xml, nie edytuj jej ręcznie). Menu i pasek projektanta buduje `designMenu.js`.
     - Liczby formatuje się jak w `en-US` (kropka dziesiętna). Zadania i arkusz `examAndroid` mają własne treści.
 
-16. **Wspólne udogodnienia:** `SearchDialog.jsx` (wyszukiwarka, Ctrl+K poza edytorami), `editorPrefs.js` (wielkość czcionki; każdy `monacoSetup.js` woła `connectEditors`), atrybut `data-syntax` na `<html>` (wyłączone kolorowanie), „Wróć do mojego kodu” (`replaced` w `App.jsx`), `useSplit.js` (klucz `programming-lab-split`), `useModal` w `WorkspaceComponents.jsx` (fokus w oknach dialogowych; użyj go w każdym nowym oknie).
+16. **Przewijanie:** Bootstrap włącza płynne przewijanie strony, więc przy zmianie widoku podawaj `behavior: 'instant'` (`toTop` w `App.jsx`).
+17. **Wspólne udogodnienia:** `SearchDialog.jsx` (wyszukiwarka, Ctrl+K poza edytorami), `editorPrefs.js` (wielkość czcionki; każdy `monacoSetup.js` woła `connectEditors`), atrybut `data-syntax` na `<html>` (wyłączone kolorowanie), „Wróć do mojego kodu” (`replaced` w `App.jsx`), `useSplit.js` (klucz `programming-lab-split`), `useModal` w `WorkspaceComponents.jsx` (fokus w oknach dialogowych; użyj go w każdym nowym oknie).
 
 ## Wskazówki przy zmianach
 

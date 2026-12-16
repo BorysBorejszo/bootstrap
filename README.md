@@ -76,7 +76,7 @@ Można też zbudować własną bazę z pytań serwisu [zawodowe.edu.pl](https://
 
 Bazę ze strony [Pracownia INF.04](https://pracownia-inf04-929.naturafit.workers.dev/) (około 900 pytań z wyjaśnieniami) wczytuje się w panelu „Dodaj całą bazę Pracownia INF.04” z dwóch plików zapisanych z tej strony: `api/catalog` i `bank.js`. Po włożeniu obu plików do folderu `pytania` baza jest dostępna od razu dla każdego, kto uruchomi aplikację, także po `npm run build`. Strona łączy pytania kilku serwisów i nie podaje licencji, dlatego repozytorium ich nie zawiera. Nie wysyłaj tych plików do publicznego repozytorium.
 
-Próbny arkusz pokazuje plan 180 minut i ostrzega, gdy jedna część zajmuje za dużo czasu. Po zakończeniu można ocenić według listy to, czego aplikacja nie sprawdzi sama. Arkusz liczy punkty za spełnione warunki i komentarze w kodzie. Próg wynosi 75%, jak na egzaminie, ale to własna punktacja aplikacji, a nie zasady oceniania CKE.
+Próbny arkusz pokazuje plan 180 minut i ostrzega, gdy jedna część zajmuje za dużo czasu. Po zakończeniu można ocenić według listy to, czego aplikacja nie sprawdzi sama. Na koniec program w Pythonie sprawdza się sam, nawet bez kliknięcia „Sprawdź”, a przy każdej części można zobaczyć wzorcowe rozwiązanie. Arkusz liczy punkty za spełnione warunki i komentarze w kodzie. Próg wynosi 75%, jak na egzaminie, ale to własna punktacja aplikacji, a nie zasady oceniania CKE.
 
 **Własny arkusz** składa się z wybranych części: konsola, testy, aplikacja z interfejsem i dokumentacja. Każde zadanie można wskazać albo wylosować, a czas ustala się według części. Zadania mają tu osobny kod, więc wcześniejsze rozwiązania nie podpowiadają.
 
@@ -104,7 +104,7 @@ Każde zadanie ma podpowiedź i wzorcowe rozwiązanie. Przycisk ↺ przywraca po
 
 ## Wyszukiwanie i ustawienia
 
-- **Szukaj** (Ctrl+K poza edytorem) znajduje zadania i lekcje ze wszystkich kursów.
+- **Szukaj** (Ctrl+K poza edytorem) znajduje zadania i lekcje ze wszystkich kursów, a także ściągi, szablony, ćwiczenia i pojęcia ze słownika.
 - W **Ustawieniach** są motyw, podpowiedzi, kolorowanie składni i wielkość czcionki wszystkich edytorów.
 - Po wstawieniu rozwiązania przycisk **Wróć do mojego kodu** przywraca Twoją wersję, dopóki nie przejdziesz do innego zadania. W kursach Python i Django wstawienie cofa Ctrl+Z w edytorze.
 

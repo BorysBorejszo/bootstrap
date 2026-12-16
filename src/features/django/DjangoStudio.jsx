@@ -77,7 +77,7 @@ function SearchEverywhere({ entries, close }) {
   </div></div>
 }
 
-export default function DjangoStudio({ track, item, mode, itemIndex, itemList, categoryTitle, code, updateCode, passed, markCompleted, report, autocompleteEnabled = true, syntaxEnabled = true }) {
+export default function DjangoStudio({ track, item, mode, itemIndex, itemList, categoryTitle, code, updateCode, passed, markCompleted, report, inExam = false, autocompleteEnabled = true, syntaxEnabled = true }) {
   // Kurs Python to to samo środowisko bez serwera, przeglądarki i bazy danych.
   const plain = item.kind === 'python'
   const projectName = plain ? 'projekt' : 'mysite'
@@ -779,7 +779,7 @@ export default function DjangoStudio({ track, item, mode, itemIndex, itemList, c
                     {mode === 'study' && <><p>{item.explanation}</p>{item.steps && <><h2>Wypróbuj</h2><ol>{item.steps.map((step) => <li key={step}>{step}</li>)}</ol></>}<p className="ds-task-tip">{item.hint}</p></>}
                     {!plain && item.kind && <p className="ds-task-tip">Konta w bazie: <code>admin</code> / <code>admin</code> oraz <code>ola</code> / <code>ola</code>.</p>}
                     {track === 'python' && mode === 'tasks' && <p className="ds-task-tip">Materiały: {pythonSources.map(([label, url], index) => <React.Fragment key={url}>{index > 0 && ', '}<a href={url} target="_blank" rel="noreferrer">{label}</a></React.Fragment>)}.</p>}
-                    {mode === 'tasks' && <><div className="ds-task-actions"><button type="button" className="ds-primary" onClick={check} disabled={!ready || Boolean(busy)}>{results?.pending ? 'Sprawdzam…' : 'Sprawdź'}</button><button type="button" onClick={() => setSolution(!solution)} aria-expanded={solution}>{solution ? 'Ukryj rozwiązanie' : 'Pokaż rozwiązanie'}</button><button type="button" className="ds-tool" onClick={resetProject} disabled={Boolean(busy) || python.status === 'loading'} title="Przywróć projekt" aria-label="Przywróć projekt"><Icon name="reset" /></button></div>
+                    {mode === 'tasks' && <><div className="ds-task-actions"><button type="button" className="ds-primary" onClick={check} disabled={!ready || Boolean(busy)}>{results?.pending ? 'Sprawdzam…' : 'Sprawdź'}</button>{!inExam && <button type="button" onClick={() => setSolution(!solution)} aria-expanded={solution}>{solution ? 'Ukryj rozwiązanie' : 'Pokaż rozwiązanie'}</button>}<button type="button" className="ds-tool" onClick={resetProject} disabled={Boolean(busy) || python.status === 'loading'} title="Przywróć projekt" aria-label="Przywróć projekt"><Icon name="reset" /></button></div>
                       <div aria-live="polite">{results && !results.pending && <div ref={resultsRef} className={`ds-results ${results.stale ? 'ds-results-stale' : ''}`}>
                         <strong className={results.error || results.results.some((entry) => !entry.ok) ? 'ds-fail' : 'ds-ok'}>{results.error ? 'Projekt nie uruchamia się' : results.results.every((entry) => entry.ok) ? 'Zadanie zaliczone!' : `Spełnione warunki: ${results.results.filter((entry) => entry.ok).length} z ${results.results.length}`}</strong>
                         {results.stale && <small>Kod zmienił się od ostatniego sprawdzenia.</small>}

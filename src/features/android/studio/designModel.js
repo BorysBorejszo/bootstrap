@@ -2,7 +2,7 @@
 import { api } from './apiIndex.js'
 import { LayoutEngine, roughText } from './androidLayout.js'
 import { ProjectResources, attrOf, parseXml, readManifest } from './resources.js'
-import { InflateError, applyAttribute, attach, inflate, initView, viewClassName } from './views.js'
+import { InflateError, applyAttribute, attach, inflate, initView } from './views.js'
 import { ATTRIBUTES, isContainerTag, isKind, prefixOf, shortTag, tagInfo } from './layoutInfo.js'
 import { encodeXml, insertEdit as insertXaml, pathOf } from '../../wpf/studio/xaml.js'
 

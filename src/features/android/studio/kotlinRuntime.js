@@ -1,7 +1,7 @@
 // Interpreter Kotlina na generatorach. Dzięki nim program można zatrzymać na punkcie przerwania, uśpić (delay, sleep) i przerwać po przekroczeniu czasu.
 import { parseExpression } from './kotlinParser.js'
-import { simpleName, runtimeIndex } from './apiIndex.js'
-import { Builder, Chr, ClassRef, Dbl, KArray, KEntry, KFun, KList, KMap, KRange, KSet, KtThrow, Obj, UNIT, UNSET, chr, dbl, flt, identity, isNumber, num, rangeValues, realText, stringHash, toLong } from './values.js'
+import { runtimeIndex } from './apiIndex.js'
+import { Builder, Chr, ClassRef, Dbl, KArray, KEntry, KFun, KList, KMap, KRange, KSet, KtThrow, Obj, UNIT, UNSET, chr, dbl, flt, identity, isNumber, num, rangeValues, realText, stringHash } from './values.js'
 import { EXT, FUN, NATIVE, PROP } from './kotlinLibrary.js'
 
 class Ret { constructor(token, value) { this.token = token; this.value = value } }

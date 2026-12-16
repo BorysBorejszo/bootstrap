@@ -84,7 +84,7 @@ export function ExamTools({ track, completed, open, openWritten }) {
     <h2 id="home-tools-title">Przygotowanie do egzaminu</h2>
     <p>{waiting ? 'Wczytywanie bazy pytań…' : `Pytania z bazy: ${source.name}, ${source.questions.length}.`}</p>
     <div className="home-tool-groups">{groups.map(([title, list]) => <div key={title}><h3>{title}</h3><ul>{list.map(([name, text, run]) => <li key={name}><button type="button" onClick={run}><strong>{name}</strong><span>{text}</span></button></li>)}</ul></div>)}</div>
-    <div className="home-links"><h3>Ściągi</h3><div>{sheets.map((sheet) => <button type="button" key={sheet.id} onClick={(event) => { store('sciaga', sheet.id); openWritten(studyPage('sciagi'), event) }}>{sheet.title}</button>)}</div>
+    <div className="home-links"><h3>Ściągi</h3><div>{sheets.map((sheet) => <button type="button" key={sheet.id} onClick={page('sciagi', sheet.id)}>{sheet.title}</button>)}</div>
       <h3>Szablony</h3><div>{templates.map((template) => <button type="button" key={template.id} onClick={page('dokumenty', template.id)}>{template.title}</button>)}</div></div>
   </section>
 }

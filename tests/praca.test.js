@@ -129,3 +129,29 @@ test('wczytany program C# działa także w zapisie bez klasy Program', async () 
   const endless = await runConsole(project('csharp', { 'Program.cs': 'while (true) { }' }), 'Program.cs', [])
   assert.match(endless.problem, /zbyt długo/)
 })
+
+test('projekty z szablonów Visual Studio i Android Studio nie dostają fałszywych błędów', async () => {
+  const namespaces = 'xmlns="http://schemas.microsoft.com/dotnet/2021/maui" xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"'
+  const maui = {
+    'M/M.csproj': '', 'M/AppShell.xaml': '<Shell/>', 'M/Platforms/Android/MainActivity.cs': 'public class MainActivity : MauiAppCompatActivity { }',
+    'M/Resources/Styles/Colors.xaml': '<ResourceDictionary><Color x:Key="Primary">#512BD4</Color></ResourceDictionary>', 'M/Resources/Styles/Styles.xaml': '<ResourceDictionary><Style TargetType="Label" x:Key="Headline" /></ResourceDictionary>',
+    'M/MainPage.xaml': `<ContentPage ${namespaces} x:Class="M.MainPage"><VerticalStackLayout><Label x:Name="Opis" Text="Start" TextColor="{StaticResource Primary}" Style="{StaticResource Headline}" /><Button Text="Klik" Clicked="Klik" /></VerticalStackLayout></ContentPage>`,
+    'M/MainPage.xaml.cs': 'namespace M;\npublic partial class MainPage : ContentPage\n{\n    public MainPage() { InitializeComponent(); }\n    private void Klik(object? sender, EventArgs e)\n    {\n        Opis.Text = "Koniec";\n        SemanticScreenReader.Announce(Opis.Text);\n    }\n}',
+  }
+  const ns = 'xmlns:android="http://schemas.android.com/apk/res/android"'
+  const main = 'A/app/src/main/'
+  const android = {
+    [`${main}AndroidManifest.xml`]: `<manifest ${ns}><application android:icon="@mipmap/ic_launcher" android:label="@string/app_name"><activity android:name=".MainActivity" android:exported="true"><intent-filter><action android:name="android.intent.action.MAIN" /><category android:name="android.intent.category.LAUNCHER" /></intent-filter></activity></application></manifest>`,
+    [`${main}res/mipmap-anydpi/ic_launcher.xml`]: `<adaptive-icon ${ns}><background android:drawable="@drawable/brak" /></adaptive-icon>`, [`${main}res/drawable/kot.png`]: png(40, 40),
+    [`${main}res/layout/activity_main.xml`]: `<LinearLayout ${ns} android:layout_width="match_parent" android:layout_height="match_parent"><ImageView android:id="@+id/obraz" android:layout_width="90dp" android:layout_height="90dp" android:src="@drawable/kot" /></LinearLayout>`,
+    [`${main}java/com/example/moja/MainActivity.kt`]: 'package com.example.moja\n\nimport android.os.Bundle\nimport androidx.appcompat.app.AppCompatActivity\n\nclass MainActivity : AppCompatActivity() {\n    override fun onCreate(savedInstanceState: Bundle?) {\n        super.onCreate(savedInstanceState)\n        setContentView(R.layout.activity_main)\n    }\n}',
+    'A/app/src/androidTest/java/com/example/moja/ExampleTest.kt': 'import org.junit.Test',
+  }
+  for (const files of [maui, android]) {
+    const projects = findProjects((await collect(Object.entries(files).map(([name, content]) => source(name, content)))).files)
+    assert.equal(projects.length, 1)
+    const result = await inspect(projects[0])
+    assert.deepEqual(result.errors, [])
+    assert.equal(result.controls.length, 1)
+  }
+})

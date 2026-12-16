@@ -17,12 +17,24 @@ export function completeSharp(text) {
   return `${usings}${text.slice(0, start)}class Program { static void Main(string[] args) { ${body}\n} } ${type ? rest.slice(type.index) : ''}`
 }
 const flat = (project) => project.files.map((file) => ({ name: base(file.name), content: file.name.endsWith('.cs') ? completeSharp(file.text) : file.text }))
+const PIXEL = 'data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw=='
 const listed = (name, type) => ({ name: name || 'bez nazwy', type })
+
+// Nowy projekt MAUI korzysta z gotowych stylów i czytnika ekranu. Symulacja ich nie ma, a na działanie strony nie wpływają.
+function simplifyMaui(files, all) {
+  const colors = new Map(all.flatMap((file) => [...file.content.matchAll(/<Color\s+x:Key="([^"]+)"\s*>\s*([^<\s]+)\s*<\/Color>/g)].map((match) => [match[1], match[2]])))
+  const styles = new Set(['Headline', 'SubHeadline', ...all.flatMap((file) => [...file.content.matchAll(/<Style\b[^>]*x:Key="([^"]+)"/g)].map((match) => match[1]))])
+  return files.map((file) => file.name.endsWith('.xaml')
+    ? { ...file, content: file.content.replace(/\sStyle="\{StaticResource ([^}]+)\}"/g, (text, key) => styles.has(key.trim()) && !file.content.includes(`x:Key="${key.trim()}"`) ? '' : text).replace(/\{StaticResource ([^}]+)\}/g, (text, key) => colors.get(key.trim()) || text) }
+    : { ...file, content: file.content.replace(/SemanticScreenReader\.(?:Default\.)?Announce\([^;]*\);/g, '') })
+}
 
 async function desktop(project, kind) {
   const [{ launch, plain }, { analyzeProject }, { mauiDialect }] = await Promise.all([import('../../features/maui/harness.js'), import('../../features/wpf/studio/analysis.js'), import('../../features/maui/types.js')])
   // Pliki startowe projektu (App, AppShell, MauiProgram) nie mają odpowiednika w symulacji.
-  const files = flat(project).filter((file) => !/^(App|AppShell|MauiProgram|AssemblyInfo|GlobalUsings)\b/.test(file.name))
+  const all = flat(project)
+  const own = all.filter((file) => !/^(App|AppShell|MauiProgram|AssemblyInfo|GlobalUsings|Styles|Colors)\b/.test(file.name))
+  const files = kind === 'maui' ? simplifyMaui(own, all) : own
   const main = files.find((file) => kind === 'maui' ? file.name === 'MainPage.xaml' : file.name === 'MainWindow.xaml')
   if (!main) return { errors: [{ place: '', message: `Aplikacja szuka pliku ${kind === 'maui' ? 'MainPage' : 'MainWindow'}.xaml, a w projekcie go nie ma.` }] }
   const errors = problemsOf(analyzeProject(files, kind === 'maui' ? mauiDialect : null).problems, files)
@@ -41,11 +53,13 @@ async function android(project) {
   const own = {}
   for (const file of project.files) {
     const path = /(?:^|\/)src\/main\/(.+)$/.exec(file.name)?.[1]
-    if (/(?:^|\/)src\/(test|androidTest)\//.test(file.name)) continue
+    if (/\/res\/mipmap[^/]*\//.test(file.name)) continue
     const main = MANIFEST.slice(0, MANIFEST.lastIndexOf('/') + 1)
     if (path) own[main + path.replace(/^kotlin\//, 'java/')] = file.text
     else own[file.name.endsWith('.kt') ? `${JAVA}com/example/aplikacja/${base(file.name)}` : `${RES}${/^activity_|^item_|^fragment_/.test(base(file.name)) ? 'layout' : 'values'}/${base(file.name)}`] = file.text
   }
+  // Obrazy liczą się tylko z nazwy, bo układ sprawdza, czy zasób istnieje.
+  for (const name of project.images || []) { const path = /(?:^|\/)src\/main\/(res\/drawable[^/]*\/[^/]+)$/.exec(name)?.[1]; if (path) own[RES.replace(/res\/$/, '') + path] = PIXEL }
   // Z szablonu bierzemy tylko zasoby i manifest, których brakuje. Ekran startowy szablonu zastąpiłby kod ucznia.
   const files = { ...Object.fromEntries(Object.entries(BASE_FILES).filter(([name]) => !name.endsWith('.kt') && !name.startsWith(`${RES}layout/`))), ...own }
   const list = asList(files)
@@ -72,6 +86,7 @@ async function react(project) {
 
 async function csharp(project) {
   const { analyzeProject } = await import('../../features/wpf/studio/analysis.js')
+  if (project.files.some((file) => /\[(TestMethod|Fact|Test)\]/.test(file.text))) return { errors: [], note: 'To projekt z testami. Uruchom go w Visual Studio: Test, Uruchom wszystkie testy.' }
   const files = flat(project)
   return { errors: problemsOf(analyzeProject(files).problems, files), runnable: files.filter((file) => /\bstatic\s+(?:async\s+)?(?:void|int|Task)\s+Main\s*\(/.test(file.content)).map((file) => file.name).slice(0, 1) }
 }

@@ -1,5 +1,5 @@
 // Biblioteka standardowa Kotlina: działanie funkcji opisanych w apiKotlin.js.
-import { Builder, Chr, Dbl, FormatError, KArray, KEntry, KFun, KList, KMap, KRange, KSet, KtThrow, Obj, UNIT, chr, dbl, flt, format, fixed, num, realText, separators, toInt, toLong } from './values.js'
+import { Builder, Chr, Dbl, FormatError, KArray, KEntry, KFun, KList, KMap, KRange, KSet, KtThrow, Obj, UNIT, chr, dbl, flt, format, fixed, num, separators, toInt, toLong } from './values.js'
 
 const list = (a, mutable = false) => new KList(a, mutable)
 const real = (value) => dbl(value)

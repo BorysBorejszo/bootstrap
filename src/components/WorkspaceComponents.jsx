@@ -171,7 +171,7 @@ export function SolutionDialog({ item, files, insert, close }) {
     <header><div><h2 id="solution-title">Rozwiązanie: {item.title}</h2><p>To jeden z możliwych sposobów.</p></div><button className="solution-close" autoFocus onClick={close} aria-label="Zamknij rozwiązanie">×</button></header>
     {files.length > 1 && <div className="solution-files" role="tablist">{files.map(([file], position) => <button type="button" role="tab" key={file} aria-selected={position === index} onClick={() => setIndex(position)}>{file}</button>)}</div>}
     <pre tabIndex={0} aria-label={name}><code>{text}</code></pre>
-    <footer><button type="button" onClick={copy}>{copied ? 'Skopiowano' : 'Kopiuj'}</button><button type="button" className="confirm-primary" onClick={insert}>Wstaw do edytora</button></footer>
+    <footer><button type="button" onClick={copy}>{copied ? 'Skopiowano' : 'Kopiuj'}</button>{insert && <button type="button" className="confirm-primary" onClick={insert}>Wstaw do edytora</button>}</footer>
   </section></div>
 }
 
