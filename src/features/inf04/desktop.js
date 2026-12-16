@@ -1,5 +1,5 @@
 // Aplikacja desktopowa na egzaminie INF.04: WPF. Warunki uruchamiają okno ucznia i obsługują jego kontrolki.
-const CS = (usings, body) => `using System;\n${usings.map((name) => `using ${name};\n`).join('')}
+export const CS = (usings, body) => `using System;\n${usings.map((name) => `using ${name};\n`).join('')}
 namespace WpfCourse;
 
 public partial class MainWindow : Window
@@ -7,8 +7,8 @@ public partial class MainWindow : Window
 ${body.trim().split('\n').map((line) => line ? `    ${line}` : '').join('\n')}
 }
 `
-const START = 'public MainWindow()\n{\n    InitializeComponent();\n}'
-const xaml = (attributes, body) => `<Window x:Class="WpfCourse.MainWindow"
+export const START = 'public MainWindow()\n{\n    InitializeComponent();\n}'
+export const xaml = (attributes, body) => `<Window x:Class="WpfCourse.MainWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         ${attributes}>

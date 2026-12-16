@@ -46,7 +46,7 @@ const CATEGORIES = [
   ['Wygląd', /^(Opacity|Visibility|BorderThickness|CornerRadius|StrokeThickness|Radius|Effect|Window(Style|State)|ResizeMode|AllowsTransparency|Stretch)/],
   ['Typowe', /^(Content|Text|Header|Title|IsEnabled|IsChecked|IsReadOnly|Value|Minimum|Maximum|ToolTip|Cursor|Source|Items?|ItemsSource|SelectedIndex|IsDefault|IsCancel|GroupName|MaxLength|AcceptsReturn|Password|DisplayMemberPath|SelectionMode|WindowStartupLocation|AutoGenerateColumns|Icon|Command|IsExpanded|Points|Data|X1|Y1|X2|Y2|Tag|SelectedDate|IsEditable|TabIndex|IsIndeterminate|TickFrequency|IsSnapToTickEnabled|ClickMode|Topmost|ShowInTaskbar)$/],
 ]
-const HIDDEN = new Set(['Name', 'OpacityMask', 'ActualWidth', 'ActualHeight', 'Children', 'Parent', 'Items', 'Inlines', 'IsMouseOver', 'IsFocused', 'IsVisible', 'RowDefinitions', 'ColumnDefinitions', 'Resources', 'Triggers', 'TemplatedParent', 'SelectedItems', 'HasItems', 'HasContent', 'IsPressed', 'Child', 'Document', 'InputBindings', 'CommandBindings', 'LineCount', 'SelectedText', 'SelectionStart', 'SelectionLength', 'CaretIndex', 'IsItemsHost', 'IsActive', 'DialogResult', 'Owner'])
+const HIDDEN = new Set(['Name', 'OpacityMask', 'ActualWidth', 'ActualHeight', 'Children', 'Parent', 'Items', 'Inlines', 'IsMouseOver', 'IsFocused', 'IsVisible', 'IsLoaded', 'RowDefinitions', 'ColumnDefinitions', 'Resources', 'Triggers', 'TemplatedParent', 'SelectedItems', 'HasItems', 'HasContent', 'IsPressed', 'Child', 'Document', 'InputBindings', 'CommandBindings', 'LineCount', 'SelectedText', 'SelectionStart', 'SelectionLength', 'CaretIndex', 'IsItemsHost', 'IsActive', 'DialogResult', 'Owner'])
 
 function PropertyEditor({ name, type, value, onChange }) {
   const [draft, setDraft] = useState(value ?? '')

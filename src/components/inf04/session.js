@@ -1,16 +1,31 @@
-// Zapis podejścia do testu lub próbnego egzaminu, żeby odświeżenie strony nie zerowało czasu ani odpowiedzi.
-import { useCallback, useEffect, useState } from 'react'
+// Zapis podejść, historii i ustawień nauki, żeby odświeżenie strony nie zerowało czasu ani odpowiedzi.
+import { useCallback, useEffect, useMemo, useState, useSyncExternalStore } from 'react'
+import { emptyDays, logDay } from '../../features/inf04/study.js'
 
+const CHANGE = 'lab-store'
 const key = (id) => `programming-lab-exam-${id}`
-export function useSession(id) {
-  const [session, setSession] = useState(() => { try { return JSON.parse(localStorage.getItem(key(id))) } catch { return null } })
-  const save = useCallback((next) => setSession((current) => {
-    const value = typeof next === 'function' ? next(current) : next
-    try { if (value) localStorage.setItem(key(id), JSON.stringify(value)); else localStorage.removeItem(key(id)) } catch { /* Podejście zostaje w pamięci do zamknięcia karty. */ }
-    return value
-  }), [id])
-  return [session, save]
+// Gdy przeglądarka odmówi zapisu, wartość zostaje w pamięci do zamknięcia karty.
+const memory = new Map()
+const rawOf = (id) => { if (memory.has(id)) return memory.get(id); try { return localStorage.getItem(key(id)) } catch { return null } }
+const parse = (raw) => { try { return JSON.parse(raw) } catch { return null } }
+export function store(id, next) {
+  const before = rawOf(id)
+  const value = typeof next === 'function' ? next(parse(before)) : next
+  const raw = value ? JSON.stringify(value) : null
+  if (raw === before) return
+  try { if (raw) localStorage.setItem(key(id), raw); else localStorage.removeItem(key(id)); memory.delete(id) } catch { memory.set(id, raw) }
+  window.dispatchEvent(new Event(CHANGE))
 }
+const subscribe = (listen) => { window.addEventListener(CHANGE, listen); window.addEventListener('storage', listen); return () => { window.removeEventListener(CHANGE, listen); window.removeEventListener('storage', listen) } }
+// Wszystkie miejsca, które czytają ten sam zapis, odświeżają się razem, także w innych kartach.
+export function useSession(id) {
+  const raw = useSyncExternalStore(subscribe, () => rawOf(id))
+  return [useMemo(() => parse(raw), [raw]), useCallback((next) => store(id, next), [id])]
+}
+
+// Punkty do celu dziennego. done to ukończona pozycja; ta sama nie liczy się drugi raz tego samego dnia.
+export const logPoints = (points, done = null) => { if (points > 0) store('dni', (state) => logDay(state?.days ? state : emptyDays, points, done)) }
+export const useDays = () => { const [state, save] = useSession('dni'); return [state?.days ? state : emptyDays, save] }
 
 // Sekundy do końca albo 0. Liczone od godziny rozpoczęcia, więc działa też po odświeżeniu.
 export function useCountdown(startedAt, minutes, active) {

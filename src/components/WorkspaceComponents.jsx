@@ -1,11 +1,13 @@
-import React, { useEffect, useRef, useState, useId } from 'react'
+import React, { lazy, Suspense, useEffect, useRef, useState, useId } from 'react'
 import { strongerHints } from '../hints.js'
 import { isExamCategory } from '../features/inf04/index.js'
+import { useSession } from './inf04/session.js'
 import { FONT_SIZES } from './editorPrefs.js'
 
+const LessonQuiz = lazy(() => import('./inf04/LessonQuiz.jsx'))
 const GEAR = 'M12 8.5a3.5 3.5 0 1 0 0 7 3.5 3.5 0 0 0 0-7Zm7.4 6.5.1.1a1.8 1.8 0 1 1-2.5 2.5l-.1-.1a1.8 1.8 0 0 0-3 .9v.2a1.8 1.8 0 1 1-3.6 0v-.2a1.8 1.8 0 0 0-3-.9l-.1.1a1.8 1.8 0 1 1-2.5-2.5l.1-.1a1.8 1.8 0 0 0-.9-3H3.700a1.8 1.8 0 1 1 0-3.600h.2a1.8 1.8 0 0 0 .9-3l-.1-.1a1.8 1.8 0 1 1 2.5-2.500l.1.1a1.8 1.8 0 0 0 3-.9v-.2a1.8 1.8 0 1 1 3.6 0v.2a1.8 1.8 0 0 0 3 .9l.1-.1a1.8 1.8 0 1 1 2.5 2.500l-.1.1a1.8 1.8 0 0 0 .9 3h.2a1.8 1.8 0 1 1 0 3.600h-.2a1.8 1.8 0 0 0-.9 3Z'
 
-function useEscape(close, active = true) {
+export function useEscape(close, active = true) {
   const action = useRef(close)
   action.current = close
   useEffect(() => {
@@ -106,6 +108,9 @@ export function WorkspaceTopbar({ track, course, item, itemIndex, itemList, sett
 
 export function LearningSidebar({ open, setOpen, track, mode, openMode, category, categories, itemsIn, item, completed, openItem, trackProgress, goHome }) {
   const path = trackProgress.find((entry) => entry.id === track)
+  const [quizzes] = useSession('lekcje')
+  // Lekcja jest zaliczona po dwóch dobrych odpowiedziach w quizie.
+  const isDone = (entry) => mode === 'tasks' ? completed.includes(entry.id) : quizzes?.[entry.id] >= 2
   const panel = useRef(null)
   useEscape(() => setOpen(false), open)
   useEffect(() => { if (open) panel.current?.querySelector('.sidebar-lessons .sidebar-selected')?.scrollIntoView({ block: 'nearest' }) }, [open, item])
@@ -122,19 +127,19 @@ export function LearningSidebar({ open, setOpen, track, mode, openMode, category
       {categories.length > 1 && <>
         <div className="sidebar-section-label">KATEGORIE</div>
         <nav className="sidebar-categories" aria-label={mode === 'tasks' ? 'Kategorie zadań' : 'Kategorie lekcji'}>
-          {categories.map((entry, position) => { const items = itemsIn(entry.id); const done = items.filter((task) => completed.includes(task.id)).length; const exam = isExamCategory(entry.id); return <React.Fragment key={entry.id}>{exam && !isExamCategory(categories[position - 1]?.id || '') && <div className="sidebar-section-label sidebar-exam-label">EGZAMIN INF.04</div>}<button className={entry === category ? 'sidebar-selected' : ''} onClick={() => openItem(items.find((task) => mode === 'tasks' && !completed.includes(task.id)) || items[0])}><span>{exam ? entry.title.replace(/^INF\.04: (.)/, (_, letter) => letter.toUpperCase()) : entry.title}</span><small>{mode === 'tasks' ? `${done}/${items.length}` : items.length}</small></button></React.Fragment> })}
+          {categories.map((entry, position) => { const items = itemsIn(entry.id); const done = items.filter(isDone).length; const exam = isExamCategory(entry.id); return <React.Fragment key={entry.id}>{exam && !isExamCategory(categories[position - 1]?.id || '') && <div className="sidebar-section-label sidebar-exam-label">EGZAMIN INF.04</div>}<button className={entry === category ? 'sidebar-selected' : ''} onClick={() => openItem(items.find((entry) => !isDone(entry)) || items[0])}><span>{exam ? entry.title.replace(/^INF\.04: (.)/, (_, letter) => letter.toUpperCase()) : entry.title}</span><small>{done}/{items.length}</small></button></React.Fragment> })}
         </nav>
       </>}
       <div className="sidebar-section-label">{mode === 'tasks' ? 'ZADANIA' : 'LEKCJE'}</div>
       <nav className="sidebar-lessons" aria-label={mode === 'tasks' ? 'Lista zadań' : 'Lista lekcji'}>
-        {itemsIn(category.id).map((entry, index) => <button key={entry.id} className={entry === item ? 'sidebar-selected' : ''} aria-current={entry === item ? 'page' : undefined} onClick={() => openItem(entry)}><span className="sidebar-lesson-number">{mode === 'tasks' && completed.includes(entry.id) ? '✓' : String(index + 1).padStart(2, '0')}</span><span className="sidebar-lesson-name">{entry.title}</span></button>)}
+        {itemsIn(category.id).map((entry, index) => <button key={entry.id} className={entry === item ? 'sidebar-selected' : ''} aria-current={entry === item ? 'page' : undefined} onClick={() => openItem(entry)}><span className="sidebar-lesson-number">{isDone(entry) ? '✓' : String(index + 1).padStart(2, '0')}</span><span className="sidebar-lesson-name">{entry.title}</span></button>)}
       </nav>
     </aside>
   </>
 }
 
 export function LessonBrief({ mode, track, itemIndex, itemList, categoryTitle, item, taskDescriptionOpen, setTaskDescriptionOpen, passed, compileError }) {
-  const name = { react: 'React', wpf: 'WPF', android: 'Android', maui: '.NET MAUI', csharp: 'C#', quiz: 'Część pisemna', article: 'Do czytania', exam: 'Część praktyczna' }[track] || 'Bootstrap'
+  const name = { react: 'React', wpf: 'WPF', android: 'Android', maui: '.NET MAUI', csharp: 'C#', quiz: 'Część pisemna', article: 'Do czytania', exam: 'Część praktyczna', submit: 'Symulacja' }[track] || 'Bootstrap'
   const tasks = mode === 'tasks'
   return <section className={`lesson-brief ${tasks && !taskDescriptionOpen ? 'lesson-brief-collapsed' : ''}`}>
     <div className="lesson-brief-copy"><div className="brief-eyebrow">{tasks ? `Zadanie ${itemIndex + 1} z ${itemList.length}` : `Lekcja ${itemIndex + 1} z ${itemList.length}`} · {name}{tasks ? ` · ${categoryTitle}` : ''} · {item.level}</div>
@@ -173,6 +178,8 @@ export function SolutionDialog({ item, files, insert, close }) {
 const BULB = 'M9 18h6M10 21h4m-2-19a7 7 0 0 0-4 12.75c.6.4 1 1.05 1 1.75h6c0-.7.4-1.35 1-1.75A7 7 0 0 0 12 2Z'
 export function BottomBar({ course, mode, item, passed, previous, next, openItem, showSolution, undoSolution }) {
   const [level, setLevel] = useState(0)
+  const [quiz, setQuiz] = useState(false)
+  const [quizzes] = useSession('lekcje')
   const strong = item.strongHint || strongerHints[item.id]
   const tasks = mode === 'tasks'
   return <footer className="bottom-bar"><span className="bottom-path">{course.name} <i>›</i> {item.title}</span>
@@ -180,5 +187,6 @@ export function BottomBar({ course, mode, item, passed, previous, next, openItem
       <button className={`hint-toggle ${level ? 'hint-open' : ''}`} onClick={() => setLevel(level ? 0 : 1)} aria-expanded={level > 0} aria-controls="task-hint"><svg viewBox="0 0 24 24" aria-hidden="true"><path d={BULB} /></svg>Podpowiedź</button>
       {level > 0 && <span id="task-hint">{level === 2 ? <b>{strong}</b> : item.hint} {strong && <button type="button" className="hint-more" onClick={() => setLevel(level === 1 ? 2 : 1)}>{level === 1 ? 'Pokaż dokładniejszą' : 'Pokaż pierwszą'}</button>}</span>}
     </div> : <span className="bottom-hint">{item.hint}</span>}
-    <div className="bottom-controls">{undoSolution && <button onClick={undoSolution} title="Przywraca kod sprzed wstawienia rozwiązania">Wróć do mojego kodu</button>}{showSolution && <button className="solution-trigger" onClick={showSolution}>Pokaż rozwiązanie</button>}<button onClick={() => openItem(previous)} disabled={!previous}>← Poprzednie</button><button className="next-task" onClick={() => openItem(next)} disabled={!next} title={next ? next.title : 'To ostatnia pozycja w kursie'}>{tasks ? passed ? 'Następne zadanie' : 'Pomiń zadanie' : 'Następna lekcja'} →</button></div></footer>
+    {quiz && <Suspense fallback={null}><LessonQuiz lesson={item} close={() => setQuiz(false)} /></Suspense>}
+    <div className="bottom-controls">{!tasks && <button type="button" className="lesson-quiz-button" onClick={() => setQuiz(true)}>Sprawdź się{quizzes?.[item.id] !== undefined && <b className={quizzes[item.id] >= 2 ? 'quiz-ok' : ''}>{quizzes[item.id]}/3</b>}</button>}{undoSolution && <button onClick={undoSolution} title="Przywraca kod sprzed wstawienia rozwiązania">Wróć do mojego kodu</button>}{showSolution && <button className="solution-trigger" onClick={showSolution}>Pokaż rozwiązanie</button>}<button onClick={() => openItem(previous)} disabled={!previous}>← Poprzednie</button><button className="next-task" onClick={() => openItem(next)} disabled={!next} title={next ? next.title : 'To ostatnia pozycja w kursie'}>{tasks ? passed ? 'Następne zadanie' : 'Pomiń zadanie' : 'Następna lekcja'} →</button></div></footer>
 }

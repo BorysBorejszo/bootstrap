@@ -28,7 +28,7 @@ Build działa. Znane ostrzeżenie: bundel `@babel/standalone` przekracza limit 5
 - `src/progress.js` — odczyt, zapis i kopia postępu oraz lista skrótów wycofanych kodów startowych (`RETIRED`).
 - `src/hints.js` — mocniejsze podpowiedzi Bootstrap i React.
 - `src/styles.css` — style globalne, układy kursów, motywy i komponenty interfejsu.
-- `src/components/HomePage.jsx` — strona wyboru ścieżki programowania.
+- `src/components/HomePage.jsx` i `home.css` — strona główna: pierwszy ekran (`home-classic`) z kartami kursów, a pod nim (`home-more`) mapa kategorii i zadań. Animacje przewijania są na końcu `home.css` (`animation-timeline`), bez JavaScriptu; element na samym dole strony musi kończyć animację przed końcem przewijania. Panel „Dzisiaj” i lista narzędzi są w `inf04/WrittenExamCard.jsx`. Nową funkcję dopisz do tej listy.
 - `src/components/WorkspaceComponents.jsx` — elementy wspólne: pasek górny, ustawienia, sidebar, treść zadania, lista wymagań, okna i dolny pasek.
 - `src/components/jsx/` — stanowisko Bootstrap i React: `compile.js` (Babel, ochrona przed nieskończoną pętlą), `Preview.jsx` (ramka z własnym Bootstrapem), `CodeEditor.jsx`, `checks.js` i `bootstrapChecks.js`.
 - `src/features/bootstrap/`, `src/features/react/`, `src/features/python/` — dane lekcji i zadań; `react/checks.js` i `python/checks.js` zawierają warunki zaliczenia.
@@ -38,6 +38,8 @@ Build działa. Znane ostrzeżenie: bundel `@babel/standalone` przekracza limit 5
 - W folderze kursu `tasks.js` przechowuje zadania i kategorie, a `lessons.js` lekcje.
 - `tests/course-data.test.js` — sprawdzenia kompletności, kategorii i identyfikatorów zadań oraz lekcji.
 - `tests/inf04.test.js` — kod startowy i rozwiązania zadań INF.04 (Python, C#, WPF, MAUI), pytania i punktacja. Zadania React z tej ścieżki trzeba sprawdzić w przeglądarce.
+- `tests/nauka.test.js` — powtórki, raport, plan, fiszki, quizy po lekcjach, oddawanie pracy, szablony i wydruk (ułamek sekundy).
+- `tests/praca.test.js` — własny arkusz praktyczny i sprawdzanie pracy z dysku.
 - `tests/wpf-studio.test.js` — testy interpretera C#, XAML, debuggera i wtyczki .NET.
 - `tests/python-course.test.js` — to samo dla zadań i lekcji Python (kilka sekund).
 - `tests/django-course.test.js` — uruchamia Django w Pyodide: kod startowy każdego zadania musi nie zaliczać, rozwiązanie musi zaliczać, a każdy projekt ma się uruchamiać.
@@ -71,10 +73,20 @@ Build działa. Znane ostrzeżenie: bundel `@babel/standalone` przekracza limit 5
     - `studio/runtime/django-5.2.20.zip` tworzy `tools/pack_django.py`; pliki Pyodide podaje `tools/vite-plugin-pyodide.js`.
 
 13. **INF.04:** `src/features/inf04/index.js` dokłada do każdego kursu te same zadania i lekcje (`withInf04`), z konsolą w Pythonie albo C# (kurs WPF). Wspólne obiekty mają te same id, więc zaliczenie działa we wszystkich kursach. Kategorie z przedrostkiem `inf04-` tworzą osobną grupę w sidebarze; kategoria `inf04` należy do kursu Bootstrap.
-    - Pole `workspace` zadania wybiera stanowisko niezależnie od kursu: `react`, `wpf`, `python`, `maui`, `csharp`, `quiz`, `article`, `exam`, `android` (`placeOf` w `App.jsx`).
-    - Warunki: `tests` (Python), `reactChecks` (React), `appChecks` (WPF, MAUI, C# i Android). `appChecks` dostają uruchomioną aplikację z `features/maui/harness.js` i klikają w niej kontrolki — nie sprawdzaj zapisu kodu, jeśli da się sprawdzić działanie.
+    - Pole `workspace` zadania wybiera stanowisko niezależnie od kursu: `react`, `wpf`, `python`, `maui`, `csharp`, `quiz`, `article`, `exam`, `submit`, `android` (`placeOf` w `App.jsx`).
+    - Warunki: `tests` (Python), `reactChecks` (React), `appChecks` (WPF, także zadania z `wpf/moreTasks.js`, MAUI, C# i Android). `appChecks` dostają uruchomioną aplikację z `features/maui/harness.js` i klikają w niej kontrolki — nie sprawdzaj zapisu kodu, jeśli da się sprawdzić działanie.
     - Drugi plik zadania MAUI ma szkic pod kluczem `<id>#cs`. Podejścia do testów i egzaminów są w localStorage pod `programming-lab-exam-<id>`.
     - Pytania (`theory.js` i `bank.js`) mają poprawną odpowiedź na pierwszym miejscu; kolejność miesza widok. `draw.js` losuje je według liczby wyświetleń i zapisuje historię (`programming-lab-exam-historia`). Id pytania powstaje z jego treści, więc poprawka treści zeruje jego historię. Pytania z zawodowe.edu.pl importuje sam użytkownik (`importer.js`, `ImportPanel.jsx`, klucz `programming-lab-exam-baza`); nie dodawaj ich do repozytorium. Tak samo jest z bazą Pracownia INF.04 (`parseWorkshop`, `WorkshopPanel.jsx`, id `pra-…`): strona nie podaje licencji, a plik `bank.js` odczytuj tylko przez `readConstant`, nigdy przez `eval`. Pliki tej bazy użytkownik wkłada do folderu `pytania`; `loadBundled` w `externalBank.js` dołącza je do aplikacji. Przeglądarka zapisuje katalog jako `catalog.json` albo `catalog.txt`, więc nie filtruj ich po rozszerzeniu (pomijany jest tylko `CZYTAJ.txt`). `trener.js` to cudze pytania na CC BY-SA 4.0: zachowaj nagłówek z autorami i podpis w `SourcePicker.jsx`. Tak samo `zpe.js` (CC BY-SA 3.0) i `javascript.js` (MIT). Nowe pytania z internetu dodawaj tylko wtedy, gdy ich licencja pozwala na kopiowanie. Bazę wybiera `externalBank.js`. W pytaniach z kodem podaj język, żeby dało się potwierdzić odpowiedź uruchomieniem.
+    - Strony do nauki (`/egzamin-pisemny/powtorki`, `szybko`, `fiszki`, `sciagi`, `dokumenty`, `raport`, `plan`) są wpisami z polem `page` w `writtenExams` i mają widoki w `StudyPages.jsx`. Pytania i fiszki jedno po drugim pokazuje `Runner.jsx`.
+    - Trzeci argument `openWritten(task, event, start)` uruchamia ćwiczenie od razu po wejściu (np. `ten`, `speed`, `five`, `learn`, id szablonu).
+    - Wspólny zapis to `store` i `useSession` z `components/inf04/session.js`: klucze `programming-lab-exam-…`, a wszystkie widoki odświeżają się razem. Klucze: `historia`, `fiszki`, `dni` (punkty i cel), `plan`, `lekcje` (wyniki quizów), `ustawienia`, `dzial`, `rekord`, `sciaga`, `szablony`, `oddanie`, `miejsce` (ostatnio otwarta pozycja), `strona` (kurs wybrany na stronie głównej).
+    - Historia odpowiedzi ma pola `seen`, `ok`, `good`, `box`, `due` (`answerCard` w `draw.js`). Starsze wpisy bez `due` czekają na powtórkę od razu.
+    - Działy pytań ujednolica `topics.js`. Nowa baza powinna podawać `topic` z listy `TOPICS`; inaczej dział zgaduje `classify`.
+    - Nowa lekcja wymaga trzech pytań w `lessonQuiz.js` (pilnuje tego test). Pierwsza odpowiedź jest poprawna.
+    - Punkty do celu dziennego dopisuje `logPoints`; `markCompleted` w `App.jsx` robi to samo za zadania.
+    - `customExam.js` — własny arkusz: `parts` zawiera kopie wszystkich zadań (id z przedrostkiem `arkusz-`), a `sheetOf` wybiera z nich te z podejścia. Rola części to `role`; nie używaj pola `kind`, bo zadania Pythona mają własne.
+    - `ownWork.js` (odczyt ZIP, rozpoznanie projektów, uwagi), `components/inf04/runWork.js` (uruchamianie w silnikach kursów) i `OwnWork.jsx` — sprawdzanie pracy z dysku. Plików nie zapisuj ani nie wysyłaj. Klucze: `arkusz` (ustawienia), `praca` (kryteria i oceny).
+    - `submit.js` to model wirtualnego pulpitu i warunki oddania pracy, `criteria.js` samoocena i plan czasu. Kryteria pisz własnymi słowami.
     - Egzamin pisemny i powtórka mają też własne strony `/egzamin-pisemny` i `/egzamin-pisemny/powtorka` (`WrittenExamPage.jsx`), otwierane ze strony głównej. To te same zadania co w kursach.
     - Próbny arkusz (`parts`) osadza zwykłe stanowiska i zbiera ich wyniki przez `report`; punkty liczy `inf04/exam.js`.
     - Treści zadań są własne. Nie kopiuj arkuszy CKE.

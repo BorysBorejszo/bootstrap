@@ -1,6 +1,7 @@
 // Wyszukiwarka zadań i lekcji ze wszystkich kursów (Ctrl+K).
 import React, { useDeferredValue, useEffect, useMemo, useRef, useState } from 'react'
 import { useModal } from './WorkspaceComponents.jsx'
+import { writtenExams } from '../features/inf04/index.js'
 import { categoriesOf, courses, isExamCategory, itemsOf } from '../courses.js'
 
 const plain = (text) => String(text || '').toLowerCase().replace(/ł/g, 'l').normalize('NFD').replace(/[̀-ͯ]/g, '')
@@ -17,6 +18,8 @@ function buildIndex(track) {
     const exam = isExamCategory(category.id)
     list.push({ track: id, mode, id: item.id, title: item.title, note: `${exam ? '' : `${courses[id].name} · `}${mode === 'study' ? 'lekcja · ' : ''}${category.title}`, level: item.level, own: id === track, title0: plain(item.title), place: plain(`${exam ? '' : courses[id].name} ${category.title} ${mode === 'study' ? 'lekcja' : 'zadanie'}`), text: plain(`${item.task || ''} ${item.goal || ''} ${item.explanation || ''}`) })
   }
+  // Strony do nauki są poza kursami, więc mają własne wpisy.
+  for (const { task, tab } of writtenExams) list.push({ written: task, id: `strona-${task.id}`, title: task.page ? task.title : `${task.title} (cała baza)`, note: 'INF.04 · nauka do egzaminu', title0: plain(`${task.title} ${tab}`), place: plain('inf.04 nauka egzamin pisemny'), text: plain(task.text || task.task) })
   return list
 }
 export function findItems(list, query) {
@@ -29,7 +32,7 @@ export function findItems(list, query) {
   }).filter(Boolean).sort((a, b) => b.score - a.score).map(({ entry }) => entry)
 }
 
-export default function SearchDialog({ track, completed, open, close }) {
+export default function SearchDialog({ track, completed, open, openWritten, close }) {
   const index = useMemo(() => buildIndex(track), [track])
   const [query, setQuery] = useState('')
   const [chosen, setChosen] = useState(0)
@@ -38,7 +41,7 @@ export default function SearchDialog({ track, completed, open, close }) {
   const panel = useModal()
   const shown = results.slice(0, LIMIT)
   useEffect(() => { list.current?.querySelector('[aria-selected="true"]')?.scrollIntoView({ block: 'nearest' }) }, [chosen, query])
-  const go = (entry) => { close(); open(entry) }
+  const go = (entry) => { close(); if (entry.written) openWritten(entry.written); else open(entry) }
   const keys = (event) => {
     if (event.key === 'Escape') { event.stopPropagation(); close() }
     if (event.key === 'ArrowDown' || event.key === 'ArrowUp') { event.preventDefault(); setChosen(Math.max(0, Math.min(shown.length - 1, chosen + (event.key === 'ArrowDown' ? 1 : -1)))) }

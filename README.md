@@ -22,26 +22,26 @@ Otwórz adres pokazany przez Vite w terminalu.
 | Bootstrap | 22 | 7 | INF.04 — style z arkuszy, Przyciski, Bloki i odstępy, Tekst i kolory, Układ strony, Formularze, Komponenty |
 | React | 14 | 5 | Komponenty i stan, Listy i dane, Formularze, Projekty React |
 | Python | 19 | 8 | Algorytmy i listy, Programowanie obiektowe, Aplikacje i dane, Testy jednostkowe |
-| WPF | 6 | 3 | Podstawy XAML, Układ okna, Kontrolki i zdarzenia |
+| WPF | 16 | 3 | Podstawy XAML, Układ okna, Kontrolki i zdarzenia, Małe aplikacje, Dane i style |
 | Django | 18 | 10 | Widoki i adresy URL, Szablony, Modele i baza danych, Formularze i panel admina, Widoki klasowe i użytkownicy, API i testy |
 | Android | 18 | 10 | Pierwsza aplikacja, Układy, Kontrolki, Listy, Ekrany i dane, Czas i tło |
 
-Razem: 97 zadań i 43 lekcje, a do tego ścieżka INF.04 w każdym kursie.
+Razem: 107 zadań i 43 lekcje, a do tego ścieżka INF.04 w każdym kursie.
 
 ## Przygotowanie do INF.04
 
-Arkusz praktyczny narzuca rodzaj aplikacji: obok konsoli pojawia się wariant mobilny, desktopowy albo webowy. Dlatego każdy kurs zawiera całą ścieżkę (40 zadań i 13 lekcji, w kursie WPF 38 i 12, w kursie Android 46 i 13), a nie tylko zadania ze swojej technologii. Zaliczenie wspólnego zadania liczy się we wszystkich kursach.
+Arkusz praktyczny narzuca rodzaj aplikacji: obok konsoli pojawia się wariant mobilny, desktopowy albo webowy. Dlatego każdy kurs zawiera całą ścieżkę (42 zadania i 13 lekcji, w kursie WPF 40 i 12, w kursie Android 48 i 13), a nie tylko zadania ze swojej technologii. Zaliczenie wspólnego zadania liczy się we wszystkich kursach.
 
 | Kategoria | Zadania | Technologia |
 | --- | ---: | --- |
 | Konsola | 9 (WPF: 8) | Python, a w kursie WPF C# |
-| Testy i dokumentacja | 3 (WPF: 2) | unittest albo MSTest, komentarze nagłówkowe |
+| Testy i dokumentacja | 4 (WPF: 3) | unittest albo MSTest, komentarze nagłówkowe, oddanie pracy na wirtualnym pulpicie |
 | Aplikacja webowa | 4 | React i Bootstrap |
 | Aplikacja desktopowa | 4 | WPF |
 | Aplikacja mobilna | 5 | .NET MAUI w symulacji telefonu |
 | Android Studio | 5 (tylko kurs Android) | Kotlin i XML w symulacji telefonu |
 | Teoria | 10 zestawów | 442 pytań z wyjaśnieniami, w tym pytania z kodem |
-| Próbne egzaminy | 5 | egzamin pisemny (40 pytań, 60 minut), trzy arkusze praktyczne (180 minut) i powtórka błędów; kurs Android ma czwarty arkusz, z aplikacją w Kotlinie |
+| Próbne egzaminy | 6 | egzamin pisemny (40 pytań, 60 minut), trzy arkusze praktyczne (180 minut), własny arkusz i powtórka błędów; kurs Android ma czwarty arkusz, z aplikacją w Kotlinie |
 
 Egzamin pisemny otwiera się wprost ze strony głównej (`/egzamin-pisemny`) i losuje pytania z wybranej bazy. Najpierw bierze te, których jeszcze nie było, więc kolejne egzaminy przechodzą przez całą bazę. Historia odpowiedzi zasila powtórkę błędów, która obejmuje wszystkie bazy. Numery na dole ekranu prowadzą do pytań i pokazują, na które nie ma jeszcze odpowiedzi, a po egzaminie można zostawić same błędne. Przed startem wybiera się bazę:
 
@@ -55,24 +55,52 @@ Egzamin pisemny otwiera się wprost ze strony głównej (`/egzamin-pisemny`) i l
 
 CKE nie publikuje swojej bazy.
 
+Zamiast zwykłego egzaminu można ułożyć **własny**: działy, liczba pytań, czas (także bez limitu) i kolejność. Pytanie oznaczone „Wrócę do tego” ma kropkę na liście numerów. Każdy arkusz można wydrukować z kluczem na osobnej stronie.
+
+### Strony do nauki
+
+Otwierają się ze strony głównej, z wyszukiwarki (Ctrl+K) i z paska u góry.
+
+- **Powtórki** — pytania wracają po 1, 3, 7, 14, 30 i 60 dniach, a błędne tego samego dnia. Liczą się odpowiedzi z egzaminów, szybkich testów i zestawów.
+- **Szybki test** — 10 pytań, gra na czas (60 sekund, dobra odpowiedź dodaje 5) albo „Mam 5 minut” z pytaniami i fiszkami z najsłabszych działów. Odpowiedzi także klawiszami 1–4 i A–D.
+- **Fiszki** — 115 pojęć po polsku i angielsku, ze słownikiem.
+- **Ściągi** — kontrolki w WPF, MAUI, Androidzie i HTML, algorytmy, Python, C#, React, skróty i dokumentacja.
+- **Dokumenty** — szablony planu testów, przypadku testowego, raportu z błędu, instrukcji i README do wypełnienia, skopiowania albo pobrania.
+- **Sprawdź pracę** — wczytuje z dysku folder albo ZIP z rozwiązaniem arkusza (opis niżej).
+- **Raport** — skuteczność w działach, najsłabsze tematy, przewidywany wynik i wykres egzaminów. Pytania bez podanego działu aplikacja przypisuje sama na podstawie treści, więc podział jest przybliżony.
+- **Plan** — cel dzienny, seria dni i materiał kursu rozłożony na dni do egzaminu.
+
+W każdej lekcji przycisk **Sprawdź się** otwiera trzy pytania. Dwie dobre odpowiedzi zaliczają lekcję.
+
 Można też zbudować własną bazę z pytań serwisu [zawodowe.edu.pl](https://zawodowe.edu.pl/egzamin/): po zakończeniu tamtejszego egzaminu INF.04 skopiuj stronę z wynikami (Ctrl+A, Ctrl+C) i wklej ją w zadaniu „Próbny egzamin pisemny”. Powtórzenia są pomijane. Od 40 pytań można wybrać tę bazę. Pytania zostają w przeglądarce i w kopii postępu; aplikacja ich nie zawiera, bo licencja serwisu nie obejmuje treści z arkuszy CKE.
 
 Bazę ze strony [Pracownia INF.04](https://pracownia-inf04-929.naturafit.workers.dev/) (około 900 pytań z wyjaśnieniami) wczytuje się w panelu „Dodaj całą bazę Pracownia INF.04” z dwóch plików zapisanych z tej strony: `api/catalog` i `bank.js`. Po włożeniu obu plików do folderu `pytania` baza jest dostępna od razu dla każdego, kto uruchomi aplikację, także po `npm run build`. Strona łączy pytania kilku serwisów i nie podaje licencji, dlatego repozytorium ich nie zawiera. Nie wysyłaj tych plików do publicznego repozytorium.
 
-Próbny arkusz liczy punkty za spełnione warunki i komentarze w kodzie. Próg wynosi 75%, jak na egzaminie, ale to własna punktacja aplikacji, a nie zasady oceniania CKE.
+Próbny arkusz pokazuje plan 180 minut i ostrzega, gdy jedna część zajmuje za dużo czasu. Po zakończeniu można ocenić według listy to, czego aplikacja nie sprawdzi sama. Arkusz liczy punkty za spełnione warunki i komentarze w kodzie. Próg wynosi 75%, jak na egzaminie, ale to własna punktacja aplikacji, a nie zasady oceniania CKE.
 
-Czego aplikacja nie sprawdzi: pracy w prawdziwym Android Studio i Visual Studio, prawdziwego emulatora, dodawania plików do projektu, zrzutów ekranu, pakowania i czytelności nazw. Trzeba to przećwiczyć na prawdziwych narzędziach. MAUI jest symulacją, która obsługuje kontrolki i zdarzenia typowe dla arkuszy.
+**Własny arkusz** składa się z wybranych części: konsola, testy, aplikacja z interfejsem i dokumentacja. Każde zadanie można wskazać albo wylosować, a czas ustala się według części. Zadania mają tu osobny kod, więc wcześniejsze rozwiązania nie podpowiadają.
+
+**Sprawdź pracę** czyta projekty w Pythonie, C#, WPF, .NET MAUI, Androidzie i React, także z archiwów ZIP. Pokazuje błędy w kodzie, uwagi do komentarzy i nazw, listę kontrolek okna oraz układ oddanych plików. Programy konsolowe można uruchomić z własnymi danymi. Kryteria z zasad oceniania wkleja się samodzielnie i odznacza. Aplikacja nie zna treści arkusza, więc sama nie oceni, czy program robi to, co trzeba. Pliki nie są nigdzie wysyłane. Projekty C#, WPF, MAUI i Android działają w symulacji, która nie zna całej biblioteki. Archiwów RAR i 7z przeglądarka nie otworzy.
+
+Czego aplikacja nie sprawdzi: pracy w prawdziwym Android Studio i Visual Studio, prawdziwego emulatora, dodawania plików do projektu i czytelności nazw. Zadanie „Oddanie pracy” ćwiczy foldery, zrzuty i pakowanie na wirtualnym pulpicie, ale warto zrobić to też na prawdziwych narzędziach. MAUI jest symulacją, która obsługuje kontrolki i zdarzenia typowe dla arkuszy.
 
 ## Jak działa sprawdzanie
 
 - **Bootstrap** — lista wymagań pokazuje, na których elementach brakuje klas.
 - **React** — aplikacja uruchamia komponent, klika przyciski i wypełnia formularze, a potem sprawdza, co widać na stronie.
 - **Python** — przycisk „Sprawdź” uruchamia program i testy w prawdziwym Pythonie. Przycisk ▶ (Shift+F10) uruchamia plik, także z `input()`.
-- **WPF** — wymagania sprawdzają kod XAML i C#. Aplikację można uruchomić w symulacji albo, na Windowsie z .NET SDK, skompilować naprawdę (opis niżej).
+- **WPF** — wymagania sprawdzają kod XAML i C#, a w małych aplikacjach uruchamiają okno i klikają jego kontrolki. Aplikację można uruchomić w symulacji albo, na Windowsie z .NET SDK, skompilować naprawdę (opis niżej).
 - **Django** — „Sprawdź” uruchamia prawdziwe testy Django w przeglądarce.
 - **Android** — wymagania uruchamiają aplikację w tle, klikają jej widoki i sprawdzają, co widać na ekranie.
 
 Każde zadanie ma podpowiedź i wzorcowe rozwiązanie. Przycisk ↺ przywraca początkowy kod tylko bieżącego zadania.
+
+## Strona główna
+
+- Na pierwszym ekranie wybiera się kurs albo egzamin pisemny. Reszta jest niżej, po przewinięciu.
+- Najpierw jest ostatnie miejsce nauki, a po zaliczonym zadaniu następne do zrobienia. Obok są punkty z dzisiaj, seria dni i powtórki.
+- **Kursy** pokazują wszystkie kategorie. Nazwa kategorii otwiera pierwsze niezrobione zadanie, a numer konkretne zadanie lub lekcję. Zrobione numery mają kolor kursu.
+- **Przygotowanie do egzaminu** prowadzi wprost do każdego narzędzia: egzaminów, powtórek, szybkich testów, fiszek, arkuszy, ściąg i szablonów.
 
 ## Wyszukiwanie i ustawienia
 

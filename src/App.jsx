@@ -5,6 +5,8 @@ import HomePage from './components/HomePage.jsx'
 import SearchDialog from './components/SearchDialog.jsx'
 import { setEditorFont } from './components/editorPrefs.js'
 import WrittenExamPage from './components/inf04/WrittenExamPage.jsx'
+import { logPoints, store } from './components/inf04/session.js'
+import { POINTS } from './features/inf04/study.js'
 import { writtenExamOf, writtenExams } from './features/inf04/index.js'
 import { categoriesOf, courses, isExamCategory, itemsOf, parsePath, pathOf, sequenceOf } from './courses.js'
 import { bootstrapSolution } from './components/jsx/bootstrapChecks.js'
@@ -19,9 +21,10 @@ const AndroidWorkspace = lazy(() => import('./features/android/AndroidWorkspace.
 const SharpWorkspace = lazy(() => import('./features/maui/SharpWorkspace.jsx'))
 const QuizWorkspace = lazy(() => import('./components/inf04/QuizWorkspace.jsx'))
 const ArticleWorkspace = lazy(() => import('./components/inf04/ArticleWorkspace.jsx'))
+const SubmitWorkspace = lazy(() => import('./components/inf04/SubmitWorkspace.jsx'))
 const ExamWorkspace = lazy(() => import('./components/inf04/ExamWorkspace.jsx'))
 // Python i Django korzystają z tego samego środowiska w stylu PyCharma.
-const workspaces = { bootstrap: JsxWorkspace, react: JsxWorkspace, wpf: { tasks: WpfTasks, study: WpfLessons }, python: { tasks: DjangoTasks, study: DjangoLessons }, django: { tasks: DjangoTasks, study: DjangoLessons }, android: AndroidWorkspace, maui: SharpWorkspace, csharp: SharpWorkspace, quiz: QuizWorkspace, article: ArticleWorkspace, exam: ExamWorkspace }
+const workspaces = { bootstrap: JsxWorkspace, react: JsxWorkspace, wpf: { tasks: WpfTasks, study: WpfLessons }, python: { tasks: DjangoTasks, study: DjangoLessons }, django: { tasks: DjangoTasks, study: DjangoLessons }, android: AndroidWorkspace, maui: SharpWorkspace, csharp: SharpWorkspace, quiz: QuizWorkspace, article: ArticleWorkspace, exam: ExamWorkspace, submit: SubmitWorkspace }
 // Zadania INF.04 mają własne stanowisko, niezależne od kursu, w którym są otwarte.
 const placeOf = (track, item) => item.workspace || track
 
@@ -41,6 +44,8 @@ export default function App() {
   const [place, setPlace] = useState(() => parsePath(window.location.pathname))
   // Egzamin pisemny ma własną stronę, niezależną od kursu.
   const [written, setWritten] = useState(() => writtenExamOf(window.location.pathname))
+  // Ćwiczenie, od którego ma się zacząć strona do nauki otwarta skrótem ze strony głównej.
+  const [start, setStart] = useState(null)
   const [lastPlace, setLastPlace] = useState(place || { track: 'bootstrap', mode: 'tasks', id: courses.bootstrap.tasks[0].id })
   const [positions, setPositions] = useState(saved.positions)
   const [completed, setCompleted] = useState(saved.completed)
@@ -102,7 +107,7 @@ export default function App() {
   useEffect(() => { document.title = written ? `${written.title} · INF.04` : place ? `${item.title} · ${course.name}` : 'Programming Study Studio' }, [written, place, item, course])
 
   // --- nawigacja ---
-  const remember = useCallback((next) => { setLastPlace(next); setPositions((current) => ({ ...current, [next.track]: pathOf(next) })) }, [])
+  const remember = useCallback((next) => { setLastPlace(next); store('miejsce', { path: pathOf(next) }); setPositions((current) => ({ ...current, [next.track]: pathOf(next) })) }, [])
   const open = useCallback((next, replace = false) => {
     const path = pathOf(next)
     if (window.location.pathname !== path) window.history[replace ? 'replaceState' : 'pushState']({}, '', path)
@@ -117,14 +122,14 @@ export default function App() {
     if (place) open(place, true)
     // Nieznany adres pokazuje stronę główną, więc pasek adresu też ma na nią wskazywać.
     else if (!written && window.location.pathname !== '/') window.history.replaceState({}, '', '/')
-    const back = () => { const next = parsePath(window.location.pathname); setWritten(writtenExamOf(window.location.pathname)); setPlace(next); setSolutionOpen(false); setSidebarOpen(false); if (next) remember(next) }
+    const back = () => { const next = parsePath(window.location.pathname); setWritten(writtenExamOf(window.location.pathname)); setStart(null); setPlace(next); setSolutionOpen(false); setSidebarOpen(false); if (next) remember(next) }
     window.addEventListener('popstate', back)
     return () => window.removeEventListener('popstate', back)
   }, []) // eslint-disable-line react-hooks/exhaustive-deps -- tylko przy starcie aplikacji
   const openItem = (entry) => { open({ track, mode, id: entry.id }); if (window.matchMedia('(hover: none)').matches) setSidebarOpen(false) }
   const openMode = (nextMode) => { if (nextMode !== mode) open({ track, mode: nextMode, id: sequenceOf(track, nextMode)[0].id }) }
   const goHome = () => { if (window.location.pathname !== '/') window.history.pushState({}, '', '/'); setPlace(null); setWritten(null); setSidebarOpen(false) }
-  const openWritten = (task, event) => animateChange(() => { const path = writtenExams.find((entry) => entry.task === task).path; if (window.location.pathname !== path) window.history.pushState({}, '', path); setPlace(null); setWritten(task); window.scrollTo(0, 0) }, event)
+  const openWritten = (task, event, from = null) => animateChange(() => { const path = writtenExams.find((entry) => entry.task === task).path; if (window.location.pathname !== path) window.history.pushState({}, '', path); setPlace(null); setStart(from); setWritten(task); window.scrollTo(0, 0) }, event)
   const step = (direction) => sequence[sequence.indexOf(item) + direction]
 
   function animateChange(update, event) {
@@ -140,7 +145,9 @@ export default function App() {
   }
   const chooseTheme = (next, event) => { if (next !== theme) animateChange(() => setTheme(next), event) }
   // Powrót do ostatniego miejsca, a w nowym kursie pierwsze zadanie.
-  const chooseTrack = (next, event) => animateChange(() => { setSidebarOpen(false); open(parsePath(positions[next] || `/${next}`)) }, event)
+  const chooseTrack = (next, event) => animateChange(() => { setSidebarOpen(false); open(parsePath(positions[next] || `/${next}`)); window.scrollTo(0, 0) }, event)
+
+  const openFromHome = (next, event) => animateChange(() => { setSidebarOpen(false); open(next); window.scrollTo(0, 0) }, event)
 
   // --- kod ---
   const saveCode = useCallback((entry, part, value) => {
@@ -150,7 +157,7 @@ export default function App() {
   // Stała funkcja dla każdego zadania: studia trzymają ją w efektach.
   const updaters = useRef(new Map())
   const updaterOf = (entry) => { const key = `${mode}:${entry.id}`; if (!updaters.current.has(key)) updaters.current.set(key, (value) => saveCode(entry, '', value)); return updaters.current.get(key) }
-  const markCompleted = useCallback((done) => setCompleted((current) => current.includes(done) ? current : [...current, done]), [])
+  const markCompleted = useCallback((done) => { if (latest.current.completed.includes(done)) return; logPoints(POINTS.task, done); setCompleted((current) => current.includes(done) ? current : [...current, done]) }, [])
   // Kod poza szkicem głównym: drugi plik WPF i pozostałe pliki projektu Android.
   const sideKey = { wpf: `wpf-codebehind-${item.id}`, android: `android-files-${item.id}` }[kind]
   const insertSolution = () => {
@@ -189,12 +196,12 @@ export default function App() {
   const settings = { theme, chooseTheme, editor, setEditor, backup }
   const dialogs = <>
     {confirm && <ConfirmDialog {...confirm} close={() => setConfirm(null)} />}
-    {searching && <SearchDialog track={place?.track} completed={completed} open={open} close={() => setSearching(false)} />}
+    {searching && <SearchDialog track={place?.track} completed={completed} open={open} openWritten={openWritten} close={() => setSearching(false)} />}
     {message && <ConfirmDialog title="Nie udało się" text={message} close={() => setMessage('')} />}
   </>
 
-  if (written) return <><WrittenExamPage key={written.id} task={written} completed={completed} markCompleted={markCompleted} settings={settings} goHome={goHome} openWritten={openWritten} />{dialogs}</>
-  if (!place) return <><HomePage paths={trackProgress} chooseTrack={chooseTrack} openWritten={openWritten} openSearch={() => setSearching(true)} settings={settings} />{dialogs}</>
+  if (written) return <><WrittenExamPage key={written.id} task={written} start={start} completed={completed} markCompleted={markCompleted} settings={settings} goHome={goHome} openWritten={openWritten} open={open} openSearch={() => setSearching(true)} />{dialogs}</>
+  if (!place) return <><HomePage paths={trackProgress} completed={completed} positions={positions} open={openFromHome} chooseTrack={chooseTrack} openWritten={openWritten} openSearch={() => setSearching(true)} settings={settings} />{dialogs}</>
 
   const renderItem = (entry, extra = {}) => {
     const type = placeOf(track, entry)

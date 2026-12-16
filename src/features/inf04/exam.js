@@ -11,8 +11,8 @@ export function documentationChecks(code) {
 
 export function examScore(item, results = {}) {
   const size = (entry) => (entry.reactChecks || entry.appChecks)?.length ?? (entry.tests.match(/def test_/g) || []).length
-  const parts = [...item.parts.map((entry) => ({ id: entry.id, title: entry.title, total: size(entry) })), { id: 'documentation', title: 'Dokumentacja', total: 3 }].map((entry) => { const list = results?.[entry.id] || []; return { ...entry, list, points: list.filter((check) => check.ok).length } })
+  const parts = [...item.parts.map((entry) => ({ id: entry.id, title: entry.title, total: size(entry) })), ...(item.documentation === false ? [] : [{ id: 'documentation', title: 'Dokumentacja', total: 3 }])].map((entry) => { const list = results?.[entry.id] || []; return { ...entry, list, points: list.filter((check) => check.ok).length } })
   const points = parts.reduce((sum, entry) => sum + entry.points, 0)
   const total = parts.reduce((sum, entry) => sum + entry.total, 0)
-  return { parts, points, total, percent: Math.floor((points / total) * 100) }
+  return { parts, points, total, percent: total ? Math.floor((points / total) * 100) : 0 }
 }

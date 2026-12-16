@@ -1,7 +1,11 @@
+import { moreWpfTasks } from './moreTasks.js'
+
 export const wpfTaskCategories = [
   { id: 'xaml-basics', title: 'Podstawy XAML' },
   { id: 'layout', title: 'Układ okna' },
   { id: 'controls', title: 'Kontrolki i zdarzenia' },
+  { id: 'apps', title: 'Małe aplikacje' },
+  { id: 'data', title: 'Dane i style' },
 ]
 
 // Proste odczytywanie znaczników, żeby warunki nie zależały od kolejności atrybutów.
@@ -94,4 +98,5 @@ export const wpfTasks = [
     solution: `<Window xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"\n        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"\n        Title="Ustawienia" Width="420" Height="240">\n    <StackPanel Margin="24">\n        <TextBlock Text="Zaznacz pole, aby kontynuować" Margin="0,0,0,12" />\n        <CheckBox Content="Akceptuję regulamin" IsChecked="True" />\n    </StackPanel>\n</Window>`,
     codeBehind: `using System.Windows;\n\nnamespace WpfCourse;\n\npublic partial class MainWindow : Window\n{\n    public MainWindow() => InitializeComponent();\n}`,
   },
+  ...moreWpfTasks,
 ]

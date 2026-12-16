@@ -3,6 +3,7 @@ import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 
 import { wpfTasks } from '../src/features/wpf/tasks.js'
+import { checkApp } from '../src/features/maui/harness.js'
 import { wpfLessons } from '../src/features/wpf/lessons.js'
 import { analyzeProject } from '../src/features/wpf/studio/analysis.js'
 import { Interpreter, CsThrow } from '../src/features/wpf/studio/csharpRuntime.js'
@@ -67,12 +68,27 @@ test('kod startowy zadań i lekcji WPF nie ma błędów składni', () => {
 })
 
 test('wymagania zadań WPF: kod startowy nie zalicza, a rozwiązanie zalicza i nie ma błędów', () => {
-  for (const task of wpfTasks) {
+  for (const task of wpfTasks.filter((entry) => !entry.appChecks)) {
     const csharp = task.solutionCode || task.codeBehind
     assert.ok(task.requirements(task.code, task.codeBehind).some(([, ok]) => !ok), `${task.id}: kod startowy zalicza zadanie`)
     assert.deepEqual(task.requirements(task.solution, csharp).filter(([, ok]) => !ok), [], task.id)
     assert.deepEqual(codes(project(task.solution, csharp)), [], task.id)
   }
+})
+
+test('małe aplikacje WPF: kod startowy nie zalicza, a rozwiązanie zalicza i nie ma błędów', () => {
+  const live = wpfTasks.filter((entry) => entry.appChecks)
+  assert.ok(live.length >= 10)
+  for (const task of live) {
+    assert.ok(checkApp(project(task.code, task.codeBehind), task.appChecks, 'wpf').some((entry) => !entry.ok), `${task.id}: kod startowy zalicza zadanie`)
+    assert.deepEqual(checkApp(project(task.solution, task.solutionCode), task.appChecks, 'wpf').filter((entry) => !entry.ok), [], task.id)
+    assert.deepEqual(codes(project(task.solution, task.solutionCode)), [], task.id)
+    assert.ok(task.strongHint, task.id)
+  }
+})
+
+test('IsLoaded działa w kodzie okna bez this', () => {
+  assert.deepEqual(codes(project(window('<Slider ValueChanged="A"/>'), code('public MainWindow() { InitializeComponent(); }\nvoid A(object sender, RoutedPropertyChangedEventArgs<double> e) { if (!IsLoaded) return; }'))), [])
 })
 
 test('zadanie StackPanel można zaliczyć bez Spacing, którego WPF nie ma', () => {

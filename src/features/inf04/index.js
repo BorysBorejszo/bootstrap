@@ -8,12 +8,25 @@ import { examAndroid } from '../android/exam.js'
 import { examMobile, mobileTasks } from './mobile.js'
 import { reviewTask, theoryTasks } from './theory.js'
 import { inf04Lessons } from './lessons.js'
+import { submitTask } from './submit.js'
+import { customExam } from './customExam.js'
 
 // Strony egzaminu pisemnego dostępne wprost ze strony głównej.
 export const writtenExams = [
-  { path: '/egzamin-pisemny', task: theoryTasks.find((task) => task.mode === 'exam') },
-  { path: '/egzamin-pisemny/powtorka', task: reviewTask },
+  { path: '/egzamin-pisemny', tab: 'Egzamin', task: theoryTasks.find((task) => task.mode === 'exam') },
+  { path: '/egzamin-pisemny/powtorka', tab: 'Błędy', task: reviewTask },
+  ...[
+    ['powtorki', 'Powtórki', 'Powtórki', 'Pytania wracają w rosnących odstępach: trudne częściej, opanowane rzadziej.'],
+    ['szybko', 'Szybki test', 'Szybki test', '10 pytań, gra na czas albo pięć minut nauki z pytaniami i fiszkami.'],
+    ['fiszki', 'Fiszki', 'Fiszki i słownik', 'Najważniejsze pojęcia po polsku i angielsku.'],
+    ['sciagi', 'Ściągi', 'Ściągi', 'Kontrolki, algorytmy, składnia i skróty na jednej stronie.'],
+    ['dokumenty', 'Dokumenty', 'Szablony dokumentów', 'Plan testów, raport z błędu, instrukcja i README do wypełnienia.'],
+    ['sprawdz', 'Sprawdź pracę', 'Sprawdź swoją pracę', 'Wczytaj folder albo archiwum z rozwiązaniem arkusza. Pliki zostają w przeglądarce.'],
+    ['raport', 'Raport', 'Raport gotowości', 'Skuteczność w działach, najsłabsze tematy i wyniki egzaminów.'],
+    ['plan', 'Plan', 'Plan nauki', 'Zadania rozłożone na dni do egzaminu, cel dzienny i seria dni.'],
+  ].map(([slug, tab, title, text]) => ({ path: `/egzamin-pisemny/${slug}`, tab, task: { id: `inf04-strona-${slug}`, page: slug, title, text } })),
 ]
+export const studyPage = (slug) => writtenExams.find((entry) => entry.task.page === slug).task
 export const writtenExamOf = (pathname) => writtenExams.find((entry) => entry.path === pathname.replace(/\/+$/, ''))?.task || null
 
 export const isExamCategory = (id) => id.startsWith('inf04-')
@@ -42,8 +55,8 @@ const exams = (language) => [
 // Arkusz z częścią mobilną w Android Studio, dostępny tylko w kursie Android.
 export const androidSheet = exam('python', 'android', 'Próbny arkusz: wariant Android', examAndroid, 'film')
 const paths = {
-  python: [...consolePython, ...docsPython, ...webTasks, ...desktopTasks, ...mobileTasks, ...theoryTasks, ...exams('python'), reviewTask],
-  csharp: [...consoleCs, ...docsCs, ...webTasks, ...desktopTasks, ...mobileTasks, ...theoryTasks, ...exams('csharp'), reviewTask],
+  python: [...consolePython, ...docsPython, submitTask, ...webTasks, ...desktopTasks, ...mobileTasks, ...theoryTasks, ...exams('python'), reviewTask, customExam('python')],
+  csharp: [...consoleCs, ...docsCs, submitTask, ...webTasks, ...desktopTasks, ...mobileTasks, ...theoryTasks, ...exams('csharp'), reviewTask, customExam('csharp')],
 }
 const lessons = { python: inf04Lessons('python'), csharp: inf04Lessons('csharp') }
 

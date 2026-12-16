@@ -237,7 +237,7 @@ export function xamlCompletions(text, offset, project, fileName) {
   const result = []
   if (info) {
     const favourite = new Set(['Width', 'Height', 'Margin', 'Content', 'Text', 'Header', 'Background', 'Foreground', 'FontSize', 'HorizontalAlignment', 'VerticalAlignment', DEFAULT_EVENT[local]])
-    result.push(...Object.entries(info.props).filter(([property]) => !used.has(property) && !['ActualWidth', 'ActualHeight', 'Children', 'Parent', 'Items', 'Inlines', 'IsMouseOver', 'IsFocused', 'IsVisible', 'RowDefinitions', 'ColumnDefinitions', 'Resources', 'Triggers'].includes(property)).map(([property, type]) => ({ ...attribute(property, 'property', type, DOCS[property]), first: favourite.has(property) })))
+    result.push(...Object.entries(info.props).filter(([property]) => !used.has(property) && !['ActualWidth', 'ActualHeight', 'Children', 'Parent', 'Items', 'Inlines', 'IsMouseOver', 'IsFocused', 'IsVisible', 'IsLoaded', 'RowDefinitions', 'ColumnDefinitions', 'Resources', 'Triggers'].includes(property)).map(([property, type]) => ({ ...attribute(property, 'property', type, DOCS[property]), first: favourite.has(property) })))
     result.push(...info.events.filter((event) => !used.has(event)).map((event) => ({ ...attribute(event, 'event', eventArgs(event), DOCS[event]), first: favourite.has(event) })))
     const container = stack.filter((node) => node.start < open).at(-1)?.local
     for (const [property, type] of Object.entries(ATTACHED)) if (!used.has(property) && (property.startsWith(`${container}.`) || /^(Panel\.Z|ScrollViewer)/.test(property))) result.push({ ...attribute(property, 'property', type, DOCS[property]), first: property.startsWith(`${container}.`) })

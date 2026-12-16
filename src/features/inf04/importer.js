@@ -1,5 +1,7 @@
 // Import pytań ze strony wyników egzaminu próbnego w serwisie zawodowe.edu.pl.
 // Uczeń sam kopiuje stronę lub wczytuje zapisany plik. Aplikacja niczego nie pobiera i nie zawiera treści tego serwisu.
+import { classify } from './topics.js'
+
 export const SITE = 'https://zawodowe.edu.pl'
 export const SITE_COUNT = 1057
 const [CODE_START, CODE_END, IMAGE_START, IMAGE_END] = ['\u0001', '\u0002', '\u0003', '\u0004']
@@ -181,7 +183,7 @@ export function parseWorkshop(texts) {
       id: `pra-${id.replace(/\W+/g, '-')}`, question: question || 'Wybierz poprawną odpowiedź.', code: code.join('\n\n'), images: (row.pics || []).map(picture).filter(Boolean),
       answers: places.map((at) => clean(opts[at].text).replace(/```(?:\w*\n)?|```/g, '') || (opts[at].pics?.length ? '' : '(brak treści w źródle)')), pictures: pictures.some(Boolean) ? places.map((at) => pictures[at]) : undefined,
       order: [0, 1, 2, 3].map((at) => places.indexOf(at)), why: clean(row.why || row.refs.map((ref) => hints[ref]).find(Boolean)), notes: Array.isArray(notes) && notes.length === 4 ? places.map((at) => clean(notes[at])) : undefined,
-      topic: 'Pracownia INF.04', source: [WORKSHOP_NAMES[row.source] || 'Pracownia INF.04', address(row.url)],
+      topic: classify(`${row.tag || ''} ${question}`, opts.map((entry) => entry.text).join(' ')), source: [WORKSHOP_NAMES[row.source] || 'Pracownia INF.04', address(row.url)],
     })
   }
   return { questions, skipped, problem: questions.length ? '' : 'W plikach nie ma pytań z podaną poprawną odpowiedzią.' }
