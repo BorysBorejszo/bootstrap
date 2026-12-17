@@ -122,6 +122,6 @@ Build działa. Znane ostrzeżenie: bundel `@babel/standalone` przekracza limit 5
 ## Ostatni znany stan
 
 - Wszystkie kursy mają działające sprawdzanie, listę wymagań lub testów i wzorcowe rozwiązania.
-- Dawny edytor na polu `textarea` oraz pliki `TrackWorkspace.jsx`, `Tasks.jsx` i `Lessons.jsx` (bootstrap, react, python) nie są już używane i można je usunąć.
+- Kategorię „Algorytmy i listy” w Pythonie połączono z „Aplikacje i dane”; stary adres obsługuje `MERGED` w `courses.js`.
 - Dawne adresy kategorii z literą „ł” (np. `/bootstrap/uk-ad-strony`) nadal prowadzą we właściwe miejsce.
 - `npm run build` i `npm test` kończą się powodzeniem. Uruchamianie WPF przez .NET nie było sprawdzane na prawdziwym Windowsie.

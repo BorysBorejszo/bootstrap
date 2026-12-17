@@ -1,7 +1,7 @@
 // Kroki przewodnika po stronie. Pole view mówi, który ekran ma być widoczny, a target, co podświetlić. Krok bez target jest na środku.
 export const STEPS = [
   { view: 'home', title: 'Witaj w Programming Study Studio', text: 'Nauczysz się tu programować i przygotujesz do egzaminu INF.04. Pokazać Ci, gdzie co jest? Możesz przerwać w każdej chwili.' },
-  { view: 'home', target: '.home-exam', title: 'Egzamin pisemny', text: 'Rozwiąż próbny egzamin z losowych pytań. Pod spodem są powtórki, fiszki, ściągi i plan nauki.' },
+  { view: 'home', target: '.home-exam', title: 'Egzamin pisemny', text: 'Rozwiąż próbny egzamin z losowych pytań. Pod spodem masz powtórki, szybki test i sprawdzanie swojej pracy. Resztę narzędzi znajdziesz niżej na stronie.' },
   { view: 'home', target: '.home-course-grid', title: 'Kursy', text: 'Każdy kurs ma lekcje i zadania, a także przygotowanie do INF.04. Pasek na karcie pokazuje Twój postęp.' },
   { view: 'home', target: '.home-classic .home-settings', title: 'Szukaj i Ustawienia', text: 'Wyszukiwarka znajdzie zadanie, lekcję, ściągę albo pojęcie. Otworzysz ją też skrótem Ctrl+K. W Ustawieniach zmienisz motyw i pobierzesz kopię postępu.' },
   { view: 'home', target: '.home-start', title: 'Powrót do nauki', text: 'Po przewinięciu strony znajdziesz ostatnie zadanie, a obok dzisiejsze punkty, serię dni i powtórki.' },

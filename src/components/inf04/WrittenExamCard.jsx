@@ -13,6 +13,8 @@ import { plural, store, useDays, useSession } from './session.js'
 
 const exam = writtenExams[0].task
 const review = writtenExams[1].task
+// Karta na górze strony ma tylko najczęstsze wejścia. Pełna lista jest niżej, w ExamTools.
+const SHORTCUTS = writtenExams.filter((entry) => ['powtorki', 'szybko', 'sprawdz'].includes(entry.task.page))
 const days = (count) => `${count} ${plural(count, 'dzień', 'dni', 'dni')}`
 const useHistory = () => { const [stored] = useSession('historia'); return stored?.questions ? stored : emptyHistory }
 
@@ -101,6 +103,6 @@ export default function WrittenExamCard({ openWritten }) {
       <p>{EXAM.count} losowych pytań, {EXAM.minutes} minut, próg 50%. {waiting ? 'Wczytywanie bazy…' : `Baza: ${source.name}, ${count} ${plural(count, 'pytanie', 'pytania', 'pytań')}.`}</p>
       {last && <p>Ostatni wynik: <b>{last.score} / {EXAM.count}</b>.</p>}</div>
       <button type="button" className="home-primary" onClick={(event) => openWritten(exam, event)}>{isRunning(session) ? 'Wróć do egzaminu' : 'Rozwiąż egzamin'}</button></div>
-    <nav className="home-exam-links" aria-label="Nauka do egzaminu pisemnego">{writtenExams.slice(1).map((entry) => <button type="button" key={entry.path} onClick={(event) => openWritten(entry.task, event)}>{entry.tab}{entry.task.page === 'powtorki' && due > 0 && <b>{due}<span className="visually-hidden"> do powtórki</span></b>}</button>)}</nav>
+    <nav className="home-exam-links" aria-label="Nauka do egzaminu pisemnego">{SHORTCUTS.map((entry) => <button type="button" key={entry.path} onClick={(event) => openWritten(entry.task, event)}>{entry.tab}{entry.task.page === 'powtorki' && due > 0 && <b>{due}<span className="visually-hidden"> do powtórki</span></b>}</button>)}</nav>
   </section>
 }

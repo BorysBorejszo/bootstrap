@@ -9,12 +9,6 @@ export const pythonTasks = [
     code: `class Urzadzenie:\n    def __init__(self, nazwa):\n        self.nazwa = nazwa\n        self.wlaczone = False\n\n    def przelacz(self):\n        # Zmień stan urządzenia\n        pass\n\n\nclass Pralka(Urzadzenie):\n    def __init__(self, nazwa, pojemnosc):\n        # Wywołaj konstruktor klasy bazowej\n        pass\n\n    def opis(self):\n        pass\n\n\nclass Lodowka(Urzadzenie):\n    def __init__(self, nazwa, liczba_polek):\n        pass\n\n    def opis(self):\n        pass\n\n\npralka = Pralka("Pralka A", 7)\nlodowka = Lodowka("Lodówka B", 4)\npralka.przelacz()\nprint(pralka.opis(), pralka.wlaczone)\nprint(lodowka.opis(), lodowka.wlaczone)`,
   },
   {
-    id: 'python-exam-caesar', level: 'INF.04 · 2025 · LATO', title: 'Szyfr Cezara — funkcja i plik',
-    task: 'Zadanie treningowe inspirowane konsolową częścią arkusza INF.04 z czerwca 2025: napisz funkcję szyfrującą tekst szyfrem Cezara, która zachowuje wielkość liter i pozostawia znaki niebędące literami bez zmian. Następnie zapisz wynik do pliku tekstowego.',
-    hint: 'Przesuwaj litery w zakresie alfabetu, używając ord() i chr() oraz modulo 26. Otwórz plik w trybie "w" i zapisz zaszyfrowany tekst.',
-    code: `def szyfr_cezara(tekst, przesuniecie):\n    wynik = ""\n    for znak in tekst:\n        # Zaszyfruj litery, pozostałe znaki przepisz\n        wynik += znak\n    return wynik\n\n\ntekst = "Inf.04 — Python!"\nzaszyfrowany = szyfr_cezara(tekst, 3)\nwith open("wynik.txt", "w", encoding="utf-8") as plik:\n    plik.write(zaszyfrowany)\nprint(zaszyfrowany)`,
-  },
-  {
     id: 'python-exam-array', level: 'INF.04 · 2025 · TRENING', title: 'Analiza tablicy liczb',
     task: 'Zadanie treningowe z zakresu powtarzających się w arkuszach INF.04 programów konsolowych: uzupełnij funkcje, które wczytują liczby całkowite do listy, zwracają największy element i zliczają liczby parzyste. Wyświetl wyniki czytelnie.',
     hint: 'Użyj int() przy wczytywaniu, max() do maksimum i warunku liczba % 2 == 0 do zliczania parzystych.',
@@ -55,18 +49,6 @@ export const pythonTasks = [
     task: 'Ćwiczenie inspirowane arkuszem INF.04 z czerwca 2025: napisz klasę KolorRGB przechowującą trzy składowe koloru. Sprawdź, czy każda mieści się w zakresie 0–255 (dla innej wartości zgłoś ValueError), dodaj metodę zwracającą zapis szesnastkowy #RRGGBB i utwórz kilka kolorów.',
     hint: 'Formatowanie f"{wartosc:02X}" zamienia liczbę na dwucyfrową wartość szesnastkową. Walidację wykonaj w konstruktorze.',
     code: `class KolorRGB:\n    def __init__(self, czerwony, zielony, niebieski):\n        # Sprawdź zakres każdej składowej\n        self.czerwony = czerwony\n        self.zielony = zielony\n        self.niebieski = niebieski\n\n    def hex(self):\n        # Zwróć kolor w formacie #RRGGBB\n        pass\n\n\nkolor = KolorRGB(24, 120, 255)\nprint(kolor.hex())`,
-  },
-  {
-    id: 'python-exam-sort', level: 'INF.04 · 2022 · LATO', title: 'Sortowanie przez wybieranie',
-    task: 'Ćwiczenie na podstawie algorytmu występującego w zadaniach INF.04: zaimplementuj sortowanie przez wybieranie. Funkcja ma przyjmować listę liczb i zwracać posortowaną listę rosnąco; nie używaj list.sort() ani sorted().',
-    hint: 'Dla każdej pozycji znajdź indeks najmniejszego elementu w nieposortowanej części listy, a potem zamień oba elementy.',
-    code: `def sortuj_przez_wybieranie(liczby):\n    wynik = liczby.copy()\n    for i in range(len(wynik)):\n        indeks_min = i\n        for j in range(i + 1, len(wynik)):\n            # Znajdź indeks najmniejszej wartości\n            pass\n        # Zamień elementy miejscami\n        pass\n    return wynik\n\n\nprint(sortuj_przez_wybieranie([7, 2, 9, 1, 4]))`,
-  },
-  {
-    id: 'python-exam-search', level: 'INF.04 · 2022 · LATO', title: 'Wyszukiwanie z wartownikiem',
-    task: 'Ćwiczenie inspirowane zadaniem INF.04 o przeszukiwaniu tablicy z wartownikiem. Napisz funkcję zwracającą indeks pierwszego wystąpienia szukanej liczby lub -1, jeśli jej nie ma. Nie zmieniaj listy przekazanej przez użytkownika.',
-    hint: 'Dodaj szukaną wartość na końcu kopii listy jako wartownika. Po pętli sprawdź, czy znaleziony indeks wskazuje element oryginalnej listy.',
-    code: `def znajdz_z_wartownikiem(liczby, szukana):\n    dane = liczby.copy()\n    dane.append(szukana)\n    indeks = 0\n    while dane[indeks] != szukana:\n        indeks += 1\n    # Odróżnij wartownika od znalezionego elementu\n    pass\n\n\nprint(znajdz_z_wartownikiem([8, 3, 5, 2], 5))`,
   },
   {
     id: 'python-exam-dice', level: 'INF.04 · 2024 · LATO', title: 'Gra w kości — wynik rundy',
@@ -119,13 +101,12 @@ export const pythonTasks = [
 ]
 
 export const pythonTaskCategories = [
-  { id: 'algorithms', title: 'Algorytmy i listy' },
-  { id: 'oop', title: 'Programowanie obiektowe' },
   { id: 'applications', title: 'Aplikacje i dane' },
+  { id: 'oop', title: 'Programowanie obiektowe' },
   { id: 'unit-tests', title: 'Testy jednostkowe' },
 ]
 const pythonTaskCategoryById = {
-  'python-exam-array': 'algorithms', 'python-exam-caesar': 'algorithms', 'python-exam-sort': 'algorithms', 'python-exam-search': 'algorithms', 'python-exam-dice': 'algorithms',
+  'python-exam-array': 'applications', 'python-exam-dice': 'applications',
   'python-exam-devices': 'oop', 'python-bank-account': 'oop', 'python-library': 'oop', 'python-vehicles': 'oop', 'python-shapes': 'oop', 'python-shopping-cart': 'oop',
   'python-exam-rgb': 'applications', 'python-exam-mail': 'applications', 'python-exam-music': 'applications', 'python-exam-password': 'applications',
 }
@@ -138,7 +119,7 @@ for (const task of pythonTasks) {
   task.solution = { [task.main]: pythonChecks[task.id].solution }
 }
 pythonTasks.push(...morePythonTasks)
-pythonTaskCategories.splice(1, 0, morePythonCategories[0])
+pythonTaskCategories.splice(2, 0, morePythonCategories[0])
 pythonTaskCategories.push(...morePythonCategories.slice(1))
 
 export const pythonSources = [

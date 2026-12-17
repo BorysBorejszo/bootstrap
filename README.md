@@ -21,12 +21,12 @@ Otwórz adres pokazany przez Vite w terminalu.
 | --- | ---: | ---: | --- |
 | Bootstrap | 32 | 7 | INF.04 — style z arkuszy, Przyciski, Bloki i odstępy, Tekst i kolory, Układ strony, Formularze, Komponenty, Znajdź błąd, Projekt: strona kawiarni |
 | React | 31 | 8 | Komponenty i stan, Listy i dane, Formularze, Projekty React, Serwer i podstrony, Znajdź błąd, Projekt: wypożyczalnia filmów |
-| Python | 40 | 9 | Algorytmy i listy, Rekurencja i sortowanie, Programowanie obiektowe, Aplikacje i dane, Testy jednostkowe, Znajdź błąd, Projekt: biblioteka |
+| Python | 37 | 9 | Aplikacje i dane, Programowanie obiektowe, Rekurencja i sortowanie, Testy jednostkowe, Znajdź błąd, Projekt: biblioteka |
 | WPF | 26 | 3 | Podstawy XAML, Układ okna, Kontrolki i zdarzenia, Małe aplikacje, Dane i style, Znajdź błąd, Projekt: wypożyczalnia filmów |
 | Django | 28 | 10 | Widoki i adresy URL, Szablony, Modele i baza danych, Formularze i panel admina, Widoki klasowe i użytkownicy, API i testy, Znajdź błąd, Projekt: biblioteka online |
 | Android | 28 | 10 | Pierwsza aplikacja, Układy, Kontrolki, Listy, Ekrany i dane, Czas i tło, Znajdź błąd, Projekt: dziennik wydatków |
 
-Razem: 185 zadań i 47 lekcji, a do tego ścieżka INF.04 w każdym kursie.
+Razem: 182 zadania i 47 lekcji, a do tego ścieżka INF.04 w każdym kursie.
 
 - **Znajdź błąd**: dostajesz działający częściowo program i opis problemu od użytkownika. Trzeba znaleźć przyczynę i ją poprawić.
 - **Projekt**: jedna aplikacja budowana w sześciu krokach. Każdy krok zaczyna się od gotowego rozwiązania poprzedniego, więc można wejść w dowolnym miejscu.

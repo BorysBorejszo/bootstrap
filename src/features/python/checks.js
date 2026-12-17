@@ -73,53 +73,6 @@ def test_4(self):
         self.assertTrue("Model Q" in opis and "93" in opis, f"{klasa}.opis() nie zawiera wszystkich danych: {opis}")
 `),
   },
-  'python-exam-caesar': {
-    solution: `def szyfr_cezara(tekst, przesuniecie):
-    wynik = ""
-    for znak in tekst:
-        if "a" <= znak <= "z":
-            wynik += chr((ord(znak) - ord("a") + przesuniecie) % 26 + ord("a"))
-        elif "A" <= znak <= "Z":
-            wynik += chr((ord(znak) - ord("A") + przesuniecie) % 26 + ord("A"))
-        else:
-            wynik += znak
-    return wynik
-
-
-tekst = "Inf.04 — Python!"
-zaszyfrowany = szyfr_cezara(tekst, 3)
-with open("wynik.txt", "w", encoding="utf-8") as plik:
-    plik.write(zaszyfrowany)
-print(zaszyfrowany)
-`,
-    tests: testy(`
-def szyfr(self, tekst, ile):
-    return Program()["szyfr_cezara"](tekst, ile)
-
-def test_1(self):
-    """„abc” przesunięte o 3 daje „def”"""
-    self.assertEqual(self.szyfr("abc", 3), "def")
-
-def test_2(self):
-    """Alfabet się zawija: „xyz” daje „abc”"""
-    self.assertEqual(self.szyfr("xyz", 3), "abc")
-    self.assertEqual(self.szyfr("a", 27), "b")
-
-def test_3(self):
-    """Wielkość liter zostaje zachowana"""
-    self.assertEqual(self.szyfr("AbZ", 1), "BcA")
-
-def test_4(self):
-    """Spacje, cyfry i znaki interpunkcyjne się nie zmieniają"""
-    self.assertEqual(self.szyfr("a 1.,!", 2), "c 1.,!")
-
-def test_5(self):
-    """Plik wynik.txt zawiera zaszyfrowany tekst"""
-    p = Program()
-    with open("wynik.txt", encoding="utf-8") as plik:
-        self.assertEqual(plik.read().strip(), "Lqi.04 — Sbwkrq!", "W pliku powinien być tekst „Inf.04 — Python!” przesunięty o 3.")
-`),
-  },
   'python-exam-array': {
     solution: `def wczytaj_liczby():
     liczby = []
@@ -476,83 +429,6 @@ def test_3(self):
 def test_4(self):
     """Granice 0 i 255 są dozwolone"""
     self.assertEqual(str(Program()["KolorRGB"](255, 0, 255).hex()).upper(), "#FF00FF")
-`),
-  },
-  'python-exam-sort': {
-    solution: `def sortuj_przez_wybieranie(liczby):
-    wynik = liczby.copy()
-    for i in range(len(wynik)):
-        indeks_min = i
-        for j in range(i + 1, len(wynik)):
-            if wynik[j] < wynik[indeks_min]:
-                indeks_min = j
-        wynik[i], wynik[indeks_min] = wynik[indeks_min], wynik[i]
-    return wynik
-
-
-print(sortuj_przez_wybieranie([7, 2, 9, 1, 4]))
-`,
-    tests: testy(`
-def test_1(self):
-    """Zwykła lista zostaje posortowana rosnąco"""
-    self.assertEqual(Program()["sortuj_przez_wybieranie"]([7, 2, 9, 1, 4]), [1, 2, 4, 7, 9])
-
-def test_2(self):
-    """Działa dla powtórzeń, liczb ujemnych i pustej listy"""
-    funkcja = Program()["sortuj_przez_wybieranie"]
-    self.assertEqual(funkcja([3, -1, 3, 0]), [-1, 0, 3, 3])
-    self.assertEqual(funkcja([]), [])
-
-def test_3(self):
-    """Lista przekazana do funkcji się nie zmienia"""
-    dane = [3, 1, 2]
-    self.assertEqual(Program()["sortuj_przez_wybieranie"](dane), [1, 2, 3])
-    self.assertEqual(dane, [3, 1, 2], "Funkcja zmieniła oryginalną listę.")
-
-def test_4(self):
-    """Kod nie używa sort() ani sorted()"""
-    import ast
-    uzyte = {getattr(w.func, "id", getattr(w.func, "attr", "")) for w in ast.walk(ast.parse(Program().kod)) if isinstance(w, ast.Call)}
-    self.assertFalse(uzyte & {"sort", "sorted"}, "Zapisz algorytm samodzielnie, bez gotowego sortowania.")
-    self.assertEqual(Program()["sortuj_przez_wybieranie"]([2, 1]), [1, 2])
-`),
-  },
-  'python-exam-search': {
-    solution: `def znajdz_z_wartownikiem(liczby, szukana):
-    dane = liczby.copy()
-    dane.append(szukana)
-    indeks = 0
-    while dane[indeks] != szukana:
-        indeks += 1
-    if indeks == len(liczby):
-        return -1
-    return indeks
-
-
-print(znajdz_z_wartownikiem([8, 3, 5, 2], 5))
-`,
-    tests: testy(`
-def test_1(self):
-    """Zwraca indeks znalezionej liczby"""
-    funkcja = Program()["znajdz_z_wartownikiem"]
-    self.assertEqual(funkcja([8, 3, 5, 2], 5), 2)
-    self.assertEqual(funkcja([8, 3, 5, 2], 2), 3)
-
-def test_2(self):
-    """Przy powtórzeniach zwraca pierwsze wystąpienie"""
-    self.assertEqual(Program()["znajdz_z_wartownikiem"]([4, 7, 7], 7), 1)
-
-def test_3(self):
-    """Gdy liczby nie ma, zwraca -1"""
-    funkcja = Program()["znajdz_z_wartownikiem"]
-    self.assertEqual(funkcja([8, 3], 9), -1)
-    self.assertEqual(funkcja([], 1), -1)
-
-def test_4(self):
-    """Lista przekazana do funkcji się nie zmienia"""
-    dane = [1, 2]
-    self.assertEqual(Program()["znajdz_z_wartownikiem"](dane, 2), 1)
-    self.assertEqual(dane, [1, 2], "Wartownik trafił do oryginalnej listy.")
 `),
   },
   'python-exam-dice': {

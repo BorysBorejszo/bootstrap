@@ -81,6 +81,7 @@ test('każda pozycja kursu ma własny adres URL', () => {
   assert.equal(pathOf({ track: 'react', mode: 'tasks', id: 'react-task-jsx' }), '/react/usestate/zad1')
   assert.equal(pathOf({ track: 'bootstrap', mode: 'tasks', id: 'grid' }), '/bootstrap/uklad-strony/zad2')
   assert.equal(parsePath('/bootstrap/uk-ad-strony/zad2').id, 'grid', 'stary adres powinien dalej działać')
+  assert.equal(parsePath('/python/algorytmy-i-listy/zad1').id, 'python-exam-array', 'adres połączonej kategorii powinien dalej działać')
   assert.equal(parsePath('/nieznany'), null)
   assert.equal(parsePath('/react/nie-ma/zad99').track, 'react')
 })

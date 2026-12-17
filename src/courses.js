@@ -52,6 +52,8 @@ export function pathOf({ track, mode, id }) {
 }
 
 // Adres bez kategorii lub numeru prowadzi do pierwszej pasującej pozycji.
+// Kategorie połączone z innymi. Dawne adresy prowadzą do kategorii, która przejęła ich zadania.
+const MERGED = { python: { 'algorytmy-i-listy': 'applications' } }
 export function parsePath(pathname) {
   const [track, ...rest] = pathname.split('/').filter(Boolean)
   if (!Object.hasOwn(courses, track || '')) return null
@@ -60,6 +62,7 @@ export function parsePath(pathname) {
   const categories = categoriesOf(track, mode)
   const category = categories.find((entry) => categorySlug(track, entry) === slug)
     || categories.find((entry) => oldSlug(entry.title) === slug) // dawne adresy gubiły literę „ł”
+    || (mode === 'tasks' && categories.find((entry) => entry.id === MERGED[track]?.[slug]))
     || categories[0]
   const items = itemsOf(track, mode, category.id)
   const number = Number((mode === 'study' ? /^lekcja(\d+)$/ : /^zad(\d+)$/).exec(position || '')?.[1]) || 1
