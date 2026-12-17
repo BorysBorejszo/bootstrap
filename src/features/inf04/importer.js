@@ -110,7 +110,8 @@ export const WORKSHOP = 'https://pracownia-inf04-929.naturafit.workers.dev'
 export const WORKSHOP_FILES = [`${WORKSHOP}/api/catalog`, `${WORKSHOP}/bank.js`]
 const WORKSHOP_NAMES = { EE: 'EE-Informatyk', PE: 'Praktyczny Egzamin', ZST: 'Zawodowe.edu.pl, ZST Płock', OG: 'Ogarnij Egzamin', ZW: 'Zawodnik', EP: 'Egzamin-Programista', DC: 'relacje zdających' }
 const address = (value) => { try { const url = new URL(value); return url.protocol === 'https:' ? url.href : '' } catch { return '' } }
-const clean = (text) => String(text ?? '').replace(/\r/g, '').trim()
+// Kilka odpowiedzi w bazie ma znaczniki zapisane jako &lt;canvas&gt;.
+const clean = (text) => String(text ?? '').replace(/\r/g, '').replace(/&lt;/g, '<').replace(/&gt;/g, '>').trim()
 
 // Odczytuje stałą z pliku bank.js bez uruchamiania obcego kodu: literał zamienia na JSON.
 export function readConstant(text, name) {

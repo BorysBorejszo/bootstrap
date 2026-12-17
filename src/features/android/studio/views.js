@@ -4,7 +4,6 @@ import { attrOf, drawableOf, drawableSize, parseXml } from './resources.js'
 import { Obj } from './values.js'
 import { isKnownAttribute } from './layoutInfo.js'
 
-export const VIEW_PACKAGES = { '': ['android.widget', 'android.view', 'android.webkit'] }
 // Znaczniki, których klasa w kodzie ma inną nazwę albo pochodzi z biblioteki.
 const FLAG_GRAVITY = { top: G.TOP, bottom: G.BOTTOM, left: G.LEFT, right: G.RIGHT, start: G.START, end: G.END, center: G.CENTER, center_horizontal: G.CH, center_vertical: G.CV, fill: G.FILL, fill_horizontal: 7, fill_vertical: 112 }
 export const gravityOf = (value) => String(value).split('|').reduce((sum, part) => sum | (FLAG_GRAVITY[part.trim()] ?? 0), 0)

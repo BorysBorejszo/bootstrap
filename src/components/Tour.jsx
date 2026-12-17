@@ -57,7 +57,7 @@ export default function Tour({ index, go, close }) {
     const command = event.ctrlKey || event.metaKey || event.altKey
     const run = event.key === 'Escape' ? close : command ? null : event.key === 'ArrowRight' && !last ? () => go(index + 1) : event.key === 'ArrowLeft' && !first ? () => go(index - 1) : null
     // Skróty strony, np. Ctrl+K, nie mogą otwierać okien pod przewodnikiem.
-    if (run || (command && event.key.toLowerCase() === 'k')) { event.preventDefault(); event.stopPropagation() }
+    if (run || (command && event.key?.toLowerCase() === 'k')) { event.preventDefault(); event.stopPropagation() }
     run?.()
   }
   useEffect(() => { const listen = (event) => keys.current(event); document.addEventListener('keydown', listen, true); return () => document.removeEventListener('keydown', listen, true) }, [])

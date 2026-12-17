@@ -195,7 +195,6 @@ export function ensureNamespace(text, root) { const edits = []; for (const [pref
 
 const SIDES = { start: ['layout_constraintStart_toStartOf', 'layout_constraintStart_toEndOf'], end: ['layout_constraintEnd_toEndOf', 'layout_constraintEnd_toStartOf'], top: ['layout_constraintTop_toTopOf', 'layout_constraintTop_toBottomOf'], bottom: ['layout_constraintBottom_toBottomOf', 'layout_constraintBottom_toTopOf'] }
 const MARGIN = { start: 'layout_marginStart', end: 'layout_marginEnd', top: 'layout_marginTop', bottom: 'layout_marginBottom' }
-export const constraintOf = (node, side) => { for (const [index, name] of SIDES[side].entries()) { const value = attrOf(node, `app:${name}`); if (value) return { name, target: value === 'parent' ? 'parent' : /\/([\w.]+)$/.exec(value)?.[1] || '', edge: index === 0 ? side : { start: 'end', end: 'start', top: 'bottom', bottom: 'top' }[side] } } return null }
 
 // --- ConstraintLayout: te same reguły co w projektancie Android Studio ---
 const C = (name) => `app:layout_constraint${name}`

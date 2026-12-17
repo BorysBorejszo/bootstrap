@@ -685,7 +685,7 @@ export default function DjangoStudio({ track, item, mode, itemIndex, itemList, c
       else if (event.altKey && event.key === 'F12') use(() => now.showBottom('terminal'))
       else if (event.altKey && event.key === '1') use(() => now.setLayout((current) => ({ left: current.left === 'project' ? null : 'project' })))
       else if (event.altKey && event.key === '7') use(() => now.setLayout((current) => ({ left: current.left === 'structure' ? null : 'structure' })))
-      else if (event.ctrlKey && event.key.toLowerCase() === 's') event.preventDefault()
+      else if (event.ctrlKey && event.key?.toLowerCase() === 's') event.preventDefault()
     }
     window.addEventListener('keydown', down, true)
     return () => window.removeEventListener('keydown', down, true)

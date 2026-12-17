@@ -130,8 +130,6 @@ const editable = (rt, view) => { const obj = make(rt, 'Editable', { view }); ret
 K('Editable', { make: {}, get: { length: (rt, self) => value(self).length }, call: { toString: (rt, self) => value(self), clear: (rt, self) => { if (self.n.view) app(rt).setText(self.n.view, ''); else self.n.text = ''; return UNIT }, append: (rt, self, [part]) => { if (self.n.view) app(rt).setText(self.n.view, value(self) + text(rt, part)); else self.n.text += text(rt, part); return self }, get: (rt, self, [index]) => rt.getIndex(value(self), [index]) }, eq: (rt, a, b) => a === b })
 function value(self) { return self.n.view ? self.n.view.n.text : self.n.text ?? '' }
 // Editable i inne obiekty tekstowe korzystają z tych samych rozszerzeń co String.
-export const isTextObject = (obj) => obj instanceof Obj && obj.cls.name === 'Editable'
-export const plainText = value
 K('Editable.Factory', { static: { getInstance: (rt) => make(rt, 'Editable.Factory') }, call: { newEditable: (rt, self, [source]) => make(rt, 'Editable', { text: text(rt, source) }) } })
 const setText = (rt, self, [next]) => { touch(rt, self); const own = textOf(rt, next === undefined ? null : next); const run = app(rt).setText(self, own); return run || UNIT }
 K('TextView', {

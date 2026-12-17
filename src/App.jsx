@@ -97,7 +97,7 @@ export default function App() {
   useEffect(() => { saveEditor(editor); setEditorFont(Number(editor.font) || 0); document.documentElement.dataset.syntax = editor.syntax ? 'on' : 'off' }, [editor])
   useEffect(() => {
     // W edytorach Ctrl+K ma inne znaczenie, więc skrót działa poza nimi.
-    const listen = (event) => { if ((event.ctrlKey || event.metaKey) && !event.shiftKey && !event.altKey && event.key.toLowerCase() === 'k' && !event.target.closest?.('.monaco-editor, .ws, .as, .ds')) { event.preventDefault(); setSearching(true) } }
+    const listen = (event) => { if ((event.ctrlKey || event.metaKey) && !event.shiftKey && !event.altKey && event.key?.toLowerCase() === 'k' && !event.target.closest?.('.monaco-editor, .ws, .as, .ds')) { event.preventDefault(); setSearching(true) } }
     window.addEventListener('keydown', listen)
     return () => window.removeEventListener('keydown', listen)
   }, [])

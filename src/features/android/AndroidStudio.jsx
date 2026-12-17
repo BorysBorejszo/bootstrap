@@ -425,7 +425,7 @@ export default function AndroidStudio({ item, code, updateCode, onFiles, autocom
       if (!inside) return
       if (event.key === 'Shift' && !event.repeat) { const now = performance.now(); if (now - shift < 320) { shift = 0; setDialog({ type: 'search' }) } else shift = now; return }
       shift = 0
-      const key = `${event.ctrlKey || event.metaKey ? 'C-' : ''}${event.altKey ? 'A-' : ''}${event.shiftKey ? 'S-' : ''}${event.key.length === 1 ? event.key.toLowerCase() : event.key}`
+      const key = `${event.ctrlKey || event.metaKey ? 'C-' : ''}${event.altKey ? 'A-' : ''}${event.shiftKey ? 'S-' : ''}${event.key?.length === 1 ? event.key.toLowerCase() : event.key}`
       const action = { 'S-F10': () => latest.current.run(false), 'S-F9': () => latest.current.run(true), 'C-F2': () => latest.current.stop(), F8: () => latest.current.resume('over'), F7: () => latest.current.resume('into'), 'S-F8': () => latest.current.resume('out'), F9: () => latest.current.resume('continue'), 'C-F8': () => latest.current.toggleBreakpoint(editor.current?.getPosition()?.lineNumber || 1), 'C-S-f': () => setDialog({ type: 'search', text: true }), 'C-F9': () => latest.current.make(), 'C-s': () => {} }[key]
       if (action) { event.preventDefault(); event.stopPropagation(); action() }
     }

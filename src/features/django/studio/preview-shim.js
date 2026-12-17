@@ -87,7 +87,7 @@
     }
   }
 
-  addEventListener('keydown', (event) => { if (event.key === 'F5' || (event.ctrlKey && event.key.toLowerCase() === 'r')) { event.preventDefault(); send({ type: 'reload' }) } })
+  addEventListener('keydown', (event) => { if (event.key === 'F5' || (event.ctrlKey && event.key?.toLowerCase() === 'r')) { event.preventDefault(); send({ type: 'reload' }) } })
   addEventListener('scroll', () => send({ type: 'scroll', top: scrollY }), { passive: true })
   addEventListener('load', () => { const target = new URL(page.url).hash.slice(1); if (target) document.getElementById(decodeURIComponent(target))?.scrollIntoView(); else if (page.scroll) scrollTo(0, page.scroll) })
   document.currentScript.remove()

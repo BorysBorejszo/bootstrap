@@ -95,7 +95,6 @@ export function parseXaml(text) {
 export const attr = (node, name) => node?.attrs.find((entry) => entry.name === name)?.value
 export const isPropertyElement = (node) => node.local.includes('.')
 export const contentChildren = (node) => node.children.filter((child) => !isPropertyElement(child))
-export const propertyElement = (node, name) => node.children.find((child) => child.local.endsWith(`.${name}`))
 export const nameOf = (node) => attr(node, 'x:Name') || attr(node, 'Name') || ''
 export function walk(node, visit) { if (!node) return; visit(node); node.children.forEach((child) => walk(child, visit)) }
 

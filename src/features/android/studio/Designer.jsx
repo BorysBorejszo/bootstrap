@@ -279,7 +279,7 @@ export default function Designer({ files, text, parsed, device, landscape, dark,
   const keys = (event) => {
     if (event.target.closest('input,select,textarea')) return
     if ((event.key === 'Delete' || event.key === 'Backspace') && constraint && primary && new Draft(primary.node).has(constraint.side)) { event.preventDefault(); onChanges(new Map([[primary.path, disconnect(primary.node, map.box(primary.node), constraint.side)]])); setConstraint(null); return }
-    const command = { Delete: 'delete', Backspace: 'delete' }[event.key] || ((event.ctrlKey || event.metaKey) && { c: 'copy', x: 'cut', v: 'paste', d: 'duplicate', z: event.shiftKey ? 'redo' : 'undo', y: 'redo', a: 'selectAll' }[event.key.toLowerCase()])
+    const command = { Delete: 'delete', Backspace: 'delete' }[event.key] || ((event.ctrlKey || event.metaKey) && { c: 'copy', x: 'cut', v: 'paste', d: 'duplicate', z: event.shiftKey ? 'redo' : 'undo', y: 'redo', a: 'selectAll' }[event.key?.toLowerCase()])
     if (command) { event.preventDefault(); onCommand(command); return }
     const step = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[event.key]
     if (step && event.altKey && primary && constrained(primary.node)) { event.preventDefault(); const size = event.shiftKey ? 8 : 4; const box = map.box(primary.node); const scene = sceneOf(primary.node.parent); const own = scene.widgets.find((entry) => entry.path === primary.path); onChanges(new Map([[primary.path, moveTo(primary.node, box, box.x + step[0] * size, box.y + step[1] * size, edgesIn(primary.node.parent), { h: inChain(scene, own, 'x') || !step[0], v: inChain(scene, own, 'y') || !step[1] })]])); return }

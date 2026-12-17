@@ -586,10 +586,10 @@ export default function WpfStudio({ item, mode, xaml, onXamlChange, onCodeBehind
       if (event.key === 'F9' && !control) { run(() => latest.current.toggleBreakpoint()); return }
       if (event.key === 'F10' && !event.shiftKey) { run(() => latest.current.actions.resume('over')); return }
       if (event.key === 'F11') { run(() => latest.current.actions.resume(event.shiftKey ? 'out' : 'into')); return }
-      if (event.key === 'F6' || (control && event.shiftKey && event.key.toLowerCase() === 'b')) { run(() => latest.current.actions.build()); return }
+      if (event.key === 'F6' || (control && event.shiftKey && event.key?.toLowerCase() === 'b')) { run(() => latest.current.actions.build()); return }
       if (event.key === 'F7') { run(() => latest.current.actions.swap(event.shiftKey)); return }
       if (event.key === 'F4') { run(() => latest.current.actions.showProperties()); return }
-      if (control && event.key.toLowerCase() === 's') run(() => setSaveState('Zapisano'))
+      if (control && event.key?.toLowerCase() === 's') run(() => setSaveState('Zapisano'))
     }
     window.addEventListener('keydown', keys, true)
     return () => window.removeEventListener('keydown', keys, true)

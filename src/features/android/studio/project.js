@@ -50,4 +50,3 @@ export function exportFiles(files) {
   return Object.entries({ ...GRADLE, ...own }).map(([name, content]) => [folder + name, bytesOf(content)])
 }
 export const isImage = (name) => /\.(png|jpe?g|webp|gif)$/i.test(name)
-export const isText = (file) => !isImage(file.name)

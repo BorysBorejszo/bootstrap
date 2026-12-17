@@ -287,7 +287,7 @@ export default function Designer({ files, fileName, text, parsed, selection, onS
 
   function keys(event) {
     const control = event.ctrlKey || event.metaKey
-    const key = event.key.toLowerCase()
+    const key = event.key?.toLowerCase()
     const arrow = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[event.key]
     const command = event.key === 'Delete' ? 'delete' : control && { c: 'copy', x: 'cut', v: 'paste', z: event.shiftKey ? 'redo' : 'undo', y: 'redo', d: 'duplicate', a: 'selectAll' }[key]
     if (command) { event.preventDefault(); event.stopPropagation(); onCommand(command); return }

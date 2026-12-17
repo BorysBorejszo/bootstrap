@@ -46,7 +46,7 @@ export default function Runner({ title, items, seconds = 0, bonus = 0, auto = fa
   const keys = useRef(null)
   keys.current = (event) => {
     if (finished || event.ctrlKey || event.altKey || event.metaKey || event.repeat || event.target.closest?.('input, select, textarea, [role="dialog"]')) return
-    const position = ['1', '2', '3', '4'].includes(event.key) ? Number(event.key) - 1 : ['a', 'b', 'c', 'd'].indexOf(event.key.toLowerCase())
+    const position = ['1', '2', '3', '4'].includes(event.key) ? Number(event.key) - 1 : ['a', 'b', 'c', 'd'].indexOf(event.key?.toLowerCase())
     if (position < 0) return
     if (item.type === 'question') choose(item.order[position])
     else if (shown && position < 2) rate(position === 1)

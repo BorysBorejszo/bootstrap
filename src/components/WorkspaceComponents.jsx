@@ -49,7 +49,7 @@ export function SettingsMenu({ theme, chooseTheme, editor, setEditor, backup, st
     return () => document.removeEventListener('pointerdown', outside)
   }, [open])
   return <div className="settings-wrap" ref={wrap}>
-    <button className="settings-trigger" aria-expanded={open} aria-controls="editor-settings" onClick={() => setOpen(!open)}><svg viewBox="0 0 24 24" aria-hidden="true"><path d={GEAR} /></svg><span>Ustawienia</span></button>
+    <button type="button" className="settings-trigger" aria-label="Ustawienia" aria-expanded={open} aria-controls="editor-settings" onClick={() => setOpen(!open)}><svg viewBox="0 0 24 24" aria-hidden="true"><path d={GEAR} /></svg><span>Ustawienia</span></button>
     {open && <div className="settings-popover" id="editor-settings" role="group" aria-label="Ustawienia">
       <span className="settings-section-label">Motyw aplikacji</span>
       <div className="theme-options" role="group" aria-label="Motyw aplikacji">
@@ -74,7 +74,7 @@ export function SettingsMenu({ theme, chooseTheme, editor, setEditor, backup, st
 
 const LOUPE = 'M10.5 4a6.5 6.5 0 1 0 0 13 6.500 6.500 0 0 0 0-13Zm4.700 11.200L20 20'
 export function SearchButton({ onClick }) {
-  return <button type="button" className="settings-trigger search-trigger" title="Szukaj zadania lub lekcji (Ctrl+K)" onClick={onClick}><svg viewBox="0 0 24 24" aria-hidden="true"><path d={LOUPE} /></svg><span>Szukaj</span></button>
+  return <button type="button" className="settings-trigger search-trigger" aria-label="Szukaj" title="Szukaj zadania lub lekcji (Ctrl+K)" onClick={onClick}><svg viewBox="0 0 24 24" aria-hidden="true"><path d={LOUPE} /></svg><span>Szukaj</span></button>
 }
 
 export function ConfirmDialog({ title, text, action, cancel = 'Anuluj', danger, run, close }) {

@@ -120,7 +120,7 @@ export function Console({ chunks, prompt, submit, question, answer, busy, interr
   const send = () => { const text = value; setValue(''); setIndex(-1); pinned.current = true; if (question) answer(text); else submit(text) }
   const onKeyDown = (event) => {
     if (event.key === 'Enter' && !event.nativeEvent.isComposing) { event.preventDefault(); send() }
-    else if (event.ctrlKey && event.key.toLowerCase() === 'c' && input.current.selectionStart === input.current.selectionEnd) { event.preventDefault(); setValue(''); interrupt(value) }
+    else if (event.ctrlKey && event.key?.toLowerCase() === 'c' && input.current.selectionStart === input.current.selectionEnd) { event.preventDefault(); setValue(''); interrupt(value) }
     else if ((event.key === 'ArrowUp' || event.key === 'ArrowDown') && !question) { event.preventDefault(); const next = Math.max(-1, Math.min(history.length - 1, index + (event.key === 'ArrowUp' ? 1 : -1))); setIndex(next); setValue(next < 0 ? '' : history[history.length - 1 - next]) }
     else if (event.key === 'Tab' && !question) { event.preventDefault(); const next = complete?.(value); if (next === undefined) setValue((text) => `${text}    `); else setValue(next) }
   }
