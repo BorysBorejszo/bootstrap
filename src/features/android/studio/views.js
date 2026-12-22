@@ -324,7 +324,10 @@ function applyStyle(app, view, style, design) {
   if (view.kinds.has('ProgressBar') && /Large/.test(style)) n.want = [76, 76]
   if (view.kinds.has('TextInputLayout') && /FilledBox/.test(style)) n.filled = true
   if (/DropDownToggle|Spinner/.test(style)) return
-  for (let name = own, depth = 0; name && depth < 10; depth += 1) { const entry = res.values.style.get(name); if (!entry) break; const parent = res.values.style.get(entry.parent.replace(/^@style\//, '')); for (const [key, value] of [...Object.entries(parent?.items || {}), ...Object.entries(entry.items)]) { if (!(key.startsWith('layout_') && applyLayoutParam(res, n.lp, key, value))) applyAttribute(app, view, key, value, { design }) } break }
+  // Cały łańcuch rodziców (parent albo nazwa z kropką), od najstarszego, żeby styl potomny nadpisywał wartości.
+  const chain = []
+  for (let name = own, depth = 0; name && depth < 10; depth += 1) { const entry = res.values.style.get(name); if (!entry) break; chain.unshift(entry); name = entry.parent ? entry.parent.replace(/^@style\//, '') : name.includes('.') ? name.slice(0, name.lastIndexOf('.')) : '' }
+  for (const entry of chain) for (const [key, value] of Object.entries(entry.items)) { if (!(key.startsWith('layout_') && applyLayoutParam(res, n.lp, key, value))) applyAttribute(app, view, key, value, { design }) }
 }
 function finishView(app, view) {
   const { n } = view

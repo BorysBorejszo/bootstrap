@@ -38,6 +38,13 @@ export default memo(function Preview({ Component, device, full, version, onError
       click.preventDefault()
       if (address.length > 1 && address.startsWith('#')) page.getElementById(address.slice(1))?.scrollIntoView()
     })
+    // Pole z value (albo checked) bez onChange nie reaguje na pisanie. React pisze o tym tylko w konsoli przeglądarki i tylko w trybie deweloperskim.
+    const frozen = (field) => { const key = Object.keys(field).find((name) => name.startsWith('__reactProps$')); const props = key && field[key]; if (!props || props.onChange || props.readOnly || props.disabled) return ''; return ['checkbox', 'radio'].includes(field.type) ? (props.checked !== undefined ? 'checked' : '') : props.value !== undefined ? 'value' : '' }
+    const describe = (field) => field.placeholder || field.name || field.id || (field.type === 'checkbox' ? 'pole wyboru' : 'pole')
+    const warn = (field) => { const prop = frozen(field); if (prop) notice.current(`„${describe(field)}” ma ${prop}, ale nie ma onChange, więc nie da się go zmienić. Dodaj onChange, który zapisuje nową wartość w stanie.`) }
+    page.addEventListener('beforeinput', (input) => { if (input.target.matches?.('input, textarea')) warn(input.target) })
+    page.addEventListener('click', (click) => { if (click.target.matches?.('input[type=checkbox], input[type=radio]')) warn(click.target) })
+    page.addEventListener('change', (change) => { if (change.target.matches?.('select')) warn(change.target) })
     page.addEventListener('submit', (submit) => { if (submit.defaultPrevented) return; submit.preventDefault(); notice.current('Formularz przeładowałby teraz stronę. W onSubmit wywołaj event.preventDefault().') })
     setBody(page.body)
   }, [])

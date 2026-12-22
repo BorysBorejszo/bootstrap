@@ -91,7 +91,7 @@ export default function DjangoStudio({ track, item, mode, itemIndex, itemList, c
   const [python, setPython] = useState({ status: 'loading', message: 'Uruchamianie Pythona…' })
   const [busy, setBusy] = useState(null)
   const [server, setServer] = useState('stopped')
-  const [outputs, setOutputs] = useState({ terminal: [], run: plain ? [{ stream: 'dim', text: 'Naciśnij ▶ (Shift+F10), aby uruchomić program.\n' }] : [], console: [{ stream: 'dim', text: plain ? 'Python 3.14. Wpisz na przykład: 2 ** 10\n' : 'Python 3.14 z projektem Django. Wpisz na przykład: from django.contrib.auth.models import User\n' }] })
+  const [outputs, setOutputs] = useState({ terminal: [], run: plain ? [{ stream: 'dim', text: `Naciśnij ▶ (Shift+F10), aby uruchomić program.${mode === 'tasks' ? ' Ctrl+Enter sprawdza zadanie.' : ''}\n` }] : [], console: [{ stream: 'dim', text: plain ? 'Python 3.14. Wpisz na przykład: 2 ** 10\n' : 'Python 3.14 z projektem Django. Wpisz na przykład: from django.contrib.auth.models import User\n' }] })
   const [question, setQuestion] = useState(null)
   const [histories, setHistories] = useState({ terminal: [], console: [] })
   const [consoleMore, setConsoleMore] = useState(false)
@@ -670,7 +670,7 @@ export default function DjangoStudio({ track, item, mode, itemIndex, itemList, c
 
   // --- skróty klawiszowe ---
   const shortcuts = useRef({})
-  shortcuts.current = { run, stop, check, showBottom, setLayout }
+  shortcuts.current = { run, stop, check, showBottom, setLayout, canCheck: () => mode === 'tasks' && ready && !busy }
   useEffect(() => {
     let lastShift = 0
     const down = (event) => {
@@ -681,6 +681,7 @@ export default function DjangoStudio({ track, item, mode, itemIndex, itemList, c
       lastShift = 0
       const use = (action) => { event.preventDefault(); event.stopPropagation(); action() }
       if (event.shiftKey && event.key === 'F10') use(() => now.run())
+      else if ((event.ctrlKey || event.metaKey) && event.key === 'Enter') { if (now.canCheck()) use(() => now.check()) }
       else if (event.ctrlKey && event.key === 'F2') use(now.stop)
       else if (event.altKey && event.key === 'F12') use(() => now.showBottom('terminal'))
       else if (event.altKey && event.key === '1') use(() => now.setLayout((current) => ({ left: current.left === 'project' ? null : 'project' })))
@@ -779,7 +780,7 @@ export default function DjangoStudio({ track, item, mode, itemIndex, itemList, c
                     {mode === 'study' && <><p>{item.explanation}</p>{item.steps && <><h2>Wypróbuj</h2><ol>{item.steps.map((step) => <li key={step}>{step}</li>)}</ol></>}<p className="ds-task-tip">{item.hint}</p></>}
                     {!plain && item.kind && <p className="ds-task-tip">Konta w bazie: <code>admin</code> / <code>admin</code> oraz <code>ola</code> / <code>ola</code>.</p>}
                     {track === 'python' && mode === 'tasks' && /^INF\.04/.test(item.level) && <p className="ds-task-tip">Materiały: {pythonSources.map(([label, url], index) => <React.Fragment key={url}>{index > 0 && ', '}<a href={url} target="_blank" rel="noreferrer">{label}</a></React.Fragment>)}.</p>}
-                    {mode === 'tasks' && <><div className="ds-task-actions"><button type="button" className="ds-primary" onClick={check} disabled={!ready || Boolean(busy)}>{results?.pending ? 'Sprawdzam…' : 'Sprawdź'}</button>{!inExam && <button type="button" onClick={() => setSolution(!solution)} aria-expanded={solution}>{solution ? 'Ukryj rozwiązanie' : 'Pokaż rozwiązanie'}</button>}<button type="button" className="ds-tool" onClick={resetProject} disabled={Boolean(busy) || python.status === 'loading'} title="Przywróć projekt" aria-label="Przywróć projekt"><Icon name="reset" /></button></div>
+                    {mode === 'tasks' && <><div className="ds-task-actions"><button type="button" className="ds-primary" onClick={check} disabled={!ready || Boolean(busy)} title="Sprawdź zadanie (Ctrl+Enter)">{results?.pending ? 'Sprawdzam…' : 'Sprawdź'}</button>{!inExam && <button type="button" onClick={() => setSolution(!solution)} aria-expanded={solution}>{solution ? 'Ukryj rozwiązanie' : 'Pokaż rozwiązanie'}</button>}<button type="button" className="ds-tool" onClick={resetProject} disabled={Boolean(busy) || python.status === 'loading'} title="Przywróć projekt" aria-label="Przywróć projekt"><Icon name="reset" /></button></div>
                       <div aria-live="polite">{results && !results.pending && <div ref={resultsRef} className={`ds-results ${results.stale ? 'ds-results-stale' : ''}`}>
                         <strong className={results.error || results.results.some((entry) => !entry.ok) ? 'ds-fail' : 'ds-ok'}>{results.error ? 'Projekt nie uruchamia się' : results.results.every((entry) => entry.ok) ? 'Zadanie zaliczone!' : `Spełnione warunki: ${results.results.filter((entry) => entry.ok).length} z ${results.results.length}`}</strong>
                         {results.stale && <small>Kod zmienił się od ostatniego sprawdzenia.</small>}

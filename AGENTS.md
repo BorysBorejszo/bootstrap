@@ -109,6 +109,8 @@ Build działa. Znane ostrzeżenie: bundel `@babel/standalone` przekracza limit 5
 16. **Przewijanie:** Bootstrap włącza płynne przewijanie strony, więc przy zmianie widoku podawaj `behavior: 'instant'` (`toTop` w `App.jsx`).
 17. **Układ kursu:** na komputerze dolny pasek jest przyklejony (`sticky`), a panel boczny ma wybór kursu i skróty do stron egzaminu. Kolory nowych elementów bierz ze zmiennych `--lab-…`, bo liczniki z wpisanymi na stałe kolorami były nieczytelne w jasnym motywie.
 18. **Wspólne udogodnienia:** `SearchDialog.jsx` (wyszukiwarka, Ctrl+K poza edytorami), `editorPrefs.js` (wielkość czcionki; każdy `monacoSetup.js` woła `connectEditors`), atrybut `data-syntax` na `<html>` (wyłączone kolorowanie), „Wróć do mojego kodu” (`replaced` w `App.jsx`), `useSplit.js` (klucz `programming-lab-split`), `useModal` w `WorkspaceComponents.jsx` (fokus w oknach dialogowych; użyj go w każdym nowym oknie).
+19. **Kilka kart:** `App.jsx` słucha zdarzenia `storage` i przejmuje postęp, motyw i ustawienia edytora zapisane w innej karcie, żeby starsza karta ich nie nadpisała. Klucze eksportuje `progress.js`.
+20. **Podpowiedzi w podglądzie React:** `Preview.jsx` pokazuje komunikat, gdy uczeń próbuje zmienić pole z `value`/`checked` bez `onChange` (React w wersji produkcyjnej nic o tym nie mówi). W kursach Python i Django Ctrl+Enter sprawdza zadanie.
 
 ## Wskazówki przy zmianach
 

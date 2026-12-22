@@ -4,6 +4,7 @@ import { courses, parsePath } from './courses.js'
 const KEY = 'bootstrap-react-lab-progress-v1'
 const THEME = 'programming-lab-theme'
 const EDITOR = 'programming-lab-editor'
+export { KEY as PROGRESS_KEY, THEME as THEME_KEY, EDITOR as EDITOR_KEY }
 const OWN = /^(bootstrap-react-lab-progress-v1|programming-lab-|django-|wpf-|android-)/
 
 // Skróty dawnych wersji kodu startowego. Nieruszony stary szkic zastępujemy poprawioną wersją zadania.

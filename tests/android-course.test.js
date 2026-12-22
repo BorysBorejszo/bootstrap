@@ -303,3 +303,13 @@ test('panel Attributes ma pozycje z Android Studio', () => {
   const unknown = analyze(projectFiles(text)).problems.filter((problem) => /Nieznany atrybut/.test(problem.message)).map((problem) => problem.message)
   assert.deepEqual(unknown, [])
 })
+
+test('styl dziedziczy wartości po całym łańcuchu rodziców', () => {
+  const layout = linear('<TextView\n    android:id="@+id/t"\n    style="@style/C"\n    android:layout_width="wrap_content"\n    android:layout_height="wrap_content"\n    android:text="x" />')
+  const styles = '<resources>\n    <style name="A"><item name="android:textSize">30sp</item></style>\n    <style name="A.B"><item name="android:textStyle">bold</item></style>\n    <style name="C" parent="A.B"><item name="android:textColor">#FF0000</item></style>\n</resources>'
+  const app = launch(asList({ ...starterFiles(androidLessons[0]), [LAYOUT]: layout, 'app/src/main/res/values/styles.xml': styles }))
+  const view = app.state('t')
+  assert.equal(view.textSize, 30)
+  assert.equal(view.bold, true)
+  assert.equal(app.color('t'), '#ff0000')
+})

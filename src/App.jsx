@@ -14,7 +14,7 @@ import { STEPS } from './components/tourSteps.js'
 import { WpfLessons, WpfTasks } from './features/wpf/WpfWorkspace.jsx'
 import { DjangoLessons, DjangoTasks } from './features/django/DjangoWorkspace.jsx'
 import { insertAndroidSolution } from './features/android/storage.js'
-import { exportProgress, loadEditor, loadProgress, loadTheme, readBackup, replaceProgress, saveEditor, saveProgress, saveTheme } from './progress.js'
+import { EDITOR_KEY, PROGRESS_KEY, THEME_KEY, exportProgress, loadEditor, loadProgress, loadTheme, readBackup, replaceProgress, saveEditor, saveProgress, saveTheme } from './progress.js'
 
 const JsxWorkspace = lazy(() => import('./components/jsx/JsxWorkspace.jsx'))
 const AndroidWorkspace = lazy(() => import('./features/android/AndroidWorkspace.jsx'))
@@ -92,6 +92,24 @@ export default function App() {
     const flush = () => { if (!replacing.current) saveProgress(latest.current) }
     window.addEventListener('pagehide', flush)
     return () => window.removeEventListener('pagehide', flush)
+  }, [])
+  useEffect(() => {
+    // Druga karta z aplikacją zapisała postęp: przejmujemy go, żeby starsza karta go nie nadpisała.
+    const sync = (event) => {
+      if (replacing.current) return
+      if (event.key === PROGRESS_KEY && event.newValue) {
+        const next = loadProgress()
+        const same = (a, b) => JSON.stringify(a) === JSON.stringify(b)
+        if (!same(next.completed, latest.current.completed)) setCompleted(next.completed)
+        if (!same(next.drafts, latest.current.drafts)) setDrafts(next.drafts)
+        if (!same(next.studyDrafts, latest.current.studyDrafts)) setStudyDrafts(next.studyDrafts)
+        if (!same(next.positions, latest.current.positions)) setPositions(next.positions)
+      }
+      if (event.key === THEME_KEY) setTheme(loadTheme())
+      if (event.key === EDITOR_KEY) setEditor(loadEditor())
+    }
+    window.addEventListener('storage', sync)
+    return () => window.removeEventListener('storage', sync)
   }, [])
   useLayoutEffect(() => { document.documentElement.dataset.theme = theme; saveTheme(theme) }, [theme])
   useEffect(() => { saveEditor(editor); setEditorFont(Number(editor.font) || 0); document.documentElement.dataset.syntax = editor.syntax ? 'on' : 'off' }, [editor])
